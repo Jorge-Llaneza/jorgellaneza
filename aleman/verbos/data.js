@@ -406,4 +406,8 @@ const VERBOS = [
     ok: ["inscribirse", "inscribir", "apuntarse", "apuntar", "registrarse", "darse de alta", "empadronarse", "matricularse", "pedir cita"],
     near: { "einschreiben": "sich einschreiben es matricularse (en la universidad). Aquí se busca inscribirse, apuntarse: anmelden.", "registrieren": "registrieren es registrar. Aquí se busca anmelden." },
     note: "Separable: Ich melde mich für den Kurs an; zu + Inf.: anzumelden. Sich zu einer Prüfung anmelden; sich bei + Dat. anmelden = darse de alta en, iniciar sesión; sich in der Stadt anmelden = empadronarse; sich beim Arzt anmelden = pedir cita. Die Anmeldung = la inscripción, la recepción. Lo contrario: abmelden = darse de baja, cerrar sesión. Melden = avisar, informar." },
+  { de: "fernsehen", aux: "hat", pp: "ferngesehen", es: "ver la tele", hint: "por las noches, sin decir qué",
+    ok: ["ver la tele", "ver la televisión", "ver televisión", "ver tele"],
+    near: { "gucken": "gucken es mirar, ver (coloquial; también Fernsehen gucken). Aquí se busca el verbo separable ver la tele: fernsehen.", "sehen": "sehen es ver. Aquí se busca ver la tele: fernsehen.", "schauen": "schauen es mirar. Aquí se busca ver la tele: fernsehen." },
+    note: "Separable, con cambio e → ie: Ich sehe jeden Abend fern; du siehst fern, er sieht fern; Prät. sah fern; Wir haben gestern ferngesehen. Sin objeto: con un programa concreto mejor sehen / gucken (einen Film im Fernsehen sehen). Das Fernsehen = la televisión (medio: im Fernsehen); der Fernseher = el televisor. Fern = lejos." },
 ];
