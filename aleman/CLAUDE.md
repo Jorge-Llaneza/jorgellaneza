@@ -1,0 +1,49 @@
+# aleman/
+
+Spanish-language German vocabulary trainer for the user, who is a Spanish speaker learning German. It has one hub page and three games. Everything visible to the player is in Spanish, with German used for the game's own labels (Training, Weiter, Richtig!…). Plain HTML/CSS/JS, no build step; see the root `CLAUDE.md` for repo-wide rules (no shared code except `kv.js`, every page links back, push to `master` = deploy).
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `index.html` | Hub: links to the three games plus the `/` back link. No saved state. Holds a word count per game in its `<span class="desc">`. |
+| `sustantivos/` | Nouns (`SUSTANTIVOS`). Theme: harbour ticket, route of North/Baltic Sea ports (`PORTS`, Emden → Rügen). Card directions: `esde`, `dees`, `genus` (der/die/das), `plural`. |
+| `verbos/` | Verbs (`VERBOS`). Theme: yellow Autobahn sign, route Aachen → Berlin (`CITIES`). Directions: `esde`, `dees`, `perf` (hat/ist + Partizip II, its own mode). |
+| `worts/` | Everything else: adverbs, prepositions, conjunctions, adjectives (`WORTS`). Forked from `verbos` and re-themed: Alpine red/green, route Basel → Wien. Directions: `esde`, `dees`. |
+
+Each game directory is self-contained: `index.html`, `styles.css`, `script.js`, `data.js`, `kv.js` (verbatim copy, must stay identical to the root one), `favicon.svg`, `icon-192/512.png`, `manifest.webmanifest`. The three games share one design and mostly the same `script.js` structure. A change to game behaviour almost always has to be made in all three, adapted to each one's names (`NOUNS`/`noun`/`ticket` in sustantivos, `verb`/`sign` in verbos and worts).
+
+Each game's back arrow points to `/aleman/`, not `/`. The hub has the `/` link.
+
+## Word data (`data.js`)
+
+The words come from the user's study lists in `C:\Users\jorge\Desktop\JORGE\_Áreas\Aleman\` (`Sustantivos.md`, `Verbos.md`, `Preposiciones, conjunciones, adjetivos etc.md`). Two project skills handle them:
+- `aleman-tutor`: the study loop that adds words to those lists.
+- `aleman-sync`: copies new list rows into the three `data.js`, bumps the counts, commits, pushes and polls the live site. Its `SKILL.md` has the exact entry format for each array.
+
+Rules that matter when editing data:
+- **Append only.** In `verbos` and `worts` saved progress is keyed by array index (`i:dir`), so inserting, reordering or deleting entries scrambles it. `sustantivos` keys by word (`Ort:genus`), but keep it append-only too. Editing fields of an existing entry is fine.
+- `es` and `hint` are the ES→DE question text and must never contain the German answer or any form of it. Example sentences go in `note`, which is only shown after answering.
+- `ok`/`alt`/`near` are compared ignoring accents and case. `near` lists confusable words that get a "try again" message instead of a penalty.
+- Nouns always carry `pl` (the plural mode uses it); `null` = no plural.
+- Verbs take one `aux` (`"hat"` or `"ist"`); for haben/sein verbs pick the main sense and explain the other in `note`.
+
+**Word counts are hard-coded.** After adding words, update each game's `index.html` (`<title>`, `meta description`, `og:description`, `twitter:description`, `.eyebrow`, and in verbos `id="rec-perf">0/N`) and the three counts in the hub `index.html`. Achievement texts use `.length` and need no change.
+
+## Game logic (`script.js`)
+
+The whole script is wrapped in `KV.ready.then(...)` and saves one JSON object per game under its KV key: `substantive-v1`, `verben-v1` or `woerter-v1`. All three keys are in `kv.js`'s `SYNCED` set, so progress syncs to Firestore when the user is signed in. Pages under `/aleman/` are the ones where sync runs.
+
+- **Modes:** Training (12 cards), Repaso (that round's mistakes), Blitz (60 s; in sustantivos it is "Sturmflut", der/die/das only), Überleben (3 lives, shrinking timer; "Seenot" in sustantivos), and Perfekt in verbos.
+- **Mastery:** stored per card (word + direction) as `{m, s, t}`: level 0–5, when the level last changed, when it was last seen. `GAP = [0, 0, 10 min, 20 h, 68 h, 21 d]`. A clean correct answer only raises the level if `GAP[m]` has passed since `s`. Multiple choice can raise a card to `MC_CAP` = 2 at most; after that the card must be typed. A wrong answer costs 2 levels (1 for a half-right answer) and the card comes back up to twice in the same round.
+- **Picking cards (`pickCards`):** new cards are capped (`NEW_CAP` = 4 per round), and cards still being learned (level < 3) take at most `LEARN_SHARE` = half the round. The rest of the round is filled with due reviews, most overdue and weakest first. This keeps freshly synced words from crowding out reviews.
+- **Instadominar** (`instaMaster`, key `9`, small button `#btn-insta` in the corner of the question card): sets the current card (only that direction) to level 5 with `setM`, answered or not. It removes the card's retries and mistakes from the round. It does not give points or restore lives. It exists for words the user knows but never types exactly as `data.js` has them. `9` is intercepted even while typing; answers never contain digits.
+- **Keyboard:** `1`–`4` pick a multiple-choice option (`1`–`3` for der/die/das), Enter submits or continues, Escape quits the round, `9` = Instadominar. On the result screen Enter starts another round.
+
+## Checking changes
+
+- No Node. Syntax-check a script with VS Code's Electron: `ELECTRON_RUN_AS_NODE=1 "$HOME/AppData/Local/Programs/Microsoft VS Code/Code.exe" --check aleman/verbos/script.js`. For `data.js`, `cscript //nologo //E:jscript` works on a copy with `const` replaced by `var`; cscript can't parse the ES6 `script.js`.
+- To try it in a browser, serve the repo root (`python -m http.server 8000`) and open `http://localhost:8000/aleman/`. localhost is a different origin, so it starts with empty progress and never touches the user's real data.
+- Headless check: `msedge.exe --headless=new --user-data-dir=<temp> --virtual-time-budget=15000 --dump-dom <file:///copy/index.html>` with a small script injected into a copy of the page that clicks through a round. `--screenshot` with `--window-size` checks layout; new headless can't go narrower than 500 px.
+- Line endings: with `core.autocrlf=true` the working copies can be CRLF (`data.js`) or LF (`index.html`, `script.js`, `styles.css`). Check with `file` and keep each file's endings. Git Bash `sed -i` silently converts CRLF files to LF.
+- Each game has `.kbd-hint` (hidden on touch devices) and responsive rules at 640 px and below. In `worts` there are also height-based rules. Check new UI at phone width.
