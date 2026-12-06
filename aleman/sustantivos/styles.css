@@ -469,6 +469,33 @@ h2 { margin: 0 0 6px; font-family: var(--display); font-weight: 700; font-size: 
 .ticket::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; }
 .ticket.good::after { background: var(--go); animation: flash 0.5s; }
 .ticket.bad::after { background: var(--stop); animation: flash 0.5s; }
+
+/* Instadominar: botón pequeño en la esquina de la pregunta (tecla 9) */
+.insta {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.5;
+}
+.insta:hover, .insta:focus-visible { opacity: 1; }
+.insta svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.insta kbd { font: inherit; padding: 1px 4px; border: 1px solid currentColor; border-radius: 4px; }
+.insta.done { opacity: 1; background: var(--go); border-color: var(--go); color: #fff; cursor: default; }
+@media (max-width: 520px) {
+  .insta { padding: 6px; }
+  .insta-txt { display: none; }
+}
 .ticket[data-reveal="der"]::after { background: var(--der); animation: flash 0.7s; }
 .ticket[data-reveal="die"]::after { background: var(--die); animation: flash 0.7s; }
 .ticket[data-reveal="das"]::after { background: var(--das); animation: flash 0.7s; }

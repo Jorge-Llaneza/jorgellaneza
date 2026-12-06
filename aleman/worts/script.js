@@ -542,6 +542,7 @@ KV.ready.then(() => {
     hint.textContent = card.dir === "esde" ? verb.hint : "";
 
     $("feedback").hidden = true;
+    resetInsta();
     $("screen-play").classList.remove("answered");
     const choices = $("choices");
     const form = $("type-form");
@@ -758,6 +759,63 @@ KV.ready.then(() => {
     $("fb-note").textContent = verb.note;
   }
 
+  // Instadominar (tecla 9): lo que se pregunta ahora pasa al nivel máximo, se haya respondido o no.
+  // Para palabras que ya se saben pero que nunca se escriben exactamente como en la lista. Si se había
+  // fallado, el fallo y sus reintentos salen de la ronda; la puntuación y las vidas no cambian.
+  function resetInsta() {
+    const btn = $("btn-insta");
+    btn.disabled = false;
+    btn.classList.remove("done");
+    btn.querySelector(".insta-txt").textContent = "Instadominar";
+  }
+  function instaMaster() {
+    if (!Q || !R || Q.insta) return;
+    Q.insta = true;
+    const { card, verb, type } = Q;
+    const key = cardKey(card);
+    setM(card, MAX_M);
+    R.queue = R.queue.filter((c) => cardKey(c) !== key);
+    const before = R.mistakes.length;
+    R.mistakes = R.mistakes.filter((m) => cardKey(m.card) !== key);
+    R.wrong -= before - R.mistakes.length;
+    const btn = $("btn-insta");
+    btn.disabled = true;
+    btn.classList.add("done");
+    btn.querySelector(".insta-txt").textContent = "Dominada";
+
+    if (!Q.answered) {
+      Q.answered = true;
+      R.done++;
+      $("screen-play").classList.add("answered");
+      if (type === "mc") {
+        [...$("choices").children].forEach((b) => {
+          b.disabled = true;
+          b.classList.add(b.textContent === (card.dir === "esde" ? verb.de : verb.es) ? "right" : "dim");
+        });
+      } else {
+        $("answer-input").readOnly = true;
+        $("btn-hint").disabled = true;
+        $("btn-skip").disabled = true;
+        $("btn-check").textContent = "Weiter →";
+      }
+      showFeedback({ kind: "insta" }, true, 0, "");
+      if (card.dir !== "dees") speak(verb.de);
+      if (R.mode === "blitz") advanceId = setTimeout(nextQuestion, 900);
+    }
+    $("answer-input").classList.remove("ko");
+    restartAnim($("sign"), "good");
+    SFX.good(0);
+    $("feedback").className = "feedback";
+    $("fb-title").textContent = "Instadominada";
+    $("fb-points").textContent = `nivel ${MAX_M}`;
+    $("fb-msg").textContent = `Esta pregunta pasa al nivel ${MAX_M} y no vuelve a salir hasta dentro de ${GAP[MAX_M] / DAY} días.`;
+
+    checkAchievements(false);
+    save();
+    updateHud();
+    if (R.mode !== "blitz") $("btn-next").focus({ preventScroll: true });
+  }
+
   function useHint() {
     if (!Q || Q.answered || Q.type === "mc") return;
     const target = Q.card.dir === "esde" ? Q.verb.de : Q.verb.ok[0];
@@ -964,6 +1022,8 @@ KV.ready.then(() => {
     nextQuestion();
   });
   $("btn-hint").addEventListener("click", useHint);
+  $("btn-insta").addEventListener("mousedown", (e) => e.preventDefault()); // no robar el foco al input
+  $("btn-insta").addEventListener("click", instaMaster);
   $("btn-skip").addEventListener("click", () => {
     if (!Q || Q.answered) return;
     resolve({ kind: "skip" }, "");
@@ -1014,6 +1074,7 @@ KV.ready.then(() => {
     }
     if (!Q || !R || $("screen-play").dataset.active !== "true") return;
     if (e.key === "Escape") { quitRound(); return; }
+    if (e.key === "9" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); instaMaster(); return; }
     if (Q.type === "mc" && !Q.answered && /^[1-4]$/.test(e.key)) {
       const b = $("choices").children[Number(e.key) - 1];
       if (b) b.click();

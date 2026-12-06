@@ -562,6 +562,33 @@ h2 {
 }
 .sign.good::after { background: var(--go); animation: flash 0.5s; }
 .sign.bad::after { background: var(--stop); animation: flash 0.5s; }
+
+/* Instadominar: botón pequeño en la esquina de la pregunta (tecla 9) */
+.insta {
+  position: absolute;
+  top: 19px;   /* dentro del filete interior de la señal (13 px) */
+  right: 19px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.5;
+}
+.insta:hover, .insta:focus-visible { opacity: 1; }
+.insta svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.insta kbd { font: inherit; padding: 1px 4px; border: 1px solid currentColor; border-radius: 4px; }
+.insta.done { opacity: 1; background: var(--go); border-color: var(--go); color: #fff; cursor: default; }
+@media (max-width: 520px) {
+  .insta { padding: 6px; }
+  .insta-txt { display: none; }
+}
 @keyframes flash { 0% { opacity: 0.45; } 100% { opacity: 0; } }
 
 .float-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
