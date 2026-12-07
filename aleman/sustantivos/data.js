@@ -446,4 +446,8 @@ const SUSTANTIVOS = [
     note: "Masculino y en singular, aunque en español sea plural: Ich habe drei Wochen Urlaub. In den Urlaub fahren (Akk.) / im Urlaub sein (Dat.); Urlaub machen/nehmen; Schönen Urlaub! ≠ die Ferien (solo pl.) = las vacaciones escolares. Der Urlauber = el veraneante; der Elternurlaub = el permiso parental." },
   { art: "das", de: "Stadion", pl: "Stadien", es: "el estadio", ok: ["estadio"],
     note: "Neutro, como muchas palabras griegas o latinas (das Museum, das Zentrum); plural en -ien: die Stadien (das Museum → die Museen). Ins Stadion gehen (Akk.) / im Stadion sein (Dat.); Das Stadion ist ausverkauft. Das Fußballstadion, das Olympiastadion. ≠ das Stadium (pl. Stadien) = la fase, el estadio de un proceso." },
+  { art: "die", de: "Zeitung", pl: "Zeitungen", es: "el periódico, el diario", ok: ["periódico", "diario", "prensa"],
+    note: "-ung: siempre femenino. Zeitung lesen = leer el periódico; Das stand in der Zeitung = salió en el periódico (stehen, no sein); eine Zeitung abonnieren. Die Tageszeitung = el diario; die Wochenzeitung = el semanario; der Zeitungsartikel (-s- de unión tras -ung). ≠ die Zeitschrift = la revista. Antiguamente Zeitung = la noticia." },
+  { art: "die", de: "Erholung", pl: null, es: "el descanso, la recuperación", ok: ["descanso", "recuperación", "reposo", "recreo"],
+    note: "-ung: siempre femenino; casi no tiene plural. Ich brauche dringend Erholung; zur Erholung ans Meer fahren; Gute Erholung! = ¡que descanses!, ¡que te recuperes! Sich erholen (von + Dat.) = recuperarse; erholsam = reparador; erholt = descansado; das Erholungsgebiet (-s- tras -ung). ≈ die Entspannung = la relajación. ≠ wiederholen = repetir." },
 ];
