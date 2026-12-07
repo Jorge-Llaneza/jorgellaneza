@@ -32,7 +32,7 @@
   //         return request.auth != null && request.auth.token.email_verified == true;
   //       }
   //       function syncedKey(key) {
-  //         return key in ['substantive-v1', 'verben-v1', 'woerter-v1', 'notes-trainer.v1', 'com-logica-v1'];
+  //         return key in ['substantive-v1', 'verben-v1', 'woerter-v1', 'notes-trainer.v1', 'com-logica-v1', 'cpm-parcial2-v1'];
   //       }
   //       match /users/{uid}/kv/{key} {
   //         allow read: if allowed() && request.auth.uid == uid;
@@ -53,7 +53,7 @@
   const FIREBASE = { apiKey: "AIzaSyDpQA26QJJOfMqTAPtrivbm38pTa9hC3Tk", authDomain: "jorgellaneza-es.firebaseapp.com", projectId: "jorgellaneza-es", appId: "1:1001258307299:web:d59456e2cf54275d9cbfd6" };
   const SDK = "https://www.gstatic.com/firebasejs/13.2.0/";
   // Only these keys go to Firestore: aleman/sustantivos, aleman/verbos, aleman/worts, notes and com.
-  const SYNCED = new Set(["substantive-v1", "verben-v1", "woerter-v1", "notes-trainer.v1", "com-logica-v1"]);
+  const SYNCED = new Set(["substantive-v1", "verben-v1", "woerter-v1", "notes-trainer.v1", "com-logica-v1", "cpm-parcial2-v1"]);
   // Only those apps sync, plus the root page, which has the sign-in and the backup buttons.
   const SYNC = !!FIREBASE.apiKey && /^\/(index\.html)?$|^\/(aleman|notes|com)\//.test(location.pathname);
 

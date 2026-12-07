@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPM · Parcial 2</title>
+<meta name="description" content="Segundo parcial de teoría de Comunicación Persona-Máquina (Uniovi): técnicas de diseño, internacionalización, JavaHelp, classpath y componentes Swing de las prácticas 8 a 11. Más de 300 preguntas con repetición espaciada, ejercicios generados y simulacros +4/−1.">
+<meta property="og:title" content="CPM · Parcial 2">
+<meta property="og:description" content="Temas 6, 7 y 8 de CPM y fundamentos de las prácticas 8 a 11: test con repetición espaciada, talleres de classpath, JavaHelp y ResourceBundle, y simulacros cronometrados.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#3b5bdb">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f6fa; --surface:#ffffff; --surface2:#eaedf5; --text:#171c2c; --muted:#565f75; --border:#d6dbe7;
+  --accent:#3b5bdb; --accent-ink:#ffffff; --accent-soft:#e1e7ff; --mark:#f2b705; --ok:#1d8a4c; --ok-soft:#dcf3e5; --ko:#c43c3c; --ko-soft:#fbe3e3;
+  --warn:#a86400; --warn-soft:#fdf0d8; --code:#eef0f6;
+  --td:#7048e8; --ti:#0c8599; --tj:#1c7ed6; --th:#e8590c; --tk:#c2255c; --tc:#5c940d;
+  --head:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10131b; --surface:#191d28; --surface2:#222737; --text:#e6e9f2; --muted:#9aa2b8; --border:#2d3346;
+    --accent:#7d95ff; --accent-ink:#10131b; --accent-soft:#232c52; --mark:#ffd43b; --ok:#4cc38a; --ok-soft:#163327; --ko:#ff7a7a; --ko-soft:#3c1d1f;
+    --warn:#f0b04c; --warn-soft:#382b12; --code:#141824;
+    --td:#9775fa; --ti:#3bc9db; --tj:#4dabf7; --th:#ff922b; --tk:#f06595; --tc:#a9e34b;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10131b; --surface:#191d28; --surface2:#222737; --text:#e6e9f2; --muted:#9aa2b8; --border:#2d3346;
+  --accent:#7d95ff; --accent-ink:#10131b; --accent-soft:#232c52; --mark:#ffd43b; --ok:#4cc38a; --ok-soft:#163327; --ko:#ff7a7a; --ko-soft:#3c1d1f;
+  --warn:#f0b04c; --warn-soft:#382b12; --code:#141824;
+  --td:#9775fa; --ti:#3bc9db; --tj:#4dabf7; --th:#ff922b; --tk:#f06595; --tc:#a9e34b;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code,pre{font-family:var(--mono);font-size:.88em}
+pre{background:var(--code);border:1px solid var(--border);border-radius:6px;padding:10px 12px;overflow-x:auto;margin:10px 0;line-height:1.5}
+:not(pre)>code{background:var(--code);padding:1px 5px;border-radius:4px}
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border)}
+.hwrap{max-width:980px;margin:0 auto;padding:10px 16px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-family:var(--head);font-weight:700;font-size:1.15rem;display:flex;align-items:center;gap:8px;letter-spacing:-.01em}
+.brand .dot{position:relative;width:30px;height:30px;border-radius:7px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 10.5px/1 var(--head)}
+.brand .dot::after{content:"";position:absolute;left:7px;right:7px;bottom:4px;height:2.5px;border-radius:2px;background:var(--mark)}
+.home{display:grid;place-items:center;width:30px;height:30px;margin-left:-6px;border-radius:7px;color:var(--muted);text-decoration:none;font-size:18px}
+.home:hover{color:var(--text);background:var(--surface2)}
+.home:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1}
+nav{max-width:980px;margin:0 auto;padding:6px 16px 0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{all:unset;cursor:pointer;padding:8px 12px;color:var(--muted);font-weight:500;white-space:nowrap;border-bottom:2px solid transparent}
+nav button:hover{color:var(--text)}
+nav button.on{color:var(--accent);border-bottom-color:var(--accent)}
+main{max-width:980px;margin:0 auto;padding:20px 16px 80px}
+h1,h2,h3{font-family:var(--head);font-weight:600;letter-spacing:-.01em}
+h1{font-size:1.9rem;margin:.1em 0 .3em;line-height:1.15}
+h2{font-size:1.35rem;margin:1.3em 0 .4em}
+h3{font-size:1.1rem;margin:1.1em 0 .3em}
+p{margin:.5em 0}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.split{display:grid;gap:12px;grid-template-columns:1.6fr 1fr}
+@media (max-width:720px){ .split{grid-template-columns:1fr} }
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:7px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:.95rem;text-align:center}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,.opt:focus-visible,nav button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn.ghost:hover{background:var(--surface2)}
+.btn.sm{padding:6px 11px;font-size:.85rem}
+.btn.ok{background:var(--ok);color:#fff} .btn.ko{background:var(--ko);color:#fff} .btn.warn{background:var(--warn);color:#fff}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--surface2);color:var(--muted)}
+.tdot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .4s}
+.kpi{font:600 2.2rem/1.05 var(--head)}
+.kpi small{font:500 .9rem system-ui,sans-serif;color:var(--muted)}
+.next{border-left:4px solid var(--accent)}
+.opt{all:unset;box-sizing:border-box;display:flex;gap:10px;width:100%;cursor:pointer;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin:7px 0;background:var(--surface);overflow-wrap:anywhere}
+.opt:hover{border-color:var(--accent)}
+.opt .let{flex:none;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:var(--surface2);font-weight:700;font-size:.85rem}
+.opt.multi .let{border-radius:3px;outline:1.5px solid var(--border)}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.sel .let{background:var(--accent);color:var(--accent-ink)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.right .let{background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--ko);background:var(--ko-soft)}
+.opt.wrong .let{background:var(--ko);color:#fff}
+.opt.missed{border-color:var(--ok);border-style:dashed}
+.opt.lock{pointer-events:none}
+.fb{border-radius:8px;padding:12px 14px;margin-top:10px}
+.fb.ok{background:var(--ok-soft);border:1px solid var(--ok)}
+.fb.ko{background:var(--ko-soft);border:1px solid var(--ko)}
+.fb.na{background:var(--warn-soft);border:1px solid var(--warn)}
+.qtext{font-size:1.03rem;font-weight:550;margin:6px 0 4px}
+.conf{margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:8px}
+.trap{background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:6px;padding:10px 14px;margin:12px 0}
+.trap b:first-child{color:var(--warn)}
+.mnemo{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0}
+details.self{background:var(--surface2);border-radius:6px;padding:8px 12px;margin:8px 0}
+details.self summary{cursor:pointer;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin:8px 0}
+th,td{border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--surface2)}
+.tablewrap{overflow-x:auto}
+.aowrap{border-top:1px solid var(--border);padding:10px 0;overflow-x:auto}
+.flash{min-height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;user-select:none}
+.flash .front{font:600 1.3rem/1.3 var(--head)}
+.flash .back{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);width:100%;white-space:pre-line}
+.navgrid{display:flex;flex-wrap:wrap;gap:5px}
+.navgrid button{all:unset;cursor:pointer;width:32px;height:32px;border-radius:6px;display:grid;place-items:center;font-size:.8rem;font-weight:600;border:1px solid var(--border);background:var(--surface)}
+.navgrid button.ans{background:var(--accent-soft);border-color:var(--accent)}
+.navgrid button.flag{box-shadow:inset 0 0 0 2px var(--warn)}
+.navgrid button.cur{outline:2px solid var(--text)}
+.timer{font-variant-numeric:tabular-nums;font-weight:700}
+input[type=number],input[type=date],input[type=text],select{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:7px 10px;max-width:100%}
+.toc{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.hist{display:flex;align-items:flex-end;gap:6px;height:90px;padding-top:16px}
+.hist div{flex:1;max-width:36px;background:var(--accent);border-radius:4px 4px 0 0;position:relative;min-height:3px}
+.hist div span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--muted)}
+.tag{font-size:.75rem;padding:1px 7px;border-radius:4px;background:var(--surface2);color:var(--muted)}
+ul.tight,ol.tight{margin:.3em 0;padding-left:1.2em} ul.tight li,ol.tight li{margin:.15em 0}
+.kbd{font:600 .75rem var(--mono);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
+.gencard{display:flex;flex-direction:column;gap:6px}
+.gencard h3{margin:0}
+.svgfig{width:100%;max-width:620px;display:block;margin:10px auto}
+.svgfig text{fill:var(--text);font:13px system-ui,sans-serif}
+.svgfig .f1{fill:var(--accent-soft);stroke:var(--accent)}
+.svgfig .f2{fill:var(--surface2);stroke:var(--border)}
+.svgfig .ln{stroke:var(--muted);fill:none;stroke-width:1.5}
+.hero{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:20px 24px 18px;margin:4px 0 16px}
+.hero h1{margin:0 0 .5em}
+.hero blockquote{margin:0;padding-left:16px;border-left:3px solid var(--mark);max-width:62ch}
+.hero blockquote p{font-size:1.15rem;font-style:italic;line-height:1.45;margin:0 0 .45em}
+.hero blockquote footer{font-size:.85rem;color:var(--muted)}
+.syncbar{background:var(--warn-soft);border-bottom:1px solid var(--border)}
+.syncbar[hidden]{display:none}
+.syncbar .in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.syncbar p{margin:0;flex:1 1 320px;font-size:.92rem}
+.syncbar p b{color:var(--warn)}
+.syncbar .x{all:unset;cursor:pointer;color:var(--muted);padding:4px 8px;font-size:1.1rem;line-height:1}
+.syncbar .x:hover{color:var(--text)}
+.syncbar.ok{background:var(--ok-soft)}
+.syncbar.ok p b{color:var(--ok)}
+@media (max-width:600px){ .kpi{font-size:1.8rem} h1{font-size:1.55rem} .card{padding:14px} .hero{padding:16px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <a class="home" href="/" title="Volver a jorgellaneza.es" aria-label="Volver a jorgellaneza.es">&larr;</a>
+    <div class="brand"><span class="dot" aria-hidden="true">CPM</span>CPM · Parcial 2</div>
+    <div class="spacer"></div>
+    <span class="pill" id="hdrStreak" title="Días seguidos estudiando">0 días</span>
+    <button class="btn ghost sm" id="themeBtn" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">◐</button>
+  </div>
+  <nav id="nav">
+    <button data-v="home">Inicio</button>
+    <button data-v="learn">Aprender</button>
+    <button data-v="practice">Practicar</button>
+    <button data-v="lab">Talleres</button>
+    <button data-v="flash">Flashcards</button>
+    <button data-v="exam">Simulacro</button>
+    <button data-v="strategy">Estrategia</button>
+  </nav>
+</header>
+<div class="syncbar" id="syncbar" role="region" aria-label="Sincroniza tu progreso" hidden></div>
+<main id="app"><p class="muted">Cargando tu progreso…</p><noscript><p>Esta app necesita JavaScript.</p></noscript></main>
+
+<!-- ===================== RESÚMENES ===================== -->
+<template id="tpl-learn">
+<h1>Aprender</h1>
+<p class="muted">Lee un tema, intenta responder los «Explícalo» antes de abrirlos y haz su test justo después. Entra lo que dicen las diapositivas en inglés: los términos van en inglés, como en el examen.</p>
+<div class="toc" id="learnToc"></div>
+
+<section class="card" data-topic="d">
+<h2 style="margin-top:0">Tema 6 · Técnicas de diseño (Design techniques)</h2>
+<p>Con los requisitos claros y la audiencia modelada (personas-escenarios), la fase <b>producir soluciones de diseño</b> del DCU pasa por tres artefactos de fidelidad creciente:</p>
+<svg class="svgfig" viewBox="0 0 600 130" role="img" aria-label="Wireframe, mockup y prototipo: de estructura a aspecto y a interacción, con tests de usuario en cada paso">
+<rect class="f2" x="10" y="20" width="170" height="70" rx="8"/><rect class="f1" x="215" y="20" width="170" height="70" rx="8"/><rect class="f1" x="420" y="20" width="170" height="70" rx="8" style="stroke-width:2.5"/>
+<text x="95" y="48" text-anchor="middle" font-weight="600">Wireframe</text><text x="95" y="70" text-anchor="middle">estructura · funciones</text>
+<text x="300" y="48" text-anchor="middle" font-weight="600">Mockup</text><text x="300" y="70" text-anchor="middle">aspecto · estático</text>
+<text x="505" y="48" text-anchor="middle" font-weight="600">Prototipo</text><text x="505" y="70" text-anchor="middle">funciona · se testea</text>
+<path class="ln" d="M182 55h30M387 55h30"/><path class="ln" d="M206 50l6 5-6 5M411 50l6 5-6 5"/>
+<text x="300" y="118" text-anchor="middle" class="small">tests con usuarios en cada etapa: «All the time!»</text>
+</svg>
+<div class="tablewrap"><table>
+<tr><th></th><th>Qué es</th><th>Objetivos</th></tr>
+<tr><td><b>Wireframe</b></td><td>Ilustración 2D de la interfaz: <b>reparto del espacio y prioridad del contenido</b>, funcionalidades y comportamiento deseado. <b>Sin</b> tipografía, color ni gráficos.</td><td>Determinar la funcionalidad, la <b>ubicación</b> de cada elemento y las <b>conexiones entre vistas</b>. Herramienta para que el equipo decida la estructura.</td></tr>
+<tr><td><b>Mockup</b></td><td>Composición gráfica completa que usa el wireframe como plantilla: paleta, tipografía, iconos. <b>Estático</b>: no funciona.</td><td>Ver cómo quedará el producto y hacerse una idea de cómo funcionará; enseñarlo y probarlo con el cliente; los cambios aún cuestan poco. De él se puede derivar una <b>guía de estilo</b>.</td></tr>
+<tr><td><b>Prototipo</b></td><td>Versión <b>operativa</b> (aunque sea parcial), fácil de ampliar y modificar: navegación, paleta, iconografía, descripción de la interacción, UX.</td><td><b>Tests de usabilidad con usuarios reales</b>, datos de interacción, detectar problemas antes de producir, ahorrar horas (menos versiones).</td></tr>
+</table></div>
+<h3>Card sorting</h3>
+<p>Técnica de UX para diseñar, organizar y evaluar la <b>arquitectura de información</b>: se dan al usuario cartas con los <b>conceptos del mapa de contenidos</b> y se observa cómo los agrupa. Objetivo: que todo esté donde el usuario espera encontrarlo. En persona (post-its) u online (OptimalSort). Revela el <b>modelo mental</b>, qué contenido importa más y cómo etiquetar; responde «¿agrupo por…?, ¿cuántas categorías?, ¿cómo llamo a cada grupo?». Muy útil en tiendas, sitios educativos o de noticias.</p>
+<div class="trap"><b>Trampa clásica.</b> Card sorting clasifica <b>contenidos</b>, no usuarios, y las cartas no representan personas.</div>
+<h3>Estándares y guías de estilo</h3>
+<ul class="tight">
+<li><b>Principios</b>: ideas abstractas y abiertas («dar feedback», «apoyar la memoria a corto plazo»).</li>
+<li><b>Reglas</b>: concretas. <b>Estándares</b> = obligatorios, acordados por un comité oficial (QWERTY; hardware → ergonomía: inclinación del teclado &lt; 25º). <b>Guías de estilo</b> = prácticas sugeridas.</li>
+<li>Comités: <b>ISO</b> (el más activo en IU: ISO 9241 <i>Ergonomics of Human System Interaction</i>; ISO 23973 <i>Software ergonomics for WWW user interfaces</i>), ANSI, IEEE, CEN (Comité Européen de Normalisation) y W3C (web, gratis).</li>
+<li>Las guías dicen <b>cuándo</b> usar cada widget, <b>cómo organizarlo</b> y las <b>técnicas de interacción</b>. Ejemplo: radio buttons para opciones excluyentes, agrupados y usables con ratón y mnemónico. Ventaja principal: <b>consistencia</b>.</li>
+<li>Tipos: <b>comerciales</b> (Apple, IBM, Microsoft, Sun, Android) y <b>corporativas</b> (uso interno, como la de la UPV). La de la asignatura: <b>Java Look and Feel Design Guidelines</b> (+ <i>Advanced Topics</i>), de Sun.</li>
+</ul>
+<details class="self"><summary>Explícalo: ¿por qué un mockup no sirve para medir tiempos de tarea?</summary><p>Porque es estático: no funciona. Para obtener datos de interacción con usuarios reales hace falta un prototipo.</p></details>
+<div class="row"><button class="btn" data-quiz="d">Hacer el test del tema →</button><label class="row small"><input type="checkbox" data-read="d"> Marcar como leído</label></div>
+</section>
+
+<section class="card" data-topic="i">
+<h2 style="margin-top:0">Tema 7 · Internacionalización: conceptos</h2>
+<ul class="tight">
+<li><b>i18n</b> (internacionalización): diseñar el producto para poder adaptarlo a idiomas y regiones <b>sin cambios de ingeniería</b>. No hay nada dependiente del idioma en el código; los textos no están <i>hardcodeados</i> y se cargan dinámicamente.</li>
+<li><b>l10n</b> (localización): adaptar un software ya internacionalizado a una región concreta, <b>traduciendo</b> y añadiendo componentes específicos. Cada país es un locale distinto aunque comparta idioma (España/México: moneda, fechas, números).</li>
+</ul>
+<p><b>Mal hecho:</b> versión para un idioma y después copiar el código para traducirlo (tantas versiones como adaptaciones). <b>Bien hecho:</b> localizaciones rápidas, sin recompilar, una sola versión del código (mantenimiento barato), distribución mundial, más mercado. Cita de Richard Ishida (W3C): traducir después es mucho más caro que diseñar para varios idiomas desde el principio.</p>
+<h3>Qué cambia entre localizaciones</h3>
+<div class="tablewrap"><table>
+<tr><th>Elemento</th><th>Ejemplos de las diapositivas</th></tr>
+<tr><td>Fechas y calendarios</td><td>Gregoriano, budista, chino, hebreo. «23 de abril de 1985» (España), 23/4/85 (Dinamarca), 1985-04-23 (Suecia).</td></tr>
+<tr><td>Horas</td><td>8:32 (EE. UU.), 20:32 (Canadá), 20.32 Uhr (Alemania).</td></tr>
+<tr><td>Números y monedas</td><td>EE. UU. $1,234.56 (coma de miles) · Europa 1.234,56. Billion 10⁹ ≠ billón 10¹².</td></tr>
+<tr><td>Unidades</td><td>Métrico vs imperial; Celsius/Fahrenheit. Mars Climate Orbiter: perdido por usar unidades inglesas.</td></tr>
+<tr><td>Papel, direcciones, puntuación</td><td>A4 vs letter/legal/ledger; EE. UU.: número + calle; ¿ ¡ no existen en otros idiomas; la interrogación griega parece «;».</td></tr>
+<tr><td>Colores e iconos</td><td>Rojo/verde en China; blanco: pureza (EE. UU.) / muerte (Japón); ✓ = error en Japón; gestos ofensivos en Grecia y Brasil.</td></tr>
+<tr><td>Escritura</td><td>Idiomas de derecha a izquierda.</td></tr>
+</table></div>
+<p><b>Aspectos lingüísticos:</b> las palabras se alargan o acortan (deja sitio en botones y etiquetas), en mensajes compuestos <b>cambia el orden de las variables</b>, cambia el orden de la navegación (yahoo.es vs it.yahoo.com). <b>Culturales:</b> prioridades distintas, contenidos ofensivos, restricciones legales.</p>
+<div class="mnemo"><b>El proceso.</b> Desacoplar el <b>código</b> (lógica, igual en todos los países) de los <b>datos</b> (cadenas, mensajes, iconos…). Resultado: un único código fuente + un <i>resource bundle</i> por localización. Dos tipos de contenido: fechas, números y monedas <b>se formatean en código</b>; los textos <b>se leen de ficheros</b>.</div>
+<details class="self"><summary>Explícalo: ¿por qué no basta con traducir los textos de un mensaje como «Hay 268 errores en el fichero X»?</summary><p>Porque en otro idioma las variables pueden ir en otro orden («Die Datei X enthält 268 Fehler»). Si el mensaje se construye concatenando trozos en orden fijo, la traducción queda mal.</p></details>
+<div class="row"><button class="btn" data-quiz="i">Hacer el test del tema →</button><label class="row small"><input type="checkbox" data-read="i"> Marcar como leído</label></div>
+</section>
+
+<section class="card" data-topic="j">
+<h2 style="margin-top:0">Tema 7 · Internacionalización en Java</h2>
+<div class="tablewrap"><table>
+<tr><th>Clase</th><th>Paquete</th><th>Para qué</th></tr>
+<tr><td><code>Locale</code></td><td>java.util</td><td>Idioma (ISO 639, minúsculas) + país (ISO 3166, mayúsculas): <code>new Locale("es", "ES")</code>.</td></tr>
+<tr><td><code>ResourceBundle</code></td><td>java.util</td><td>Objetos específicos de una localización: los textos.</td></tr>
+<tr><td><code>NumberFormat</code></td><td>java.text</td><td>Números, monedas, porcentajes según el Locale.</td></tr>
+<tr><td><code>DateFormat</code></td><td>java.text</td><td>Fechas y horas según el Locale (SHORT, MEDIUM, LONG, FULL).</td></tr>
+</table></div>
+<p>Pasos con la clase <code>Saludo</code>: 1) identificar lo que se localiza, 2) crear un <code>.properties</code> por localización, 3) adaptar la clase:</p>
+<pre>Locale loc = Locale.getDefault(Locale.Category.FORMAT);   // o new Locale("es")
+ResourceBundle msg = ResourceBundle.getBundle("Textos", loc);
+System.out.println(msg.getString("texto1"));
+
+// Ejemplo 2: formatos
+DateFormat.getDateInstance(DateFormat.LONG, loc).format(fechaHora);
+DateFormat.getTimeInstance(DateFormat.LONG, loc).format(fechaHora);
+NumberFormat.getNumberInstance().format(123456.78);</pre>
+<pre># Textos_es.properties          # Textos_en.properties
+texto1 = Hola                   texto1 = Hello
+texto2 = Escuela de Ingeniería  texto2 = School of Computer Engineering</pre>
+<ul class="tight">
+<li>Nombres: <code>Base_idioma[_PAÍS].properties</code>. Las <b>claves</b> son iguales en todos; se traduce el <b>valor</b>. Comentarios con <code>#</code>.</li>
+<li>Búsqueda: <code>Textos_es_MX</code> → <code>Textos_es</code> → <code>Textos</code> (el <b>base</b>, de reserva). Una clave que falta se busca en el padre; si no está en ninguno, <code>MissingResourceException</code>.</li>
+<li>Idioma nuevo = <b>solo crear</b> <code>Textos_it.properties</code>. Ni tocar ni recompilar el código.</li>
+<li>En los <code>.properties</code>: etiquetas, títulos, tooltips, mensajes, mnemónicos, rutas de imágenes. <b>No</b> importes ni fechas ya formateados.</li>
+</ul>
+<div class="trap"><b>Trampas de examen.</b> «Textos_fr_en.properties» no existe: un fichero por localización. Añadir un idioma no añade líneas <code>getString("t3")</code>. Textos, números, monedas y fechas <b>no</b> van todos en los .properties. Un <code>Textos.properties</code> en italiano es correcto: es el de reserva, así que sin fichero propio la app sale en italiano. Las diapositivas escriben «en UK», pero el código ISO es GB.</div>
+<details class="self"><summary>Explícalo: con Locale("es","AR") y solo Textos.properties, Textos_es_ES.properties y Textos_en.properties, ¿qué fichero se usa?</summary><p>Textos.properties. La cadena es es_AR → es → base: el fichero de España no cuenta aunque sea del mismo idioma. Por eso conviene tener siempre un Textos_es.properties.</p></details>
+<div class="row"><button class="btn" data-quiz="j">Hacer el test del tema →</button><button class="btn ghost" data-labgo="bundle">Taller de ResourceBundle</button><label class="row small"><input type="checkbox" data-read="j"> Marcar como leído</label></div>
+</section>
+
+<section class="card" data-topic="h">
+<h2 style="margin-top:0">Tema 8 · Soporte al usuario y ayuda</h2>
+<p>La <b>documentación forma parte de la interfaz</b> y se evalúa en los tests de usabilidad: instalación, ayuda en línea, mensajes, tutoriales…</p>
+<div class="tablewrap"><table>
+<tr><th>Documento</th><th>Para qué</th></tr>
+<tr><td>Guía de referencia rápida</td><td>Recordar acciones y herramientas habituales.</td></tr>
+<tr><td>Ayuda en línea</td><td>Cuando el usuario se atasca en una tarea.</td></tr>
+<tr><td>Manual</td><td>Guía completa y detallada.</td></tr>
+<tr><td>Tutorial</td><td>Paso a paso, para usuarios nuevos.</td></tr>
+</table></div>
+<p><b>Características de la ayuda:</b> <b>disponibilidad</b> (desde cualquier punto, sin salir de la app), <b>precisión y detalle</b> (versión actual, todo el sistema), <b>consistencia</b> (contenido, terminología, estilo), <b>robustez</b> (funciona aunque la app falle), <b>flexibilidad</b> (cada usuario a su manera → hipertexto) y <b>no obstructiva</b>.</p>
+<p><b>Diseño:</b> audiencia, temas, contenidos y estructura (referencias cruzadas, definición de términos, ayuda sensible al contexto). Usuarios: <b>novatos</b> (aprender tareas y términos; reglas del juego), <b>novatos en la aplicación</b> (saben informática), <b>intermedios</b> (recordar órdenes y funciones) y <b>expertos</b> (sintaxis, aceleradores, atajos).</p>
+<p><b>Estructura:</b> jerárquica (tabla de contenidos e índice: listan todos los temas), navegación secuencial (visión de conjunto, para novatos), referencias cruzadas (hipertexto) y búsqueda. <b>Texto:</b> claro y conciso, breve (en pantalla se lee un <b>30% más lento</b>), párrafos cortos, espacios en blanco, resaltado, gráficos y diseño consistente.</p>
+<h3>Hipertexto, HTML, CSS y XML</h3>
+<ul class="tight">
+<li><b>Hipertexto</b>: información no lineal, páginas unidas por enlaces (un enlace une dos páginas cualesquiera; varios por página). <b>Hipermedia</b> = hipertexto + multimedia.</li>
+<li><b>HTML</b>: Tim Berners-Lee, 1991; lo estandariza el W3C; HTML 5. <code>&lt;h1&gt;</code>–<code>&lt;h6&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;br/&gt;</code>, <code>&lt;strong&gt;</code>, <code>&lt;em&gt;</code>, <code>&lt;u&gt;</code>, <code>&lt;ol&gt;</code>/<code>&lt;ul&gt;</code> con <code>&lt;li&gt;</code>, <code>&lt;a href&gt;</code>, <code>&lt;img src width height&gt;</code>.</li>
+<li><b>CSS</b>: atributo <code>style</code>, bloque <code>&lt;style&gt;</code> en la cabecera o fichero <code>.css</code> enlazado con <code>&lt;link rel="stylesheet"&gt;</code>. Regla = <b>selector {propiedad: valor;}</b>. Fuentes con espacios entre comillas; colores <code>#ff0000</code>, <code>red</code> o <code>rgb(255,0,0)</code>.</li>
+<li><b>XML</b>: metalenguaje; el usuario define las etiquetas.</li>
+</ul>
+<div class="row"><button class="btn" data-quiz="h">Hacer el test del tema →</button><label class="row small"><input type="checkbox" data-read="h"> Marcar como leído</label></div>
+</section>
+
+<section class="card" data-topic="k">
+<h2 style="margin-top:0">Tema 8 · JavaHelp, instalador y classpath</h2>
+<p><b>JavaHelp</b>: extensión de Java para ayuda en línea, independiente de la plataforma. Configuración en <b>XML</b>, contenidos en <b>HTML</b>. Visor con panel de contenido y de navegación (vistas: tabla de contenidos, índice, búsqueda).</p>
+<div class="tablewrap"><table>
+<tr><th>Fichero</th><th>Qué hace</th><th>Ejemplo</th></tr>
+<tr><td><b>HTML</b> (obligatorio)</td><td>Los contenidos, agrupados en carpetas.</td><td><code>fuentes/guardar.html</code></td></tr>
+<tr><td><b>Map</b> <code>.jhm</code> (obligatorio)</td><td>Asocia <b>ids</b> (alias) a ficheros HTML.</td><td><code>&lt;mapID target="guardar" url="fuentes/guardar.html"/&gt;</code></td></tr>
+<tr><td><b>HelpSet</b> <code>.hs</code> (obligatorio)</td><td>El <b>único que referencia la aplicación</b>; se carga primero. Título, map, <b>homeID</b> (página por defecto) y <b>vistas</b>.</td><td><code>&lt;view&gt;&lt;type&gt;javax.help.TOCView&lt;/type&gt;&lt;data&gt;TOC.xml&lt;/data&gt;</code></td></tr>
+<tr><td><b>TOC</b></td><td>Estructura de la tabla de contenidos.</td><td><code>&lt;tocitem text="Guardar" target="guardar"/&gt;</code></td></tr>
+<tr><td><b>Índice</b></td><td>Entradas del índice (target = id del map).</td><td><code>&lt;indexitem text="abrir documento" target="abrir"/&gt;</code></td></tr>
+<tr><td><b>Búsqueda</b></td><td>Base de datos en la carpeta <code>JavaHelpSearch</code>, creada con <b>jhindexer</b> sobre la carpeta de los HTML.</td><td><code>jhindexer fuentes</code></td></tr>
+</table></div>
+<p><b>Herramientas:</b> <code>hsviewer</code> (muestra un helpset), <code>jhindexer</code> (crea la base de datos), <code>jhsearch</code> (prueba búsquedas). <b>Librerías:</b> <code>jh.jar</code> (estándar), <code>jhbasic.jar</code> (sin búsqueda), <code>jhtools.jar</code> (herramientas), <code>jhall.jar</code> (todo; la de prácticas).</p>
+<div class="mnemo"><b>¿Qué toco si…?</b> Página nueva → map + TOC/índice (los que existan) + jhindexer (si hay buscador). Que sea la página por defecto → helpset (homeID). Solo cambia el texto de una página → solo jhindexer (si hay buscador). Añadir el buscador → jhindexer + vista en el helpset. Renombrar el HTML → map.</div>
+<h3>Integrarla en la aplicación (URL, HelpSet, HelpBroker; jhall.jar)</h3>
+<pre>import javax.help.*; import java.net.*;
+URL hsURL = HelpSet.findHelpSet(null, "Help/Help.hs");    // en try/catch
+HelpSet hs = new HelpSet(null, hsURL);
+HelpBroker hb = hs.createHelpBroker();
+hb.enableHelpKey(getRootPane(), "introduccion", hs);      // F1 en toda la ventana
+hb.enableHelpOnButton(btAyuda, "introduccion", hs);       // botón o elemento de menú
+hb.enableHelp(btGuardar, "guardar", hs);                  // sensible al contexto</pre>
+<h3>Instalador y classpath</h3>
+<p><b>InstallAnywhere</b>: carpeta del instalador; nombres del producto, del instalador, de la carpeta y de la app; ficheros a distribuir (con <b>jhall.jar</b> si hay JavaHelp; nunca <code>.project</code> ni <code>src</code>); clase con <code>main</code>; <b>classpath</b>; plataforma y si se incluye la JVM (opcional).</p>
+<p><b>PATH</b>: dónde están los ejecutables. <b>CLASSPATH</b>: dónde busca la JVM las clases y jars.</p>
+<div class="tablewrap"><table>
+<tr><th>La clase está…</th><th>El classpath apunta a…</th></tr>
+<tr><td>En el paquete por defecto (sin <code>package</code>)</td><td>La carpeta de la clase: <code>…\utilidades\graficos</code></td></tr>
+<tr><td>En un paquete <code>com.graficos</code></td><td>La carpeta que <b>contiene</b> el paquete: <code>…\utilidades</code></td></tr>
+<tr><td>Dentro de un jar</td><td>La ruta completa <b>con el nombre del jar</b>: <code>…\utilidades\graphics.jar</code></td></tr>
+</table></div>
+<p><code>set CLASSPATH=C:\Clases;C:\Otras</code> · ampliar: <code>set CLASSPATH=C:\Nueva;%CLASSPATH%</code> · ver: <code>set</code>.</p>
+<div class="trap"><b>Fíjate en el <code>package</code>.</b> En 2015 la app declaraba <code>package geometria</code> → <code>…\aplicaciones</code>. En Theory 2, <code>Library</code> no tenía paquete → <code>…\applications\library</code>. Misma pregunta, distinta respuesta.</div>
+<div class="row"><button class="btn" data-quiz="k">Hacer el test del tema →</button><button class="btn ghost" data-labgo="javahelp">Taller: qué tocar en JavaHelp</button><button class="btn ghost" data-labgo="classpath">Taller de classpath</button><label class="row small"><input type="checkbox" data-read="k"> Marcar como leído</label></div>
+</section>
+
+<section class="card" data-topic="c">
+<h2 style="margin-top:0">Prácticas 8–11 · Componentes, menús, contenedores y layouts</h2>
+<p>Lo que entra de las prácticas son sus <b>fundamentos teóricos</b> (EII Music Player y la refactorización del TPV) y las reglas de la guía Java Look and Feel que ya preguntaban los parciales.</p>
+<h3>Componentes</h3>
+<ul class="tight">
+<li><b>JList</b>: objetos de cualquier tipo (se ven con toString), en mayúscula y ordenados. Modos: <code>SINGLE_SELECTION</code>, <code>SINGLE_INTERVAL_SELECTION</code>, <code>MULTIPLE_INTERVAL_SELECTION</code>. <code>getSelectedValue</code>, <code>getSelectedIndex</code>, <code>getModel</code> (DefaultListModel). Una JList multiselección sustituye a un grupo de checkboxes; un combo nunca es multiselección.</li>
+<li><b>JSlider</b>: valor numérico en un rango. Buena práctica: mostrarlo en un campo de texto que permita teclearlo, <code>txVolumen.setText(Integer.toString(slVolumen.getValue()))</code>. Avisa con ChangeListener.</li>
+<li>También: <b>JProgressBar</b> (progreso), <b>JSpinner</b> (valores con flechas), <b>JTable</b> (filas y columnas), <b>JTree</b> (jerarquía), menús.</li>
+</ul>
+<h3>Contenedores y diálogos</h3>
+<ul class="tight">
+<li>JFrame, JDialog, JPanel, JScrollPane, <b>JTabbedPane</b>, JToolBar.</li>
+<li><b>JTabbedPane</b>: varios paneles en el mismo espacio; pestañas arriba por defecto (<code>tabPlacement</code>), con <b>mnemónico</b>, sin varias filas; típico de preferencias. <code>addTab</code>, <code>getSelectedIndex</code>, <code>getSelectedComponent</code>, <code>setToolTipTextAt</code>, <code>setIconAt</code>, <code>setTitleAt</code>, <code>setEnabledAt</code>.</li>
+<li>Diálogos estándar <b>JOptionPane, JColorChooser y JFileChooser: todos modales</b>. Un JDialog puede ser modal o no y tener botón por defecto.</li>
+<li><b>JFileChooser</b> solo selecciona (abrir o guardar es cosa de la app): <code>showOpenDialog</code> / <code>showSaveDialog</code> / <code>showDialog</code> → <code>APPROVE_OPTION</code> o <code>CANCEL_OPTION</code>; <code>multiSelectionEnabled</code>; <code>getSelectedFile()</code>.</li>
+</ul>
+<h3>Layouts</h3>
+<div class="tablewrap"><table>
+<tr><th>Layout</th><th>Cómo coloca</th></tr>
+<tr><td><b>BorderLayout</b> (JFrame, JDialog)</td><td>5 zonas. Norte/Sur se estiran a lo <b>ancho</b>, Este/Oeste a lo <b>alto</b>, Centro ocupa todo lo libre. Zona con la propiedad <b>constraints</b>; <code>hgap</code>/<code>vgap</code>.</td></tr>
+<tr><td><b>FlowLayout</b> (JPanel, JScrollPane)</td><td>En fila, saltando de línea si no cabe.</td></tr>
+<tr><td><b>GridLayout</b></td><td>Celdas de <b>idéntico</b> tamaño (tableros, botoneras).</td></tr>
+<tr><td><b>GridBagLayout</b></td><td>Celdas de <b>distinto</b> tamaño.</td></tr>
+<tr><td><b>BoxLayout</b></td><td>Una fila o una columna (JToolBar).</td></tr>
+<tr><td><b>CardLayout</b></td><td>Un componente cada vez, ocupando todo; <code>first</code>, <code>last</code>, <code>next</code>, <code>previous</code>, <code>show</code>. Para paneles que cambian en ejecución.</td></tr>
+</table></div>
+<h3>Menús (guía Java L&amp;F)</h3>
+<ul class="tight">
+<li>Orden: Archivo (o el nombre de la app), Edición, Ver, Formato, otros, <b>Ayuda al final</b> (separador + «Acerca de»). Salir: último del primer menú, tras un separador.</li>
+<li>Elementos breves, de una línea; separadores para agrupar; <b>sin segundo nivel</b> de submenús; «…» si la acción pide más datos.</li>
+<li>Mnemónicos en todo. <b>Aceleradores</b> (Ctrl+…) solo en las opciones frecuentes: <code>setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK))</code>.</li>
+<li>Si todos los elementos están deshabilitados, el <b>título sigue habilitado</b>. Radio buttons en menú (<code>JRadioButtonMenuItem</code> + ButtonGroup) para opciones excluyentes; checkbox para no excluyentes.</li>
+<li>Lo que hay en un menú contextual también debe estar en la barra de menús.</li>
+</ul>
+<div class="trap"><b>Trampas de 2015.</b> El JPanel no usa GridLayout sino FlowLayout. GridBag no tiene celdas iguales. En BorderLayout la posición va en <b>constraints</b>, no en «position». JLabel no tiene <code>setMnemonic</code>: usa <code>setDisplayedMnemonic</code> + <code>setLabelFor</code>.</div>
+<div class="row"><button class="btn" data-quiz="c">Hacer el test del tema →</button><label class="row small"><input type="checkbox" data-read="c"> Marcar como leído</label></div>
+</section>
+</template>
+
+<!-- ===================== ESTRATEGIA ===================== -->
+<template id="tpl-strategy">
+<section class="hero">
+<h1>Estrategia de examen</h1>
+<blockquote>
+<p>«The documentation of a product is part of its user interface.»</p>
+<footer>Tema 8, diapositiva 2. Con el examen pasa igual: cómo lo respondes cuenta tanto como lo que sabes.</footer>
+</blockquote>
+</section>
+<div class="card">
+<h2 style="margin-top:0">Cómo ha sido el segundo parcial</h2>
+<p>Los segundos parciales de diciembre de 2015 tenían <b>15 preguntas tipo test de 5 opciones, una sola correcta</b>, con <b>+4 por acierto, −1 por fallo y 0 en blanco</b>. Las preguntas resueltas más recientes («Theory 2», en inglés) usan 4 opciones con «More than one answer is true». Mucho classpath, JavaHelp, ResourceBundle, layouts, JList y menús, y algunas opciones trampa («None of the answers is right», «More than one…»).</p>
+<p>El examen es el <b>jueves 10 de diciembre de 17:00 a 18:00</b>. Si este año cambia el formato, ajusta preguntas, minutos y penalización en Simulacro.</p>
+</div>
+<div class="card">
+<h2 style="margin-top:0">¿Responder o dejar en blanco?</h2>
+<p>Con +4 / −1, responder compensa si tu probabilidad de acertar <i>p</i> cumple 4p − (1 − p) &gt; 0, es decir, <b>p &gt; 20%</b>. Con 5 opciones, contestar totalmente al azar da exactamente 20%: esperanza 0. <b>Basta con descartar una opción</b> (p = 25%) para que responder compense; con 4 opciones, incluso al azar es ligeramente positivo.</p>
+<p>Tu <b>calibración real</b> (cuánto aciertas cuando dices «Dudo») aparece en Inicio.</p>
+</div>
+<div class="card">
+<h2 style="margin-top:0">Calculadora: ¿cuánto necesito?</h2>
+<div class="row">
+<label>Preguntas <input type="number" id="cN" value="15" min="5" max="60" style="width:70px"></label>
+<label>Aciertos <input type="number" id="cR" value="10" min="0" style="width:70px"></label>
+<label>Fallos <input type="number" id="cW" value="2" min="0" style="width:70px"></label>
+</div>
+<p id="cOut" class="kpi" style="margin-top:10px"></p>
+<p id="cHint" class="muted"></p>
+</div>
+<div class="card">
+<h2 style="margin-top:0">Cómo atacar cada tipo de pregunta</h2>
+<ul>
+<li><b>Classpath</b>: busca primero la línea <code>package</code>. Con paquete, la carpeta que lo contiene; sin paquete, la de la clase; jar, con su nombre.</li>
+<li><b>¿Qué tocar en JavaHelp?</b>: repasa una a una qué vistas existen. Map si hay página nueva o cambia el fichero; TOC e índice si hay entrada nueva; helpset si cambia la página por defecto o las vistas; jhindexer si cambia cualquier texto y hay buscador.</li>
+<li><b>Ficheros del helpset y del map</b>: map = ids ↔ HTML; helpset = lo carga la app y declara vistas y homeID. «More than one answer» suele ser la buena cuando aparecen las dos funciones del helpset.</li>
+<li><b>ResourceBundle</b>: un fichero por localización y nada de tocar el código. Textos en .properties; números, monedas y fechas con NumberFormat o DateFormat.</li>
+<li><b>Layouts y componentes</b>: memoriza los layouts por defecto y qué hace cada uno; JList multiselección; diálogos estándar modales.</li>
+<li><b>Opciones «None» y «More than one»</b>: evalúa cada opción por separado como verdadero o falso antes de mirar las meta-opciones.</li>
+<li>Primera pasada: las seguras. Segunda: las dudosas, con la regla del 20%.</li>
+</ul>
+</div>
+<div class="card">
+<h2 style="margin-top:0">Por qué la web funciona así</h2>
+<ul class="tight">
+<li><b>Práctica de recuperación</b>: responder preguntas fija más que releer.</li>
+<li><b>Repetición espaciada</b>: cada pregunta vuelve cuando estás a punto de olvidarla. Si aciertas con seguridad, tarda días; si fallas, vuelve en 10 minutos y otra vez en la misma sesión.</li>
+<li><b>Ejercicios generados</b>: classpath, JavaHelp, HelpBroker y ResourceBundle nuevos cada vez, para practicar sin memorizar la respuesta.</li>
+<li><b>Práctica intercalada</b>: el repaso mezcla temas, como el examen.</li>
+<li><b>Feedback inmediato</b>: cada pregunta explica el porqué y dónde está la trampa.</li>
+</ul>
+<h3>Plan hasta el jueves</h3>
+<ol class="tight">
+<li>Hoy: lee los seis resúmenes y haz el test de cada tema.</li>
+<li>Cada día: flashcards pendientes (10 min), Practicar → Repaso inteligente (20 min), un taller (10 min).</li>
+<li>Miércoles: un simulacro y «Mis fallos».</li>
+<li>Jueves por la mañana: solo flashcards y «Mis fallos». Nada nuevo.</li>
+</ol>
+</div>
+</template>
+
+<script src="kv.js"></script>
+<script src="gen.js"></script>
+<script src="data1.js"></script>
+<script src="data2.js"></script>
+<script src="data-extra.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

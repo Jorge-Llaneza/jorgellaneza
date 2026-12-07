@@ -292,7 +292,7 @@
     <section class="account" id="account" aria-label="Google account" hidden>
       <div>
         <p class="lead" id="sync-lead">Keep your progress on every device</p>
-        <p id="sync-state">Sign in with Google and the German games, Notes and COM pick up where you left off on any phone or computer. Without it, progress stays in this browser only.</p>
+        <p id="sync-state">Sign in with Google and the German games, Notes, COM and CPM pick up where you left off on any phone or computer. Without it, progress stays in this browser only.</p>
       </div>
       <div class="actions">
         <button type="button" id="sync-in" hidden>Sign in with Google</button>
@@ -303,6 +303,17 @@
 
     <main>
       <ul class="sites">
+        <li>
+          <a class="site" href="/cpm2/">
+            <time class="date" datetime="2026-12-07">7 Dec 2026</time>
+            <div>
+              <span class="name">CPM &middot; Parcial 2</span>
+              <span class="desc">The second theory midterm of Comunicaci&oacute;n Persona-M&aacute;quina at Uniovi: 313 questions on design techniques, internationalization, JavaHelp, classpath and the Swing labs 8&ndash;11, including the December 2015 exams. Classpath, JavaHelp and ResourceBundle exercises generated on the spot, and +4/&minus;1 mock exams. In Spanish.</span>
+            </div>
+            <span class="tag">Study tool</span>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
         <li>
           <a class="site" href="/com/">
             <time class="date" datetime="2026-11-17">17 Nov 2026</time>
@@ -437,7 +448,7 @@
           : "Scores, streaks and settings from the study tools are kept in this browser only. Download a copy to move them to another device or browser, then load it there.";
         if (!signedIn) {
           syncLead.textContent = "Keep your progress on every device";
-          syncState.textContent = "Sign in with Google and the German games, Notes and COM pick up where you left off on any phone or computer. Without it, progress stays in this browser only.";
+          syncState.textContent = "Sign in with Google and the German games, Notes, COM and CPM pick up where you left off on any phone or computer. Without it, progress stays in this browser only.";
           return;
         }
         syncLead.textContent = "Signed in as " + (a.email || "your Google account");
