@@ -1,39 +1,3 @@
-/* ===== final polish: layout, accessibility, consistency ===== */
-(function(){
-const st=document.createElement('style');st.id='polish';st.textContent=`
-body{padding-bottom:70px;-webkit-text-size-adjust:100%}
-#M svg{max-width:620px;height:auto;display:block;margin:6px auto}
-select,input,textarea{max-width:100%;box-sizing:border-box}
-button{transition:background .15s,border-color .15s,transform .06s}
-button:hover{border-color:var(--ac)}button:active{transform:scale(.97)}
-button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 45%,transparent);outline-offset:2px}
-summary{cursor:pointer}
-/* "How to solve this" box: same look as other cards, cleaner steps */
-details.how{background:var(--cd);border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:12px;padding:10px 14px;margin:8px 0}
-details.how>summary{list-style:none;display:block;position:relative;padding-right:22px}
-details.how>summary::-webkit-details-marker{display:none}
-details.how>summary:after{content:"▾";position:absolute;right:2px;top:0;color:var(--mu)}
-details.how:not([open])>summary:after{content:"▸"}
-.hsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
-.hs{display:flex;gap:7px;align-items:flex-start;flex:none;padding:7px 9px}
-.hs i{float:none;flex:none;margin:0}
-.hs .ico{display:inline;margin:0 4px 0 0;opacity:1;font-size:13px}
-.hs>.sp{flex:1;min-width:0}
-.hex{background:color-mix(in srgb,var(--ac) 5%,transparent)}
-.hbtn{font-size:13px;padding:5px 12px}
-/* the app's theme CSS leaks the "dopamine" gradient onto every details.card (comma-list bug): restore normal cards */
-html:not([data-xt="dopamine"]) details.card{animation:none!important;border:1px solid var(--bd)!important;background:var(--cd)!important;background-size:auto!important}
-html:not([data-xt="dopamine"]) details.how{border-left:4px solid var(--ac)!important}
-/* solutions */
-.card.sol{border-left:4px solid var(--ok)}
-.solb{background:var(--ok)!important}
-/* compact navigation on small screens */
-@media(max-width:600px){#n1 button,#n2 button,#n3 button,#n4 button{padding:5px 9px;font-size:13px}.row{gap:5px}#mpback{opacity:.75}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media print{#mpback,#n1,#n2,#n3{display:none}}`;
-document.head.appendChild(st);
-})();
-
 /* ===== Tests tab: past exams (Oviedo) + random test generator ===== */
 (function(){
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -95,13 +59,14 @@ function TEX(){const live=S.test&&!S.test.done;
  $('#M').innerHTML=`<div class=card><h3>📝 Past exams</h3><p class=mu>Answer everything, then press <b>Finish &amp; grade</b>. You get a mark, the official-style solutions and your mistakes are saved for review.</p></div>`+
  (live?`<div class=card><b>${esc(S.test.title)}</b> is in progress. <div class=row><button class=on onclick="tResume()">Resume</button><button onclick="S.test=null;TESTGO()">Discard</button></div></div>`:'')+
  EX.map(x=>{const b=best(x.id),max=x.qs.reduce((a,q)=>a+q.pts,0);return`<div class=card><h3>${x.title}</h3><div class=mu>${x.src} · ${x.qs.length} questions · ${max} points${x.pen?' · wrong multiple-choice answers cost '+x.pen:''}</div>${b>=0?`<div style="margin-top:4px">Best mark: <b>${b.toFixed(1)}</b> / 10</div>`:''}<div class=row><button class=on onclick="tStart('${x.id}')">Start exam</button></div></div>`}).join('')}
+window.TEXAMS=EX;
 window.tStart=id=>{const x=EX.find(e=>e.id==id);startTest({id:x.id,title:x.title,pen:x.pen,qs:x.qs.map(q=>({...q}))})};
 window.tResume=()=>showTest();
 const GP={
  logic:{n:'Logic exam (like the past exams)',l:[['formal',1],['pform',1.5],['class',1.5],['nd',2.5],['snf',1.75],['pres',2.5],['pev',1.5]]},
  prop:{n:'Propositional',l:[['wff',.5],['formal',1],['evalp',1],['cnf',1.5],['class',1.5],['entail',2],['nd',2.5]]},
  pred:{n:'Predicate',l:[['pform',1.5],['pev',1.5],['snf',2],['unif',1.5],['pres',2.5],['nd',2.5]]},
- comp:{n:'Computability',l:[['c_sem',1.5],['c_trace',1],['c_et',1.5],['c_tmq',1.5],['c_smn',1.5],['c_wpd',2],['c_tmd',2],['c_con',1]]}};
+ comp:{n:'Computability',l:[['c_sem',1.5],['c_trace',1],['c_et',1.5],['c_tmq',1.5],['c_smn',1.5],['c_wpd',2],['c_tmd',2],['c_par',1],['c_rice',1.5],['c_red',1.5],['c_uns',1],['c_con',1]]}};
 GP.all={n:'Everything',l:[...GP.logic.l,...GP.prop.l,...GP.pred.l,...GP.comp.l]};
 function TGEN(){const g=window.TG=window.TG||{p:'logic',n:7};
  $('#M').innerHTML=`<div class=card><h3>🎲 Random test generator</h3><p class=mu>Builds a fresh test from the exercise banks. Questions are graded all at once at the end, like an exam.</p>
@@ -202,4 +167,3 @@ const st=document.createElement('style');st.textContent=`
 document.head.appendChild(st);
 nav();go();
 })();
-
