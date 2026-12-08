@@ -1,0 +1,24 @@
+{
+  "name": "Escalas · ¿suenan parejas?",
+  "short_name": "Escalas",
+  "description": "Escalas mayores en teclado MIDI: intensidad, ritmo y legato nota a nota.",
+  "lang": "es",
+  "start_url": "/escalas/",
+  "scope": "/escalas/",
+  "id": "/escalas/",
+  "display": "standalone",
+  "background_color": "#f2efe8",
+  "theme_color": "#f2efe8",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

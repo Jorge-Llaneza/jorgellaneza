@@ -1,0 +1,908 @@
+KV.ready.then(() => {
+  'use strict';
+
+  const { KEYS, KEY, SUBS, HANDS, HAND_SHORT, keyName, spell, buildScale, analyze } = SC;
+  const WHITE = ['C', 'G', 'D', 'A', 'E', 'B', 'F'];
+  const COUNT_IN = 4;
+  const HISTORY_MAX = 400;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+  // ---------- storage ----------
+  const STORE_KEY = 'escalas-v1';
+  const DEFAULTS = {
+    settings: {
+      keys: KEYS.map((k) => k.id), hands: ['r'], octs: 2, dir: 'updown', subs: [2],
+      bpmMin: 60, bpmMax: 90, metro: 'always', names: 'solfege', sound: false,
+    },
+    history: [],
+  };
+  const db = load();
+  function load() {
+    try {
+      const raw = JSON.parse(KV.getItem(STORE_KEY));
+      if (raw && typeof raw === 'object') {
+        return { settings: { ...DEFAULTS.settings, ...raw.settings }, history: Array.isArray(raw.history) ? raw.history : [] };
+      }
+    } catch (e) { /* corrupt or missing: start fresh */ }
+    return JSON.parse(JSON.stringify(DEFAULTS));
+  }
+  function save() {
+    try { KV.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { /* ignore */ }
+  }
+
+  // ---------- DOM ----------
+  const $ = (id) => document.getElementById(id);
+  const screens = { menu: $('screen-menu'), play: $('screen-play'), result: $('screen-result') };
+  let current = 'menu';
+  function show(name) {
+    current = name;
+    for (const [k, el] of Object.entries(screens)) el.dataset.active = String(k === name);
+    window.scrollTo(0, 0);
+  }
+  const names = () => db.settings.names;
+  const kName = (id) => keyName(id, names());
+  const subText = (n) => SUBS[n].name;
+
+  // ---------- settings ----------
+  const form = $('settings');
+  function buildKeyChips() {
+    const box = $('key-chips');
+    box.textContent = '';
+    for (const k of KEYS) {
+      const lab = document.createElement('label');
+      lab.innerHTML = `<input type="checkbox" name="keys" value="${k.id}"><span>${kName(k.id)}</span>`;
+      box.appendChild(lab);
+    }
+  }
+  function syncForm() {
+    const s = db.settings;
+    buildKeyChips();
+    for (const el of form.querySelectorAll('input[name="keys"]')) el.checked = s.keys.includes(el.value);
+    for (const el of form.querySelectorAll('input[name="hands"]')) el.checked = s.hands.includes(el.value);
+    for (const el of form.querySelectorAll('input[name="subs"]')) el.checked = s.subs.includes(+el.value);
+    for (const name of ['octs', 'dir', 'metro', 'names']) {
+      const el = form.querySelector(`input[name="${name}"][value="${s[name]}"]`);
+      if (el) el.checked = true;
+    }
+    form.elements.bpmMin.value = s.bpmMin;
+    form.elements.bpmMax.value = s.bpmMax;
+    form.elements.sound.checked = !!s.sound;
+    $('tempo-hint').textContent = s.bpmMin === s.bpmMax
+      ? `Siempre a ♩=${s.bpmMin}.`
+      : `Cada escala sale con un tempo al azar entre ${s.bpmMin} y ${s.bpmMax}.`;
+    $('metro-hint').textContent = {
+      always: 'El ritmo se mide contra el clic.',
+      countin: 'Tras la cuenta, sigues solo: se mide si mantienes el tempo y lo regular que es el pulso.',
+      mix: 'Te digo antes de cada escala si habrá clic o no.',
+    }[s.metro];
+    renderMap();
+  }
+  // At least one box stays ticked in each multi-choice group.
+  function listToggle(list, val, on) {
+    if (on) return list.includes(val) ? list : list.concat([val]);
+    const next = list.filter((x) => x !== val);
+    return next.length ? next : list;
+  }
+  form.addEventListener('change', (e) => {
+    const el = e.target;
+    const s = db.settings;
+    if (el.name === 'keys') s.keys = listToggle(s.keys, el.value, el.checked);
+    else if (el.name === 'hands') s.hands = listToggle(s.hands, el.value, el.checked);
+    else if (el.name === 'subs') s.subs = listToggle(s.subs, +el.value, el.checked);
+    else if (el.name === 'octs') s.octs = +el.value;
+    else if (el.name === 'bpmMin' || el.name === 'bpmMax') {
+      const v = clamp(Math.round(+el.value || 60), 30, 220);
+      s[el.name] = v;
+      if (s.bpmMin > s.bpmMax) {
+        if (el.name === 'bpmMin') s.bpmMax = v; else s.bpmMin = v;
+      }
+    } else if (el.name === 'sound') s.sound = el.checked;
+    else if (el.type === 'radio') s[el.name] = el.value;
+    save();
+    syncForm();
+  });
+  $('keys-all').addEventListener('click', () => { db.settings.keys = KEYS.map((k) => k.id); save(); syncForm(); });
+  $('keys-white').addEventListener('click', () => { db.settings.keys = WHITE.slice(); save(); syncForm(); });
+  $('reset').addEventListener('click', () => {
+    if (!db.history.length) return;
+    const btn = $('reset');
+    if (btn.dataset.armed) {
+      db.history = [];
+      save();
+      delete btn.dataset.armed;
+      btn.textContent = 'Borrar historial';
+      renderMap();
+    } else {
+      btn.dataset.armed = '1';
+      btn.textContent = `¿Seguro? Se borran ${db.history.length} intentos. Pulsa otra vez.`;
+      setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'Borrar historial'; }, 4000);
+    }
+  });
+
+  // ---------- history map ----------
+  const band = (v) => (v == null ? 'none' : v >= 80 ? 'hi' : v >= 55 ? 'mid' : 'lo');
+  function keyStats(id) {
+    const h = db.history.filter((x) => x.key === id && x.vel != null);
+    const recent = h.slice(-5);
+    return { n: h.length, best: recent.length ? Math.max(...recent.map((x) => x.vel)) : null };
+  }
+  function renderMap() {
+    const map = $('key-map');
+    map.textContent = '';
+    for (const k of KEYS) {
+      const st = keyStats(k.id);
+      const d = document.createElement('div');
+      d.className = 'km ' + band(st.best);
+      d.title = st.n ? `${kName(k.id)} mayor: ${st.n} ${st.n === 1 ? 'intento' : 'intentos'}` : `${kName(k.id)} mayor: sin tocar`;
+      d.innerHTML = `<b>${kName(k.id)}</b><span>${st.best == null ? '·' : st.best}</span>`;
+      map.appendChild(d);
+    }
+    const list = $('recent');
+    list.textContent = '';
+    const last = db.history.slice(-6).reverse();
+    if (!last.length) {
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = 'Aún no hay ninguno. Conecta el teclado y pulsa «Dame una escala».';
+      list.appendChild(li);
+    }
+    for (const x of last) {
+      const li = document.createElement('li');
+      const when = new Date(x.t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+      li.innerHTML = `<span>${kName(x.key)} · ${HAND_SHORT[x.hand]} · ♩=${x.bpm} ${subText(x.sub)}${x.metro === 'countin' ? ' · sin clic' : ''}</span><b class="${band(x.vel)}">${x.vel == null ? '–' : x.vel}</b><time>${when}</time>`;
+      list.appendChild(li);
+    }
+  }
+
+  // ---------- choosing the next scale ----------
+  // Keys you haven't played, or that came out uneven, turn up more often.
+  function pickKey(avoid) {
+    const ids = db.settings.keys.length > 1 ? db.settings.keys.filter((k) => k !== avoid) : db.settings.keys;
+    const w = ids.map((id) => {
+      const st = keyStats(id);
+      return st.best == null ? 4 : 1 + (100 - st.best) / 25;
+    });
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < ids.length; i++) { r -= w[i]; if (r <= 0) return ids[i]; }
+    return ids[ids.length - 1];
+  }
+  function newSpec(avoid) {
+    const s = db.settings;
+    const span = Math.round((s.bpmMax - s.bpmMin) / 2);
+    return {
+      key: pickKey(avoid),
+      hand: pick(s.hands),
+      octs: s.octs,
+      dir: s.dir,
+      sub: pick(s.subs),
+      bpm: s.bpmMin + 2 * Math.floor(Math.random() * (span + 1)),
+      metro: s.metro === 'mix' ? pick(['always', 'countin']) : s.metro,
+    };
+  }
+
+  // ---------- audio ----------
+  let actx = null;
+  function audio() {
+    if (!actx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      actx = new C({ latencyHint: 'interactive' });
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  // Audio clock time -> performance.now() time at which it is heard, so clicks and MIDI timestamps share a clock.
+  function ctxToPerf(t) {
+    const c = actx;
+    if (c.getOutputTimestamp) {
+      const ts = c.getOutputTimestamp();
+      if (ts.performanceTime) return ts.performanceTime + (t - ts.contextTime) * 1000;
+    }
+    return performance.now() + (t - c.currentTime + (c.outputLatency || c.baseLatency || 0)) * 1000;
+  }
+  let noiseBuf = null;
+  function click(at, accent) {
+    const c = actx;
+    if (!noiseBuf) {
+      noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.03), c.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+    }
+    const src = c.createBufferSource();
+    src.buffer = noiseBuf;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = accent ? 3200 : 2200;
+    bp.Q.value = 1.2;
+    const g = c.createGain();
+    g.gain.value = accent ? 0.9 : 0.55;
+    src.connect(bp).connect(g).connect(c.destination);
+    src.start(at);
+  }
+  const voices = new Map();
+  function noteOn(m, vel) {
+    const c = audio();
+    if (!c) return;
+    noteOff(m);
+    const f = 440 * Math.pow(2, (m - 69) / 12);
+    const t = c.currentTime;
+    const peak = 0.32 * Math.pow(vel / 127, 1.6);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, peak * 0.25), t + 1.2);
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(Math.min(9000, f * (3 + 6 * vel / 127)), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.5), t + 1.0);
+    const o1 = c.createOscillator();
+    o1.type = 'triangle';
+    o1.frequency.value = f;
+    const o2 = c.createOscillator();
+    o2.type = 'sawtooth';
+    o2.frequency.value = f;
+    const g2 = c.createGain();
+    g2.gain.value = 0.12;
+    o1.connect(lp);
+    o2.connect(g2).connect(lp);
+    lp.connect(g).connect(c.destination);
+    o1.start(t); o2.start(t);
+    o1.stop(t + 6); o2.stop(t + 6);
+    voices.set(m, { g, o1, o2 });
+  }
+  function noteOff(m) {
+    const v = voices.get(m);
+    if (!v || !actx) return;
+    voices.delete(m);
+    const t = actx.currentTime;
+    v.g.gain.cancelScheduledValues(t);
+    v.g.gain.setValueAtTime(v.g.gain.value, t);
+    v.g.gain.exponentialRampToValueAtTime(0.0003, t + 0.12);
+    v.o1.stop(t + 0.15); v.o2.stop(t + 0.15);
+  }
+
+  // ---------- MIDI ----------
+  const midi = { access: null, error: null, pending: null };
+  function midiInputNames() {
+    if (!midi.access) return [];
+    return Array.from(midi.access.inputs.values()).filter((i) => i.state !== 'disconnected').map((i) => i.name || 'entrada MIDI');
+  }
+  function initMidi() {
+    if (!navigator.requestMIDIAccess || midi.access || midi.pending) return;
+    midi.pending = navigator.requestMIDIAccess().then((access) => {
+      midi.access = access;
+      midi.error = null;
+      const bind = () => { for (const input of access.inputs.values()) input.onmidimessage = onMidi; };
+      bind();
+      access.onstatechange = () => { bind(); renderMidiLine(); };
+      renderMidiLine();
+    }, (err) => {
+      midi.error = (err && err.message) || 'permiso denegado';
+      midi.pending = null;
+      renderMidiLine();
+    });
+  }
+  function midiText() {
+    if (!navigator.requestMIDIAccess) return { warn: true, text: 'Este navegador no tiene Web MIDI. Chrome, Edge, Opera y Firefox sí; Safari no.' };
+    if (midi.error) return { warn: true, text: 'El navegador ha bloqueado el MIDI: ' + midi.error + '. Dale permiso desde el candado de la barra de direcciones.' };
+    if (!midi.access) return { warn: false, text: 'Pidiendo acceso al MIDI…' };
+    const n = midiInputNames();
+    return n.length
+      ? { warn: false, text: 'Conectado: ' + n.join(', ') }
+      : { warn: true, text: 'No hay ningún teclado MIDI conectado. Enchúfalo; se detecta sin recargar.' };
+  }
+  function renderMidiLine() {
+    const m = midiText();
+    for (const id of ['midi-line', 'p-status']) {
+      const el = $(id);
+      if (id === 'p-status' && (!run || run.phase !== 'ready')) continue;
+      el.textContent = id === 'p-status' ? readyText() : m.text;
+      el.classList.toggle('warn', m.warn);
+    }
+  }
+  function onMidi(ev) {
+    const [status, d1, d2] = ev.data;
+    const type = status & 0xf0;
+    const ts = ev.timeStamp && ev.timeStamp > 0 ? ev.timeStamp : performance.now();
+    if (type === 0x90 && d2 > 0) handleOn(d1, d2, ts);
+    else if (type === 0x80 || (type === 0x90 && d2 === 0)) handleOff(d1, ts);
+    else if (type === 0xb0 && d1 === 64) handlePedal(d2 >= 64);
+  }
+
+  // ---------- a take ----------
+  let spec = null;
+  let run = null;
+  let lastResult = null;
+
+  function readyText() {
+    const m = midiText();
+    if (m.warn) return m.text;
+    return 'Pulsa Empezar, Enter o el pedal de sustain. Cuento 4 y entras.';
+  }
+  function describeSpec(sp) {
+    const metro = sp.metro === 'always' ? 'con clic' : 'clic solo en la cuenta';
+    return `${sp.octs} ${sp.octs === 1 ? 'octava' : 'octavas'}, ${sp.dir === 'up' ? 'subiendo' : 'sube y baja'}, ${HANDS[sp.hand]} · ${metro}`;
+  }
+  function prepare(sp) {
+    spec = sp;
+    stopRun();
+    const steps = buildScale(sp.key, sp.hand, sp.octs, sp.dir);
+    run = { phase: 'ready', steps, played: [], active: new Map(), pedal: false, pedalUsed: false, liveShift: null };
+    $('p-eyebrow').textContent = 'Toca';
+    $('p-key').textContent = `${kName(sp.key)} mayor`;
+    $('p-tempo').innerHTML = `<span class="note-sym">♩</span> = ${sp.bpm} · ${subText(sp.sub)}`;
+    $('p-meta').textContent = describeSpec(sp);
+    $('go').innerHTML = 'Empezar <kbd>Enter</kbd>';
+    $('live').textContent = '';
+    setBeat(-1);
+    buildPiano(steps);
+    renderMidiLine();
+    show('play');
+  }
+
+  function startRun() {
+    if (!run || run.phase !== 'ready') return;
+    const c = audio();
+    if (!c) { $('p-status').textContent = 'Este navegador no tiene Web Audio, así que no puedo marcar el tempo.'; return; }
+    const beat = 60000 / spec.bpm;
+    run.beat = beat;
+    run.dt = beat / spec.sub;
+    run.start = c.currentTime + 0.25;
+    run.down = run.start + COUNT_IN * beat / 1000;
+    run.t0 = ctxToPerf(run.down);
+    run.nextBeat = 0;
+    run.played = [];
+    run.pedalUsed = false;
+    run.liveShift = null;
+    run.phase = 'count';
+    run.finishAt = 0;
+    $('live').textContent = '';
+    $('go').innerHTML = 'Terminar <kbd>Enter</kbd>';
+    $('p-status').classList.remove('warn');
+    run.sched = setInterval(schedule, 25);
+    schedule();
+    run.raf = requestAnimationFrame(frame);
+  }
+  // Clicks are booked a little ahead on the audio clock, so they stay steady even if the page stutters.
+  function schedule() {
+    if (!run || !actx) return;
+    const horizon = actx.currentTime + 0.12;
+    while (true) {
+      const at = run.start + run.nextBeat * run.beat / 1000;
+      if (at > horizon) break;
+      if (run.nextBeat < COUNT_IN || spec.metro === 'always') click(at, run.nextBeat % 4 === 0);
+      run.nextBeat++;
+      // Re-anchor the grid on a fresh clock reading just before the first note is due.
+      if (run.nextBeat === COUNT_IN) run.t0 = ctxToPerf(run.down);
+    }
+  }
+  function frame() {
+    if (!run || run.phase === 'ready') return;
+    const now = performance.now();
+    const b = Math.floor((now - run.t0) / run.beat);
+    if (b < 0) {
+      run.phase = 'count';
+      setBeat(COUNT_IN + b);
+      $('p-status').textContent = `${COUNT_IN + b + 1}…`;
+    } else {
+      if (run.phase === 'count') {
+        run.phase = 'play';
+        $('p-status').textContent = spec.metro === 'always' ? 'Toca.' : 'Toca. El clic ya no suena: sigue tú.';
+      }
+      setBeat(spec.metro === 'always' ? b % 4 : -1);
+      if (checkEnd(now)) return;
+    }
+    run.raf = requestAnimationFrame(frame);
+  }
+  function checkEnd(now) {
+    const N = run.steps.length;
+    const total = N * run.steps[0].notes.length;
+    const p = run.played;
+    if (!p.length) {
+      if (now > run.t0 + 10 * run.beat) {
+        stopRun();
+        run.phase = 'ready';
+        $('go').innerHTML = 'Empezar <kbd>Enter</kbd>';
+        setBeat(-1);
+        const m = midiText();
+        $('p-status').textContent = m.warn ? m.text : 'No ha llegado ninguna nota. ¿Seguro que el teclado está conectado a este ordenador? Prueba otra vez.';
+        $('p-status').classList.add('warn');
+        return true;
+      }
+      return false;
+    }
+    const lastOn = p[p.length - 1].on;
+    const silence = now - lastOn;
+    if (silence > Math.max(1600, 3 * run.beat)) return finish(), true;
+    if (now > run.t0 + 2 * N * run.dt + 8 * run.beat) return finish(), true;
+    // The final note of the scale arrived and most of the scale is in: wrap up shortly after.
+    const lastStep = run.steps[N - 1];
+    const lastIsFinal = run.liveShift != null && lastStep.notes.some((n) => n.pitch === p[p.length - 1].p - run.liveShift);
+    if (lastIsFinal && p.length >= 0.75 * total && silence > Math.max(350, run.dt * 1.2)) return finish(), true;
+    return false;
+  }
+  function stopRun() {
+    if (!run) return;
+    clearInterval(run.sched);
+    cancelAnimationFrame(run.raf);
+    run.sched = 0;
+  }
+
+  function handleOn(p, v, ts) {
+    if (db.settings.sound) noteOn(p, v);
+    if (current !== 'play' || !run) return;
+    if (run.phase === 'ready') { flashKey(p - (run.liveShift || 0), v); return; }
+    const note = { p, v, on: ts, off: null };
+    run.played.push(note);
+    run.active.set(p, note);
+    if (run.liveShift == null) {
+      const first = run.steps[0].notes.map((n) => n.pitch);
+      const near = first.reduce((a, b) => (Math.abs(p - b) < Math.abs(p - a) ? b : a));
+      run.liveShift = 12 * Math.round((p - near) / 12);
+    }
+    keyDown(p - run.liveShift, v);
+    addLive(v);
+  }
+  function handleOff(p, ts) {
+    if (db.settings.sound && !(run && run.pedal)) noteOff(p);
+    if (!run) return;
+    keyUp(p - (run.liveShift || 0));
+    const note = run.active.get(p);
+    if (note) { note.off = ts; run.active.delete(p); }
+  }
+  function handlePedal(down) {
+    if (!run || current !== 'play') return;
+    if (down && !run.pedal && run.phase === 'ready') startRun();
+    else if (down && run.phase !== 'ready' && run.played.length) run.pedalUsed = true;
+    run.pedal = down;
+    if (!down && db.settings.sound) for (const m of [...voices.keys()]) if (!run.active.has(m)) noteOff(m);
+  }
+
+  function finish() {
+    if (!run || run.phase === 'ready' || run.phase === 'done') return;
+    stopRun();
+    if (run.played.length < 3) {
+      run.phase = 'ready';
+      $('go').innerHTML = 'Empezar <kbd>Enter</kbd>';
+      setBeat(-1);
+      $('p-status').textContent = 'Muy pocas notas para medir nada. Otra vez cuando quieras.';
+      return;
+    }
+    run.phase = 'done';
+    const res = analyze({
+      key: spec.key, names: names(), steps: run.steps, played: run.played,
+      dt: run.dt, beat: run.beat, sub: spec.sub, bpm: spec.bpm,
+      t0: run.t0, metro: spec.metro, pedal: run.pedalUsed,
+    });
+    lastResult = { spec, res };
+    db.history.push({
+      t: Date.now(), key: spec.key, hand: spec.hand, octs: spec.octs, dir: spec.dir, bpm: spec.bpm, sub: spec.sub, metro: spec.metro,
+      n: res.N, ok: res.ok,
+      vel: res.vel ? res.vel.score : null, sd: res.vel ? +res.vel.sd.toFixed(2) : null,
+      time: res.time ? res.time.score : null, leg: res.leg ? res.leg.score : null, all: res.tooFew ? null : res.score,
+    });
+    if (db.history.length > HISTORY_MAX) db.history.splice(0, db.history.length - HISTORY_MAX);
+    save();
+    renderResult(spec, res);
+    show('result');
+  }
+
+  // ---------- play screen bits ----------
+  function setBeat(k) {
+    const dots = $('beats').children;
+    for (let i = 0; i < dots.length; i++) dots[i].dataset.on = String(i === k);
+    $('beats').dataset.count = String(run && run.phase === 'count');
+  }
+  function addLive(v) {
+    const live = $('live');
+    const bar = document.createElement('i');
+    bar.style.height = (6 + 54 * v / 127).toFixed(1) + 'px';
+    bar.title = 'velocity ' + v;
+    live.appendChild(bar);
+    live.scrollLeft = live.scrollWidth;
+  }
+
+  const BLACK = new Set([1, 3, 6, 8, 10]);
+  const keyEls = new Map();
+  function buildPiano(steps) {
+    const piano = $('piano');
+    piano.textContent = '';
+    keyEls.clear();
+    const all = steps.flatMap((s) => s.notes.map((n) => n.pitch));
+    let lo = Math.min(...all) - 2, hi = Math.max(...all) + 2;
+    while (BLACK.has(((lo % 12) + 12) % 12)) lo--;
+    while (BLACK.has(((hi % 12) + 12) % 12)) hi++;
+    const fingers = { r: new Map(), l: new Map() };
+    for (const st of steps) for (const n of st.notes) if (!fingers[n.hand].has(n.pitch)) fingers[n.hand].set(n.pitch, n.finger);
+    let whites = 0;
+    for (let m = lo; m <= hi; m++) if (!BLACK.has(m % 12)) whites++;
+    piano.style.setProperty('--whites', whites);
+    let wi = 0;
+    for (let m = lo; m <= hi; m++) {
+      const black = BLACK.has(m % 12);
+      const k = document.createElement('div');
+      k.className = 'key ' + (black ? 'black' : 'white');
+      if (black) k.style.setProperty('--x', wi);
+      else k.style.setProperty('--x', wi++);
+      const inScale = fingers.r.has(m) || fingers.l.has(m);
+      if (inScale) k.classList.add('in');
+      if (m === steps[0].notes[0].pitch || (steps[0].notes[1] && m === steps[0].notes[1].pitch)) k.classList.add('start');
+      let html = '';
+      if (fingers.r.has(m)) html += `<span class="fg r">${fingers.r.get(m)}</span>`;
+      if (fingers.l.has(m)) html += `<span class="fg l">${fingers.l.get(m)}</span>`;
+      if (!black && m % 12 === 0) html += `<span class="cname">${spell('C', m, names())}${Math.floor(m / 12) - 1}</span>`;
+      k.innerHTML = html;
+      k.title = spell(spec.key, m, names()) + (fingers.r.has(m) ? ` · MD ${fingers.r.get(m)}` : '') + (fingers.l.has(m) ? ` · MI ${fingers.l.get(m)}` : '');
+      piano.appendChild(k);
+      keyEls.set(m, k);
+    }
+    // On a narrow screen the keyboard scrolls: start with the first note of the scale in view.
+    requestAnimationFrame(() => {
+      const first = piano.querySelector('.start');
+      if (first) piano.parentElement.scrollLeft = Math.max(0, first.offsetLeft - 24);
+    });
+    const hands = steps[0].notes.map((n) => n.hand);
+    $('finger-legend').innerHTML = (hands.includes('r') ? '<span class="fg r">1</span> dedos de la mano derecha ' : '')
+      + (hands.includes('l') ? '<span class="fg l">1</span> dedos de la mano izquierda ' : '')
+      + '· el borde marca la nota de salida';
+  }
+  function keyDown(m, v) {
+    const k = keyEls.get(m);
+    if (!k) return;
+    k.style.setProperty('--vel', (v / 127).toFixed(3));
+    k.classList.add('down');
+  }
+  function keyUp(m) {
+    const k = keyEls.get(m);
+    if (k) k.classList.remove('down');
+  }
+  function flashKey(m, v) {
+    keyDown(m, v);
+    setTimeout(() => keyUp(m), 180);
+  }
+
+  // ---------- result ----------
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    const n = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  const fmt = (n) => String(Math.round(n));
+  const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(Math.round(n));
+
+  function renderResult(sp, res) {
+    $('r-eyebrow').textContent = `${describeSpec(sp)} · ♩=${sp.bpm} ${subText(sp.sub)}`;
+    $('r-title').textContent = `${kName(sp.key)} mayor`;
+    const setScore = (id, v, sub) => {
+      $(id).textContent = v == null ? '–' : v;
+      $(id).classList.remove('hi', 'mid', 'lo', 'none');
+      $(id).classList.add(band(v));
+      $(id + '-sub').textContent = sub || '';
+    };
+    if (res.vel) setScore('r-vel', res.vel.score, `desviación ${res.vel.sd.toFixed(1).replace(".", ",")} · media ${fmt(res.vel.mean)}`);
+    else setScore('r-vel', null, 'pocas notas bien para medirla');
+    setScore('r-time', res.time ? res.time.score : null, res.time ? `±${fmt(res.time.sd)} ms${res.time.grid ? '' : ` · ♩≈${fmt(res.time.bpm)}`}` : '');
+    setScore('r-leg', res.leg ? res.leg.score : null, res.leg ? `${signed(res.leg.mean)} ms ±${fmt(res.leg.sd)}` : (res.vel ? 'faltan note-off' : ''));
+    $('r-notes').textContent = `${res.ok}/${res.N}`;
+    $('r-notes').className = res.accuracy >= 0.95 ? 'hi' : res.accuracy >= 0.8 ? 'mid' : 'lo';
+    $('r-notes-sub').textContent = [res.wrong && `${res.wrong} mal`, res.missed && `${res.missed} faltan`, res.extra && `${res.extra} de más`].filter(Boolean).join(' · ');
+    setScore('r-all', res.tooFew ? null : res.score, '50 % intensidad, 30 % ritmo, 20 % legato, × notas bien');
+    // Previous takes of the same scale, for comparison.
+    const prev = db.history.filter((x) => x.key === sp.key && x.hand === sp.hand && x.vel != null).slice(0, -1).slice(-5);
+    if (prev.length && res.vel) {
+      const p = prev[prev.length - 1].vel;
+      $('r-vel-sub').textContent += ` · antes ${p}`;
+    }
+
+    const ul = $('r-findings');
+    ul.textContent = '';
+    const AREA = { notes: 'Notas', vel: 'Intensidad', time: 'Ritmo', leg: 'Legato' };
+    for (const f of res.findings) {
+      const li = document.createElement('li');
+      li.className = f.tone;
+      li.innerHTML = `<span class="mark" aria-hidden="true">${f.tone === 'good' ? '✓' : '!'}</span><b>${AREA[f.area]}</b> <span></span>`;
+      li.lastChild.textContent = f.text;
+      ul.appendChild(li);
+    }
+    if (res.tooFew) {
+      const li = document.createElement('li');
+      li.className = 'warn';
+      li.innerHTML = '<span class="mark" aria-hidden="true">!</span><b>Notas</b> <span>Han salido muy pocas notas de la escala para medir nada. ¿Era la escala que pedía?</span>';
+      ul.appendChild(li);
+    }
+    chartVel(sp, res);
+    chartTime(sp, res);
+    chartLeg(sp, res);
+    renderTable(sp, res);
+  }
+
+  // Shared x layout: one column per step of the scale.
+  function layout(nSteps) {
+    const col = nSteps > 40 ? 20 : 26;
+    const L = 44, R = 12;
+    return { col, L, R, W: L + R + col * nSteps, x: (s) => L + col * (s + 0.5) };
+  }
+  function xLabels(svg, sp, res, lay, y, withFingers) {
+    const steps = lastSteps();
+    for (const st of steps) {
+      const n = st.notes[st.notes.length - 1];
+      const t = el('text', { x: lay.x(st.s), y, class: 'ax-lab', 'text-anchor': 'middle' }, svg);
+      t.textContent = spell(sp.key, n.pitch, names());
+      if (withFingers) {
+        let ty = y + 13;
+        for (const nn of st.notes) {
+          const f = el('text', { x: lay.x(st.s), y: ty, class: 'fing ' + nn.hand + (nn.finger === 1 ? ' thumb' : ''), 'text-anchor': 'middle' }, svg);
+          f.textContent = nn.finger;
+          ty += 12;
+        }
+      }
+    }
+  }
+  const lastSteps = () => (run && run.steps) || [];
+  function hitCols(svg, lay, top, h, tipFor) {
+    for (const st of lastSteps()) {
+      const r = el('rect', { x: lay.x(st.s) - lay.col / 2, y: top, width: lay.col, height: h, class: 'hit' }, svg);
+      r.addEventListener('pointerenter', (e) => showTip(e, tipFor(st.s)));
+      r.addEventListener('pointermove', moveTip);
+      r.addEventListener('pointerleave', hideTip);
+      r.addEventListener('click', (e) => showTip(e, tipFor(st.s)));
+    }
+  }
+  function gridY(svg, lay, y, vals, fmtv) {
+    for (const v of vals) {
+      el('line', { x1: lay.L, x2: lay.W - lay.R, y1: y(v), y2: y(v), class: v === 0 && fmtv ? 'zero' : 'grid' }, svg);
+      const t = el('text', { x: lay.L - 6, y: y(v) + 4, class: 'ax-lab', 'text-anchor': 'end' }, svg);
+      t.textContent = fmtv ? fmtv(v) : v;
+    }
+  }
+  const handName = (h) => (h === 'l' ? 'MI' : 'MD');
+
+  function chartVel(sp, res) {
+    const svg = $('c-vel');
+    svg.textContent = '';
+    const steps = lastSteps();
+    const lay = layout(steps.length);
+    const nh = res.nh;
+    const H = 230 + 12 * nh, top = 14, plotH = 170;
+    svg.setAttribute('viewBox', `0 0 ${lay.W} ${H}`);
+    svg.setAttribute('width', lay.W);
+    svg.setAttribute('height', H);
+    const ok = res.exp.filter((e) => e.st === 'ok');
+    const vs = res.exp.filter((e) => e.v != null).map((e) => e.v);
+    let lo = vs.length ? Math.min(...vs) : 40, hi = vs.length ? Math.max(...vs) : 100;
+    lo = Math.max(0, Math.floor((lo - 8) / 10) * 10);
+    hi = Math.min(127, Math.ceil((hi + 8) / 10) * 10);
+    if (hi - lo < 30) { const mid = (hi + lo) / 2; lo = Math.max(0, Math.round(mid - 15)); hi = Math.min(127, lo + 30); }
+    const y = (v) => top + plotH * (1 - (v - lo) / (hi - lo));
+    const ticks = [];
+    const stepT = hi - lo > 60 ? 20 : 10;
+    for (let v = Math.ceil(lo / stepT) * stepT; v <= hi; v += stepT) ticks.push(v);
+    gridY(svg, lay, y, ticks);
+    $('c-vel-note').textContent = res.vel
+      ? `Cada punto es una nota (velocity 0–127). La franja marca la intensidad típica de cada mano ± su desviación; cuanto más estrecha y más dentro caen los puntos, más pareja.${nh > 1 ? '' : ''} Los números de abajo son los dedos; el pulgar va en negrita.`
+      : 'Sin notas suficientes para dibujar la intensidad.';
+    if (res.vel) {
+      for (const h of Object.keys(res.vel.byHand)) {
+        const bh = res.vel.byHand[h];
+        if (bh.n < 2) continue;
+        el('rect', { x: lay.L, width: lay.W - lay.L - lay.R, y: y(Math.min(hi, bh.mean + bh.sd)), height: Math.max(1, y(Math.max(lo, bh.mean - bh.sd)) - y(Math.min(hi, bh.mean + bh.sd))), class: 'band ' + h }, svg);
+        el('line', { x1: lay.L, x2: lay.W - lay.R, y1: y(bh.mean), y2: y(bh.mean), class: 'mean ' + h }, svg);
+      }
+    }
+    // Top of the scale: a faint divider between going up and coming down.
+    const turn = steps.find((st) => st.dir === 'down');
+    if (turn) el('line', { x1: lay.x(turn.s) - lay.col / 2, x2: lay.x(turn.s) - lay.col / 2, y1: top, y2: top + plotH, class: 'turn' }, svg);
+    for (const h of nh > 1 ? ['l', 'r'] : [res.exp[0].hand]) {
+      const pts = ok.filter((e) => e.hand === h);
+      let d = '';
+      let prevS = null;
+      for (const e of pts) {
+        d += (prevS != null && e.s === prevS + 1 ? 'L' : 'M') + lay.x(e.s).toFixed(1) + ' ' + y(e.v).toFixed(1);
+        prevS = e.s;
+      }
+      if (d) el('path', { d, class: 'series ' + h }, svg);
+      for (const e of pts) el('circle', { cx: lay.x(e.s), cy: y(e.v), r: e.finger === 1 ? 5 : 4, class: 'dot ' + h + (e.finger === 1 ? ' thumb' : '') }, svg);
+    }
+    for (const e of res.exp.filter((x) => x.st === 'wrong')) {
+      const cx = lay.x(e.s), cy = y(e.v);
+      el('path', { d: `M${cx - 4} ${cy - 4}L${cx + 4} ${cy + 4}M${cx + 4} ${cy - 4}L${cx - 4} ${cy + 4}`, class: 'wrong' }, svg);
+    }
+    for (const e of res.exp.filter((x) => x.st === 'missed')) {
+      el('text', { x: lay.x(e.s), y: top + plotH - 4, class: 'missed', 'text-anchor': 'middle' }, svg).textContent = '–';
+    }
+    xLabels(svg, sp, res, lay, top + plotH + 18, true);
+    if (nh > 1 && res.vel) {
+      for (const h of ['l', 'r']) {
+        const last = ok.filter((e) => e.hand === h).pop();
+        if (!last) continue;
+        const t = el('text', { x: lay.W - lay.R, y: y(res.vel.byHand[h].mean) - 5, class: 'direct', 'text-anchor': 'end' }, svg);
+        t.textContent = handName(h);
+      }
+    }
+    hitCols(svg, lay, top, plotH + 20, (s) => res.exp.filter((e) => e.s === s).map((e) => {
+      const nm = spell(sp.key, e.pitch, names());
+      const who = nh > 1 ? handName(e.hand) + ' · ' : '';
+      if (e.st === 'missed') return `${who}${nm} (dedo ${e.finger}): no llegó`;
+      if (e.st === 'wrong') return `${who}${spell(sp.key, e.played, names())} en vez de ${nm} · velocity ${e.v}`;
+      return `${who}${nm} ${e.dir === 'up' ? '↑' : '↓'} · dedo ${e.finger} · velocity ${e.v} (${signed(e.r)} sobre la media)`;
+    }).join('\n'));
+  }
+
+  function chartTime(sp, res) {
+    const block = $('block-time');
+    const svg = $('c-time');
+    svg.textContent = '';
+    if (!res.time) { block.hidden = true; return; }
+    block.hidden = false;
+    const tim = res.time;
+    $('c-time-title').textContent = tim.grid ? 'Ritmo: cada nota contra el clic' : 'Ritmo: cada nota contra un pulso regular';
+    $('c-time-note').textContent = tim.grid
+      ? `Arriba, la nota llegó tarde respecto a su sitio en el clic; abajo, antes (ms). La franja es ±20 ms, donde ya cuesta oírlo.`
+      : `Sin clic se compara con la recta que mejor encaja con lo que tocaste (♩≈${fmt(tim.bpm)}). Arriba, tarde; abajo, antes (ms). La franja es ±20 ms.`;
+    const steps = lastSteps();
+    const lay = layout(steps.length);
+    const H = 170, top = 12, plotH = 126;
+    svg.setAttribute('viewBox', `0 0 ${lay.W} ${H}`);
+    svg.setAttribute('width', lay.W);
+    svg.setAttribute('height', H);
+    const maxAbs = Math.max(40, ...tim.devs.map((d) => Math.abs(d.dev)));
+    const lim = Math.ceil(maxAbs / 20) * 20;
+    const y = (v) => top + plotH / 2 - (plotH / 2) * (v / lim);
+    el('rect', { x: lay.L, width: lay.W - lay.L - lay.R, y: y(20), height: y(-20) - y(20), class: 'band neutral' }, svg);
+    gridY(svg, lay, y, [-lim, -lim / 2, 0, lim / 2, lim], (v) => (v > 0 ? '+' : '') + v);
+    for (const d of tim.devs) {
+      const x = lay.x(d.s);
+      el('line', { x1: x, x2: x, y1: y(0), y2: y(d.dev), class: 'stem' }, svg);
+      el('circle', { cx: x, cy: y(d.dev), r: 4, class: 'dot t' }, svg);
+    }
+    xLabels(svg, sp, res, lay, top + plotH + 18, false);
+    const byS = new Map(tim.devs.map((d) => [d.s, d.dev]));
+    hitCols(svg, lay, top, plotH, (s) => {
+      const st = steps[s];
+      const nm = spell(sp.key, st.notes[st.notes.length - 1].pitch, names());
+      if (!byS.has(s)) return `${nm}: sin nota correcta`;
+      const v = byS.get(s);
+      return `${nm}: ${Math.abs(v) < 1 ? 'en su sitio' : `${fmt(Math.abs(v))} ms ${v > 0 ? 'tarde' : 'antes'}`}`;
+    });
+  }
+
+  function chartLeg(sp, res) {
+    const block = $('block-leg');
+    const svg = $('c-leg');
+    svg.textContent = '';
+    if (!res.leg) { block.hidden = true; return; }
+    block.hidden = false;
+    const steps = lastSteps();
+    const lay = layout(steps.length);
+    const H = 170, top = 12, plotH = 126;
+    svg.setAttribute('viewBox', `0 0 ${lay.W} ${H}`);
+    svg.setAttribute('width', lay.W);
+    svg.setAttribute('height', H);
+    const maxAbs = Math.max(40, ...res.leg.trans.map((t) => Math.abs(t.ov)));
+    const lim = Math.ceil(maxAbs / 20) * 20;
+    const y = (v) => top + plotH / 2 - (plotH / 2) * (v / lim);
+    gridY(svg, lay, y, [-lim, -lim / 2, 0, lim / 2, lim], (v) => (v > 0 ? '+' : '') + v);
+    const nh = res.nh;
+    const bw = Math.max(4, (lay.col - 8) / nh);
+    for (const t of res.leg.trans) {
+      // Bar sits between the two notes it joins.
+      const cx = lay.x(t.s) + lay.col / 2 + (nh > 1 ? (t.hand === 'l' ? -bw / 2 - 1 : bw / 2 + 1) : 0);
+      const y0 = y(0), y1 = y(t.ov);
+      const h = Math.max(1.5, Math.abs(y1 - y0));
+      el('rect', { x: cx - bw / 2, y: Math.min(y0, y1), width: bw, height: h, rx: 2, class: 'bar ' + t.hand }, svg);
+    }
+    xLabels(svg, sp, res, lay, top + plotH + 18, false);
+    const byS = new Map();
+    for (const t of res.leg.trans) {
+      if (!byS.has(t.s)) byS.set(t.s, []);
+      byS.get(t.s).push(t);
+    }
+    hitCols(svg, lay, top, plotH, (s) => {
+      const list = byS.get(s);
+      if (!list) return 'Sin datos de legato aquí';
+      return list.map((t) => {
+        const who = nh > 1 ? handName(t.hand) + ' · ' : '';
+        const a = spell(sp.key, t.a.pitch, names()), b = spell(sp.key, t.b.pitch, names());
+        return `${who}${a} → ${b}: ${t.ov >= 0 ? `${fmt(t.ov)} ms de solape` : `${fmt(-t.ov)} ms de silencio`}`;
+      }).join('\n');
+    });
+  }
+
+  function renderTable(sp, res) {
+    const tb = $('r-table');
+    const nh = res.nh;
+    const devs = res.time ? new Map(res.time.devs.map((d) => [d.s, d.dev])) : new Map();
+    const legs = new Map();
+    if (res.leg) for (const t of res.leg.trans) legs.set(t.hand + t.s, t.ov);
+    let html = `<thead><tr><th>#</th>${nh > 1 ? '<th>Mano</th>' : ''}<th>Nota</th><th>Dedo</th><th>Velocity</th><th>Ritmo (ms)</th><th>Legato (ms)</th></tr></thead><tbody>`;
+    for (const e of res.exp) {
+      const nm = spell(sp.key, e.pitch, names());
+      const note = e.st === 'ok' ? nm : e.st === 'wrong' ? `${spell(sp.key, e.played, names())} (era ${nm})` : `${nm} (faltó)`;
+      const dv = devs.has(e.s) && e.st === 'ok' ? signed(devs.get(e.s)) : '';
+      const lg = legs.has(e.hand + e.s) ? signed(legs.get(e.hand + e.s)) : '';
+      html += `<tr class="${e.st}"><td>${e.s + 1}</td>${nh > 1 ? `<td>${handName(e.hand)}</td>` : ''}<td>${note} ${e.dir === 'up' ? '↑' : '↓'}</td><td>${e.finger}</td><td>${e.v == null ? '' : e.v}</td><td>${dv}</td><td>${lg}</td></tr>`;
+    }
+    tb.innerHTML = html + '</tbody>';
+  }
+
+  // ---------- tooltip ----------
+  const tip = $('tip');
+  function showTip(e, text) {
+    tip.textContent = text;
+    tip.hidden = false;
+    moveTip(e);
+  }
+  function moveTip(e) {
+    const pad = 14;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    if (x + w > window.innerWidth - 8) x = e.clientX - w - pad;
+    if (y + h > window.innerHeight - 8) y = e.clientY - h - pad;
+    tip.style.left = Math.max(8, x) + 'px';
+    tip.style.top = Math.max(8, y) + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+  window.addEventListener('scroll', hideTip, { passive: true });
+
+  // ---------- navigation ----------
+  function toMenu() {
+    stopRun();
+    run = null;
+    hideTip();
+    syncForm();
+    renderMidiLine();
+    show('menu');
+  }
+  function cancelTake() {
+    stopRun();
+    run.phase = 'ready';
+    run.played = [];
+    $('go').innerHTML = 'Empezar <kbd>Enter</kbd>';
+    $('live').textContent = '';
+    setBeat(-1);
+    renderMidiLine();
+  }
+  $('start').addEventListener('click', () => { initMidi(); audio(); prepare(newSpec()); });
+  $('go').addEventListener('click', () => {
+    if (!run) return;
+    if (run.phase === 'ready') startRun();
+    else finish();
+  });
+  $('skip').addEventListener('click', () => prepare(newSpec(spec && spec.key)));
+  $('to-menu-play').addEventListener('click', toMenu);
+  $('next').addEventListener('click', () => prepare(newSpec(spec && spec.key)));
+  $('repeat').addEventListener('click', () => prepare(spec));
+  $('to-menu').addEventListener('click', toMenu);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' && e.target.type === 'number') return;
+    if (current === 'menu' && e.key === 'Enter' && tag !== 'button') {
+      e.preventDefault();
+      $('start').click();
+    } else if (current === 'play') {
+      if ((e.key === 'Enter' || e.key === ' ') && tag !== 'button') {
+        e.preventDefault();
+        $('go').click();
+      } else if (e.key === 'Escape') {
+        if (run && run.phase !== 'ready') cancelTake();
+        else toMenu();
+      }
+    } else if (current === 'result') {
+      if (e.key === 'Enter' && tag !== 'button') { e.preventDefault(); $('next').click(); }
+      else if (e.key === 'r' || e.key === 'R') $('repeat').click();
+      else if (e.key === 'Escape') toMenu();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && run && run.phase !== 'ready' && run.phase !== 'done') cancelTake();
+  });
+
+  syncForm();
+  initMidi();
+  renderMidiLine();
+});
