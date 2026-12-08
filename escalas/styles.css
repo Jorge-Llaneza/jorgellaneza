@@ -441,3 +441,7 @@ svg .hit:hover { fill: var(--neutral-soft); }
 }
 .home-link:hover { color: var(--ink); border-color: var(--ink); }
 .home-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Dynamic markings, set like in a score. */
+.dyn { font-family: var(--display); font-style: italic; font-size: 1.2em; letter-spacing: 0.02em; }
+.findings li.info .mark { color: var(--muted); }

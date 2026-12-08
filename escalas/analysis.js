@@ -166,23 +166,35 @@
   }
 
   // ---------- scoring ----------
-  // Velocity: spread (standard deviation, within each hand) of 2 counts as perfect, 15 as nothing left.
-  const velScore = (s) => Math.round(clamp(100 - (s - 2) * 7.7, 0, 100));
-  // Timing: spread of 8 ms is as tight as a good player gets; 70 ms is audibly lumpy.
-  const timeScore = (s) => Math.round(clamp(100 - (s - 8) * 1.6, 0, 100));
+  // Reference points, taken from studies of pianists playing scales on MIDI keyboards:
+  // - Timing: professionals playing C major in 16ths at ♩=120 (125 ms between notes) show an
+  //   inter-onset spread of about 8-9 ms, and the spread grows with the interval (a few per cent at
+  //   slow tempi). Reference for an interval dt: sqrt(7² + (3.5 % of dt)²), 8.3 ms at 125 ms and
+  //   36 ms at 1000 ms. That reference scores 100, twice it 75 (a typical amateur), five times it 0.
+  // - Intensity: MIDI velocity is not loudness. Amplitude grows roughly with velocity squared, so
+  //   spread is measured in dB (40·log10(v/127)): one velocity step weighs more played softly.
+  //   0.6 dB of spread (under the smallest loudness step most people hear) scores 100; 4 dB scores 0.
+  // - Legato: overlap as a share of the interval, so slow tempi aren't punished for longer overlaps.
+  const dB = (v) => 40 * Math.log10(Math.max(v, 4) / 127);
+  const velScore = (sdDb) => Math.round(clamp(100 - (sdDb - 0.6) * 29.4, 0, 100));
+  const timeRef = (dt) => Math.sqrt(49 + (0.035 * dt) ** 2);
+  const timeScore = (s, ref) => Math.round(clamp(100 - (s / ref - 1) * 25, 0, 100));
   const plural = (n, one, many) => (n === 1 ? one : many);
   const fmt = (n) => String(Math.round(n));
+  const dec = (n) => n.toFixed(1).replace('.', ',');
   const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(Math.round(n));
+  const rms = (a) => (a.length ? Math.sqrt(mean(a.map((x) => x * x))) : 0);
 
   // cfg: { key, names, steps, played: [{p, v, on, off}], dt (ms per note), beat (ms), sub,
-  //        bpm, t0 (performance time of the first note on the grid, or null), metro: 'always'|'countin', pedal }
+  //        bpm, t0 (performance time of the first note on the grid, or null), metro: 'always'|'countin',
+  //        shape: 'flat'|'free', pedal }
   function analyze(cfg) {
     const { steps, dt, beat, names, key } = cfg;
+    const shape = cfg.shape || 'flat';
     const nh = steps[0].notes.length;
     const exp = [];
     steps.forEach((st) => st.notes.forEach((n) => exp.push({ hand: n.hand, pitch: n.pitch, finger: n.finger, s: st.s, i: st.i, dir: st.dir })));
     const N = exp.length;
-    const top = Math.max(...steps.map((st) => st.i));
     const nm = (p) => spell(key, p, names);
 
     let played = cfg.played.filter((n) => typeof n.on === 'number').slice().sort((x, y) => x.on - y.on);
@@ -225,7 +237,7 @@
       }
       if (missed.length) bits.push(`${missed.length} que ${plural(missed.length, 'faltó', 'faltaron')}`);
       if (extra.length) bits.push(`${extra.length} de más`);
-      say('notes', 'warn', bits.join(', ') + '. No cuentan para la intensidad, el ritmo ni el legato.');
+      say('notes', 'warn', bits.join(', ') + '. No entran en la intensidad, el ritmo ni el legato, y bajan la nota global.');
     }
     if (ok.length < 4) {
       out.tooFew = true;
@@ -236,45 +248,101 @@
     const hands = nh > 1 ? ['l', 'r'] : [exp[0].hand];
     const byHand = {};
     for (const h of hands) {
-      const vs = ok.filter((e) => e.hand === h).map((e) => e.v);
-      byHand[h] = { n: vs.length, mean: mean(vs), sd: sd(vs), min: Math.min(...vs), max: Math.max(...vs) };
+      const es = ok.filter((e) => e.hand === h);
+      const vs = es.map((e) => e.v);
+      byHand[h] = { n: vs.length, mean: mean(vs), sd: sd(vs), meanDb: mean(es.map((e) => dB(e.v))), min: Math.min(...vs), max: Math.max(...vs) };
     }
-    const handsWith = hands.filter((h) => byHand[h].n >= 2);
-    const pooled = Math.sqrt(sum(handsWith.map((h) => byHand[h].n * byHand[h].sd ** 2)) / Math.max(1, sum(handsWith.map((h) => byHand[h].n))));
-    ok.forEach((e) => { e.r = e.v - byHand[e.hand].mean; });
+    // Residuals from each hand's typical level, in velocity (for the messages) and dB (for the score).
+    ok.forEach((e) => { e.r = e.v - byHand[e.hand].mean; e.rd = dB(e.v) - byHand[e.hand].meanDb; });
     const vel = {
-      sd: pooled, mean: mean(ok.map((e) => e.v)), byHand,
+      mean: mean(ok.map((e) => e.v)), byHand, shape,
       min: Math.min(...ok.map((e) => e.v)), max: Math.max(...ok.map((e) => e.v)),
-      score: velScore(pooled),
     };
     out.vel = vel;
 
-    const label = pooled < 3 ? 'Muy pareja' : pooled < 5 ? 'Pareja' : pooled < 8 ? 'Algo desigual' : 'Desigual';
-    say('vel', pooled < 5 ? 'good' : 'warn', `${label}: las notas se separan ${pooled.toFixed(1).replace(".", ",")} de media de su intensidad típica (${fmt(vel.min)}–${fmt(vel.max)} sobre 127).`);
-
+    // The overall shape. In "flat" it's a fault and stays in the spread; in "free" a deliberate
+    // crescendo or diminuendo (one straight line going up, one coming down) is taken out first.
+    const hasDown = steps.some((st) => st.dir === 'down');
     const tr = fit(ok.map((e) => e.s), ok.map((e) => e.r));
     const span = Math.max(...ok.map((e) => e.s)) - Math.min(...ok.map((e) => e.s));
-    const drift = tr.b * span;
-    vel.trend = drift;
-    if (Math.abs(drift) >= 8) {
-      say('vel', 'warn', drift > 0
-        ? `Haces un crescendo: del principio al final subes unos ${fmt(drift)} de intensidad.`
-        : `Haces un decrescendo: del principio al final bajas unos ${fmt(-drift)} de intensidad.`);
-    }
-    if (steps.some((st) => st.dir === 'down')) {
-      const upR = mean(ok.filter((e) => e.dir === 'up').map((e) => e.r));
-      const dnR = mean(ok.filter((e) => e.dir === 'down').map((e) => e.r));
-      vel.upDown = dnR - upR;
-      if (Math.abs(dnR - upR) >= 5 && Math.abs(drift) < 8) {
-        say('vel', 'warn', `Bajando tocas ${fmt(Math.abs(dnR - upR))} más ${dnR < upR ? 'suave' : 'fuerte'} que subiendo.`);
+    vel.trend = tr.b * span;
+    ok.forEach((e) => { e.rs = e.r; e.rds = e.rd; });
+    // Going up and coming down are fitted apart: a crescendo up and diminuendo down would cancel out
+    // in one straight line.
+    const segs = hasDown ? [ok.filter((e) => e.dir === 'up'), ok.filter((e) => e.dir === 'down')] : [ok];
+    segs.forEach((seg, k) => {
+      if (seg.length < 3) return;
+      const fv = fit(seg.map((e) => e.s), seg.map((e) => e.r));
+      const fd = fit(seg.map((e) => e.s), seg.map((e) => e.rd));
+      if (shape === 'free') seg.forEach((e) => { e.rs = e.r - (fv.a + fv.b * e.s); e.rds = e.rd - (fd.a + fd.b * e.s); });
+      const d = fv.b * (seg[seg.length - 1].s - seg[0].s);
+      if (k === 0) vel.upTrend = d; else vel.downTrend = d;
+    });
+    // The first note is usually struck harder to set off; it doesn't count toward the spread.
+    const counted = ok.filter((e) => e.s > 0);
+    // A slightly heavier note on each beat is a habit (and sometimes taught): it is measured on its
+    // own and taken out of the spread, with a penalty only once it is clearly audible.
+    let accentPenalty = 0;
+    if (cfg.sub > 1) {
+      const onB = counted.filter((e) => e.s % cfg.sub === 0);
+      const offB = counted.filter((e) => e.s % cfg.sub !== 0);
+      if (onB.length >= 2 && offB.length >= 3) {
+        const aDb = mean(onB.map((e) => e.rds)) - mean(offB.map((e) => e.rds));
+        const aV = mean(onB.map((e) => e.rs)) - mean(offB.map((e) => e.rs));
+        if (Math.abs(aDb) >= 0.8) {
+          vel.accent = aV;
+          vel.accentDb = aDb;
+          onB.forEach((e) => { e.rds -= aDb; e.rs -= aV; });
+          accentPenalty = Math.max(0, Math.abs(aDb) - 1.5) * 10;
+        }
       }
+    }
+    vel.sdDb = rms(counted.map((e) => e.rds));
+    vel.sd = rms(counted.map((e) => e.rs));
+    vel.score = Math.round(clamp(velScore(vel.sdDb) - accentPenalty, 0, 100));
+
+    const label = vel.sdDb < 0.9 ? 'Muy pareja' : vel.sdDb < 1.5 ? 'Pareja' : vel.sdDb < 2.3 ? 'Algo desigual' : 'Desigual';
+    say('vel', vel.sdDb < 1.5 ? 'good' : 'warn',
+      `${label}: cada nota se aparta ±${dec(vel.sd)} de velocity (≈${dec(vel.sdDb)} dB) de la intensidad típica de su mano${shape === 'free' ? ', sin contar la forma' : ''} (${fmt(vel.min)}–${fmt(vel.max)} sobre 127).`);
+    if (vel.accent != null) {
+      const a = Math.abs(vel.accent), aDb = Math.abs(vel.accentDb);
+      say('vel', aDb > 1.5 ? 'warn' : 'info', vel.accent > 0
+        ? `Acentúas cada tiempo: la primera nota de cada pulso sale ${fmt(a)} más fuerte (≈${dec(aDb)} dB).${aDb > 1.5 ? ' Ya se oye como acento y resta.' : ' Es ligero y no resta.'}`
+        : `La primera nota de cada pulso sale ${fmt(a)} más floja que las demás (≈${dec(aDb)} dB).${aDb > 1.5 ? ' Resta.' : ''}`);
+    }
+    if (shape === 'flat') {
+      const up = vel.upTrend || 0, down = vel.downTrend || 0;
+      const word = (d) => (d > 0 ? 'crescendo' : 'diminuendo');
+      if (hasDown && (Math.abs(up) >= 8 || Math.abs(down) >= 8)) {
+        const bits = [];
+        if (Math.abs(up) >= 8) bits.push(`subiendo haces un ${word(up)} de ${fmt(Math.abs(up))}`);
+        if (Math.abs(down) >= 8) bits.push(`bajando, un ${word(down)} de ${fmt(Math.abs(down))}`);
+        const txt = bits.join('; ');
+        say('vel', 'warn', `${txt[0].toUpperCase()}${txt.slice(1)}. Pedía la escala plana.`);
+      } else if (!hasDown && Math.abs(up) >= 8) {
+        say('vel', 'warn', `Haces un ${word(up)} de ${fmt(Math.abs(up))} de principio a fin. Pedía la escala plana.`);
+      }
+      if (hasDown && Math.abs(up) < 8 && Math.abs(down) < 8) {
+        const upR = mean(ok.filter((e) => e.dir === 'up').map((e) => e.r));
+        const dnR = mean(ok.filter((e) => e.dir === 'down').map((e) => e.r));
+        vel.upDown = dnR - upR;
+        if (Math.abs(dnR - upR) >= 5) {
+          say('vel', 'warn', `Bajando tocas ${fmt(Math.abs(dnR - upR))} más ${dnR < upR ? 'suave' : 'fuerte'} que subiendo.`);
+        }
+      }
+    } else {
+      const part = (d) => (Math.abs(d) < 5 ? 'plano' : `${d > 0 ? 'crescendo' : 'diminuendo'} de ${fmt(Math.abs(d))}`);
+      const bits = [];
+      if (vel.upTrend != null) bits.push(hasDown ? `subiendo, ${part(vel.upTrend)}` : part(vel.upTrend));
+      if (vel.downTrend != null) bits.push(`bajando, ${part(vel.downTrend)}`);
+      if (bits.length) say('vel', 'info', `Forma: ${bits.join('; ')}. No resta: se mide lo regular que es cada nota alrededor de esa línea.`);
     }
     // Thumb notes, leaving out the first and last note, where the hand starts or stops anyway.
     const inner = ok.filter((e) => e.s > 0 && e.s < steps.length - 1);
     const thumbs = inner.filter((e) => e.finger === 1);
     const others = inner.filter((e) => e.finger !== 1);
     if (thumbs.length >= 2 && others.length >= 2) {
-      const d = mean(thumbs.map((e) => e.r)) - mean(others.map((e) => e.r));
+      const d = mean(thumbs.map((e) => e.rs)) - mean(others.map((e) => e.rs));
       vel.thumb = d;
       if (Math.abs(d) >= 4) {
         const which = [...new Set(thumbs.map((e) => nm(e.pitch)))].join(', ');
@@ -283,14 +351,15 @@
     }
     if (nh > 1 && byHand.l.n >= 2 && byHand.r.n >= 2) {
       const d = byHand.l.mean - byHand.r.mean;
+      const dd = byHand.l.meanDb - byHand.r.meanDb;
       vel.hands = d;
-      if (Math.abs(d) >= 5) say('vel', 'warn', `La mano izquierda suena ${fmt(Math.abs(d))} más ${d < 0 ? 'suave' : 'fuerte'} que la derecha.`);
+      if (Math.abs(dd) >= 1.5) say('vel', 'warn', `La mano izquierda suena ${fmt(Math.abs(d))} más ${d < 0 ? 'suave' : 'fuerte'} que la derecha (≈${dec(Math.abs(dd))} dB).`);
       else say('vel', 'good', 'Las dos manos suenan igual de fuertes.');
     }
-    const lim = Math.max(10, 2 * pooled);
-    const outl = ok.filter((e) => Math.abs(e.r) >= lim).sort((x, y) => Math.abs(y.r) - Math.abs(x.r)).slice(0, 3);
+    const lim = Math.max(10, 2.2 * vel.sd);
+    const outl = counted.filter((e) => Math.abs(e.rs) >= lim).sort((x, y) => Math.abs(y.rs) - Math.abs(x.rs)).slice(0, 3);
     if (outl.length) {
-      const list = outl.map((e) => `${nm(e.pitch)} ${e.dir === 'up' ? '↑' : '↓'}${nh > 1 ? ' ' + (e.hand === 'l' ? 'MI' : 'MD') : ''} (${signed(e.r)})`).join(', ');
+      const list = outl.map((e) => `${nm(e.pitch)} ${e.dir === 'up' ? '↑' : '↓'}${nh > 1 ? ' ' + (e.hand === 'l' ? 'MI' : 'MD') : ''} (${signed(e.rs)})`).join(', ');
       say('vel', 'warn', `${plural(outl.length, 'La nota que más se sale', 'Las notas que más se salen')}: ${list}.`);
     }
 
@@ -300,12 +369,18 @@
       const ons = ok.filter((e) => e.s === st.s).map((e) => e.on);
       if (ons.length) stepOn.push({ s: st.s, on: mean(ons) });
     }
-    if (stepOn.length >= 4) {
+    const iois = [];
+    for (let k = 1; k < stepOn.length; k++) {
+      if (stepOn[k].s === stepOn[k - 1].s + 1) iois.push({ s: stepOn[k].s, ioi: stepOn[k].on - stepOn[k - 1].on });
+    }
+    if (stepOn.length >= 4 && iois.length >= 3) {
       const xs = stepOn.map((x) => x.s), ys = stepOn.map((x) => x.on);
       const f = fit(xs, ys);
       const bpmPlayed = 60000 / (f.b * cfg.sub);
       const resid = stepOn.map((x) => x.on - (f.a + f.b * x.s));
-      const tim = { bpm: bpmPlayed, residSd: sd(resid), metro: cfg.metro };
+      const ioiSd = sd(iois.map((x) => x.ioi));
+      const ref = timeRef(dt);
+      const tim = { bpm: bpmPlayed, ioiSd, ref, ioiPct: (100 * ioiSd) / dt, metro: cfg.metro };
       const half = Math.floor(stepOn.length / 2);
       if (stepOn.length >= 8) {
         const f1 = fit(xs.slice(0, half), ys.slice(0, half));
@@ -313,7 +388,9 @@
         tim.bpm1 = 60000 / (f1.b * cfg.sub);
         tim.bpm2 = 60000 / (f2.b * cfg.sub);
       }
-      let devs, spread;
+      // The chart shows each note against the click (or, without one, against the steadiest line
+      // through the notes). The score leaves the click offset out: playing a little ahead is normal.
+      let devs;
       if (cfg.metro === 'always' && typeof cfg.t0 === 'number') {
         let t0 = cfg.t0;
         const raw = stepOn.map((x) => x.on - (t0 + x.s * dt));
@@ -324,45 +401,48 @@
         }
         devs = stepOn.map((x) => x.on - (t0 + x.s * dt));
         tim.offset = mean(devs);
-        spread = sd(devs);
         tim.grid = true;
       } else {
         devs = resid;
-        spread = tim.residSd;
         tim.grid = false;
       }
       tim.devs = stepOn.map((x, k) => ({ s: x.s, dev: devs[k] }));
-      tim.sd = spread;
-      let score = timeScore(spread);
+      tim.sd = ioiSd;
       const err = (bpmPlayed - cfg.bpm) / cfg.bpm;
       tim.err = err;
-      if (!tim.grid) score = Math.round(clamp(score - Math.max(0, Math.abs(err) * 100 - 3) * 2, 0, 100));
-      tim.score = score;
+      const driftPct = tim.bpm1 ? (100 * (tim.bpm2 - tim.bpm1)) / tim.bpm1 : 0;
+      let score = timeScore(ioiSd, ref);
+      score -= Math.max(0, Math.abs(err) * 100 - 3) * 2;
+      score -= Math.max(0, Math.abs(driftPct) - 4) * 1.5;
+      tim.score = Math.round(clamp(score, 0, 100));
       out.time = tim;
 
+      say('time', ioiSd < 1.5 * ref ? 'good' : 'warn',
+        `Entre nota y nota el intervalo varía ±${fmt(ioiSd)} ms (${fmt(tim.ioiPct)} % de los ${fmt(dt)} ms que tocan). Un pianista profesional anda por ±${fmt(ref)} ms a este tempo.`);
       if (tim.grid) {
-        say('time', spread < 20 ? 'good' : 'warn', `Con el clic, cada nota cae a ${fmt(spread)} ms de su sitio de media.`);
         if (tim.beatsLate) {
           const b = Math.abs(tim.beatsLate);
-          say('time', 'warn', `Entraste ${b} ${plural(b, 'tiempo', 'tiempos')} ${tim.beatsLate > 0 ? 'tarde' : 'antes'}; se ha corrido la cuadrícula para no contarlo nota a nota.`);
+          say('time', 'info', `Entraste ${b} ${plural(b, 'tiempo', 'tiempos')} ${tim.beatsLate > 0 ? 'tarde' : 'antes'}; se ha corrido la cuadrícula para no contarlo nota a nota.`);
         }
-        if (Math.abs(tim.offset) >= 15) say('time', 'warn', `Vas ${fmt(Math.abs(tim.offset))} ms ${tim.offset < 0 ? 'por delante del' : 'por detrás del'} clic.`);
-      } else {
-        say('time', spread < 20 ? 'good' : 'warn', `Sin clic, las notas se apartan ${fmt(spread)} ms de un pulso regular.`);
-        if (Math.abs(err) >= 0.03) say('time', 'warn', `Tocaste a ♩≈${fmt(bpmPlayed)} en vez de ♩=${cfg.bpm}.`);
-        else say('time', 'good', `Mantuviste el tempo: ♩≈${fmt(bpmPlayed)}.`);
+        if (Math.abs(tim.offset) >= 30) {
+          const big = Math.abs(tim.offset) >= 60;
+          say('time', 'info', tim.offset < 0
+            ? `Vas ${fmt(-tim.offset)} ms por delante del clic. ${big ? 'Es más de lo habitual (unas decenas de ms): escucha si el clic cae dentro de tu nota. No resta.' : 'Adelantarse un poco es normal al tocar con metrónomo y no resta.'}`
+            : `Vas ${fmt(tim.offset)} ms por detrás del clic. No resta, pero escucha si entras a tiempo.`);
+        }
       }
-      if (tim.bpm1 && Math.abs(tim.bpm2 - tim.bpm1) / tim.bpm1 >= 0.04) {
+      if (Math.abs(err) >= 0.03) say('time', 'warn', `Tocaste a ♩≈${fmt(bpmPlayed)} en vez de ♩=${cfg.bpm}.`);
+      else if (!tim.grid) say('time', 'good', `Mantuviste el tempo: ♩≈${fmt(bpmPlayed)}.`);
+      if (tim.bpm1 && Math.abs(driftPct) >= 4) {
         say('time', 'warn', `${tim.bpm2 > tim.bpm1 ? 'Aceleras' : 'Frenas'}: empiezas a ♩≈${fmt(tim.bpm1)} y acabas a ♩≈${fmt(tim.bpm2)}.`);
       }
-      let worst = null;
-      for (let k = 1; k < tim.devs.length; k++) {
-        const jump = Math.abs(tim.devs[k].dev - tim.devs[k - 1].dev);
-        if (!worst || jump > worst.jump) worst = { jump, a: tim.devs[k - 1].s, b: tim.devs[k].s };
-      }
-      if (worst && worst.jump >= Math.max(40, 2.5 * spread)) {
-        const pa = steps[worst.a].notes[nh - 1].pitch, pb = steps[worst.b].notes[nh - 1].pitch;
-        say('time', 'warn', `El tropiezo más grande, entre ${nm(pa)} y ${nm(pb)}: ${fmt(worst.jump)} ms fuera de sitio.`);
+      const medIoi = median(iois.map((x) => x.ioi));
+      const worst = iois.reduce((w, x) => (Math.abs(x.ioi - medIoi) > Math.abs(w.ioi - medIoi) ? x : w), iois[0]);
+      const off = worst.ioi - medIoi;
+      if (Math.abs(off) >= Math.max(4 * ref, 3 * ioiSd)) {
+        const pa = steps[worst.s - 1].notes[nh - 1], pb = steps[worst.s].notes[nh - 1];
+        const thumbTurn = (pa.finger === 1 || pb.finger === 1) && Math.abs(pa.finger - pb.finger) >= 2;
+        say('time', 'warn', `El tropiezo más grande, de ${nm(pa.pitch)} a ${nm(pb.pitch)}: la nota llegó ${fmt(Math.abs(off))} ms ${off > 0 ? 'tarde' : 'antes'}${thumbTurn ? ', en el paso del pulgar' : ''}.`);
       }
       if (nh > 1) {
         const diffs = [];
@@ -375,49 +455,54 @@
           const absMean = mean(diffs.map(Math.abs));
           const lead = mean(diffs);
           tim.handGap = absMean;
-          if (absMean >= 20) say('time', 'warn', `Las manos no caen juntas: se separan ${fmt(absMean)} ms de media${Math.abs(lead) >= 10 ? `, casi siempre ${lead > 0 ? 'por delante la izquierda' : 'por delante la derecha'}` : ''}.`);
+          if (absMean >= 20) say('time', 'warn', `Las manos no caen juntas: se separan ${fmt(absMean)} ms de media${Math.abs(lead) >= 10 ? `, casi siempre por delante la ${lead > 0 ? 'izquierda' : 'derecha'}` : ''}.`);
           else say('time', 'good', `Las manos caen juntas (${fmt(absMean)} ms de diferencia media).`);
         }
       }
     }
 
     // ---------- legato ----------
+    // Overlap of each note with the next as a share of the interval between them: positive is
+    // overlap, negative is silence. Scored mostly on how steady it is.
     const trans = [];
     for (const h of hands) {
       const seq = exp.filter((e) => e.hand === h);
       for (let k = 0; k + 1 < seq.length; k++) {
         const a = seq[k], b = seq[k + 1];
         if (a.st !== 'ok' || b.st !== 'ok' || typeof a.off !== 'number' || a.off <= a.on) continue;
-        trans.push({ hand: h, s: a.s, a, b, ov: a.off - b.on });
+        const ov = a.off - b.on;
+        trans.push({ hand: h, s: a.s, a, b, ov, pct: (100 * ov) / dt });
       }
     }
     if (trans.length >= 3) {
-      const ovs = trans.map((t) => t.ov);
-      const m = mean(ovs), s = sd(ovs);
-      let score = 100 - Math.max(0, s - 8) * 1.1;
-      if (m < -5) score -= (-m - 5) * 0.8;
-      if (m > 80) score -= (m - 80) * 0.4;
-      out.leg = { trans, mean: m, sd: s, score: Math.round(clamp(score, 0, 100)) };
-      if (m > 10) say('leg', s < 25 ? 'good' : 'warn', `Legato: cada nota se suelta ${fmt(m)} ms después de tocar la siguiente.`);
-      else if (m >= -10) say('leg', s < 25 ? 'good' : 'warn', 'Legato justo: sueltas cada nota casi a la vez que tocas la siguiente.');
-      else say('leg', 'warn', `Las notas salen separadas: hay ${fmt(-m)} ms de silencio entre una y otra de media.`);
-      if (s >= 25) say('leg', 'warn', `El legato cambia de nota a nota (±${fmt(s)} ms).`);
-      const gap = trans.reduce((w, t) => (t.ov < w.ov ? t : w), trans[0]);
-      if (gap.ov <= -40 && gap.ov < m - 2 * s) {
+      const pcts = trans.map((t) => t.pct);
+      const m = mean(pcts), s = sd(pcts);
+      const mMs = mean(trans.map((t) => t.ov));
+      let score = 100 - Math.max(0, s - 4) * 2.5;
+      if (m < -5) score -= (-m - 5) * 1.5;
+      if (m > 60) score -= (m - 60) * 0.5;
+      out.leg = { trans, mean: m, sd: s, meanMs: mMs, score: Math.round(clamp(score, 0, 100)) };
+      if (m > 8) say('leg', s < 12 ? 'good' : 'warn', `Legato: cada nota se suelta ${fmt(mMs)} ms después de tocar la siguiente (${fmt(m)} % del intervalo).`);
+      else if (m >= -5) say('leg', s < 12 ? 'good' : 'warn', 'Legato justo: sueltas cada nota casi a la vez que tocas la siguiente.');
+      else say('leg', 'warn', `Las notas salen separadas: queda un silencio de ${fmt(-mMs)} ms entre una y otra (${fmt(-m)} % del intervalo).`);
+      if (s >= 12) say('leg', 'warn', `El legato cambia de nota a nota (±${fmt(s)} % del intervalo).`);
+      const gap = trans.reduce((w, t) => (t.pct < w.pct ? t : w), trans[0]);
+      if (gap.pct <= -25 && gap.pct < m - 2 * s) {
         const thumbTurn = (gap.a.finger === 1 || gap.b.finger === 1) && Math.abs(gap.a.finger - gap.b.finger) >= 2;
-        say('leg', 'warn', `El hueco más grande, entre ${nm(gap.a.pitch)} y ${nm(gap.b.pitch)}: ${fmt(-gap.ov)} ms${thumbTurn ? ', justo en el paso del pulgar' : ''}.`);
+        say('leg', 'warn', `El hueco más grande, entre ${nm(gap.a.pitch)} y ${nm(gap.b.pitch)}: ${fmt(-gap.ov)} ms de silencio${thumbTurn ? ', justo en el paso del pulgar' : ''}.`);
       }
-      if (cfg.pedal) say('leg', 'warn', 'Pisaste el pedal. El legato se mide con los dedos, como si no estuviera.');
+      if (cfg.pedal) say('leg', 'info', 'Pisaste el pedal. El legato se mide con los dedos, como si no estuviera.');
     }
 
-    // Overall: intensity carries half, as it's what the drill is for; wrong or missing notes scale it down.
+    // Overall: intensity carries half, as it's what the drill is for. A wrong or missing note in a
+    // scale is a real fault, so the share of right notes counts cubed (1 wrong out of 29: −10 %).
     const parts = [[vel.score, 0.5], [out.time && out.time.score, 0.3], [out.leg && out.leg.score, 0.2]].filter((p) => typeof p[0] === 'number');
     const w = sum(parts.map((p) => p[1]));
-    out.score = Math.round(sum(parts.map((p) => p[0] * p[1])) / w * out.accuracy);
+    out.score = Math.round((sum(parts.map((p) => p[0] * p[1])) / w) * Math.pow(out.accuracy, 3));
     return out;
   }
 
-  const SC = { KEYS, KEY, SUBS, HANDS, HAND_SHORT, keyName, spell, buildScale, analyze, mean, sd };
+  const SC = { KEYS, KEY, SUBS, HANDS, HAND_SHORT, keyName, spell, buildScale, analyze, mean, sd, median, dB };
   root.SC = SC;
   if (typeof module !== 'undefined') module.exports = SC;
 })(typeof window !== 'undefined' ? window : globalThis);

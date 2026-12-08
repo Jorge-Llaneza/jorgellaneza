@@ -87,6 +87,25 @@
           </fieldset>
 
           <fieldset>
+            <legend>Dinámica</legend>
+            <div class="chips">
+              <label title="pianissimo, muy suave"><input type="checkbox" name="dyns" value="pp"><span><i class="dyn">pp</i></span></label>
+              <label title="mezzoforte, medio"><input type="checkbox" name="dyns" value="mf"><span><i class="dyn">mf</i></span></label>
+              <label title="forte, fuerte"><input type="checkbox" name="dyns" value="f"><span><i class="dyn">f</i></span></label>
+            </div>
+            <p class="hint">Tocar suave cuesta más ser regular. Cada dinámica se compara con tus tomas en esa misma dinámica, y te aviso si tu pp suena como tu mf.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Forma</legend>
+            <div class="chips">
+              <label><input type="radio" name="shape" value="flat"><span>Plana</span></label>
+              <label><input type="radio" name="shape" value="free"><span>Con crescendo o diminuendo</span></label>
+            </div>
+            <p class="hint" id="shape-hint"></p>
+          </fieldset>
+
+          <fieldset>
             <legend>Metrónomo</legend>
             <div class="chips">
               <label><input type="radio" name="metro" value="always"><span>Suena mientras toco</span></label>
@@ -126,13 +145,13 @@
             <h2 id="how-title">Qué se mide</h2>
             <dl>
               <dt>Intensidad</dt>
-              <dd>La velocity MIDI de cada nota (0–127). Cuenta lo que se separa cada una de la intensidad típica de su mano: con 2 de desviación es un 100, con 15 un 0. Además busca crescendos, si bajando tocas más flojo y si el pulgar pega de más.</dd>
+              <dd>Cuánto se aparta la velocity MIDI de cada nota de la típica de su mano, medido en decibelios: el volumen crece más o menos con el cuadrado de la velocity, así que una unidad pesa más tocando suave. Con 0,6 dB de desviación (por debajo de lo que se oye) es un 100; con 4 dB, un 0. La primera nota no cuenta, y un acento ligero en cada tiempo se señala pero no resta. Como cada teclado tiene su curva de velocity, la referencia de verdad es tu propio historial en ese teclado.</dd>
               <dt>Ritmo</dt>
-              <dd>Con el clic sonando, lo lejos que cae cada nota de su sitio. Sin clic, lo lejos de un pulso regular, y si mantuviste el tempo que te pedí o aceleraste.</dd>
+              <dd>Lo regular que es el intervalo entre una nota y la siguiente, en proporción al tempo. Un pianista profesional varía unos 8 ms en semicorcheas a &#x2669;=120 y unos 35 ms en negras a 60: eso es un 100. Resta también no mantener el tempo pedido o acelerar y frenar. Ir un poco por delante del clic es normal y no cuenta.</dd>
               <dt>Legato</dt>
-              <dd>Cuánto tiempo sigue pulsada cada tecla después de tocar la siguiente (o cuánto silencio queda entre las dos), y si eso cambia de nota a nota.</dd>
+              <dd>Cuánto sigue pulsada cada tecla después de tocar la siguiente, como parte del intervalo entre las dos (o el silencio que queda), y sobre todo si eso se mantiene igual de nota a nota.</dd>
               <dt>Notas</dt>
-              <dd>Las equivocadas y las que faltan se señalan y no entran en las cuentas. La octava da igual: si tu teclado está transpuesto, se ajusta solo.</dd>
+              <dd>Las equivocadas y las que faltan se señalan y no entran en las medidas, pero en una escala una nota falsa pesa: la nota global se multiplica por la proporción de notas bien al cubo (1 mal de 29: un 10 % menos). La octava da igual: si tu teclado está transpuesto, se ajusta solo.</dd>
             </dl>
           </section>
         </aside>
@@ -198,7 +217,7 @@
       </section>
       <section class="chart-block" id="block-leg">
         <h3>Legato entre una nota y la siguiente</h3>
-        <p class="chart-note">Hacia arriba, la nota sigue pulsada después de tocar la siguiente (ms); hacia abajo, silencio entre las dos.</p>
+        <p class="chart-note">Hacia arriba, la nota sigue pulsada después de tocar la siguiente; hacia abajo, silencio entre las dos. En % del intervalo entre notas, para que tempos distintos se puedan comparar.</p>
         <div class="chart-scroll"><svg id="c-leg" role="img"></svg></div>
       </section>
 
