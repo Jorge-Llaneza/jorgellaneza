@@ -307,7 +307,20 @@ KV.ready.then(() => {
     const ts = ev.timeStamp && ev.timeStamp > 0 ? ev.timeStamp : performance.now();
     if (type === 0x90 && d2 > 0) handleOn(d1, d2, ts);
     else if (type === 0x80 || (type === 0x90 && d2 === 0)) handleOff(d1, ts);
-    else if (type === 0xb0 && d1 === 64) handlePedal(d2 >= 64);
+    else if (type === 0xb0 && (d1 === 64 || d1 === 66)) onPedal(d1, d2 >= 64);
+  }
+  // Pedals as buttons on the result screen: sustain repeats the scale, sostenuto asks for another.
+  // Only a fresh press counts, and not in the first moment after the result appears, so a pedal
+  // still held from the take (or pressed as it ends) doesn't skip the result.
+  const pedalDown = { 64: false, 66: false };
+  let resultAt = 0;
+  function onPedal(cc, down) {
+    const pressed = down && !pedalDown[cc];
+    pedalDown[cc] = down;
+    if (cc === 64) handlePedal(down);
+    if (!pressed || current !== 'result' || performance.now() - resultAt < 700) return;
+    if (cc === 64) $('repeat').click();
+    else $('next').click();
   }
 
   // ---------- a take ----------
@@ -486,6 +499,7 @@ KV.ready.then(() => {
     save();
     renderResult(spec, res);
     show('result');
+    resultAt = performance.now();
   }
 
   // ---------- play screen bits ----------

@@ -382,6 +382,8 @@ svg .hit:hover { fill: var(--neutral-soft); }
 .data-table tr.wrong td:nth-child(2), .data-table tr.missed td:nth-child(2) { text-decoration: underline wavy; }
 
 .result-actions { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 30px; }
+.pedal-hint { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 0.88rem; }
+.pedal-hint b { color: var(--ink); font-weight: 700; }
 
 .tip {
   position: fixed;
