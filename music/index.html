@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Music · two piano drills</title>
+  <meta name="description" content="Two piano drills: Notes, for sight-reading on treble, bass and grand staff, and Escalas, which measures on a MIDI keyboard how even your scales are note by note.">
+  <meta name="theme-color" content="#f2eee5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Music">
+  <meta property="og:description" content="Read the note and play it; play the scale and see which finger hits too hard. Two piano drills.">
+  <meta property="og:url" content="https://jorgellaneza.es/music/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Music">
+  <meta name="twitter:description" content="Read the note and play it; play the scale and see which finger hits too hard. Two piano drills.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f2eee5;
+      --ink: #1b1a18;
+      --muted: #6a665e;
+      --line: #d6cfc1;
+      --notes: #24518a;
+      --scales: #a3312a;
+      --hover: rgba(27, 26, 24, 0.04);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --paper: #141413;
+        --ink: #ece8df;
+        --muted: #9e998f;
+        --line: #34332f;
+        --notes: #82aee6;
+        --scales: #e0675c;
+        --hover: rgba(236, 232, 223, 0.05);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: max(64px, calc(env(safe-area-inset-top) + 50px)) 24px max(40px, env(safe-area-inset-bottom));
+    }
+
+    .home-link {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .home-link:hover { color: var(--ink); border-color: var(--ink); }
+    .home-link:focus-visible { outline: 2px solid var(--scales); outline-offset: 2px; }
+
+    /* The heading sits on a staff: five hairlines behind it. */
+    header {
+      margin: clamp(36px, 7vh, 64px) 0 clamp(28px, 5vh, 48px);
+      padding: 6px 0;
+      background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(20% - 1px), var(--line) calc(20% - 1px), var(--line) 20%);
+    }
+    h1 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(4.2rem, 16vw, 9.5rem);
+      line-height: 0.9;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    h1 em { color: var(--scales); }
+    .intro { margin: 0 0 clamp(28px, 5vh, 44px); max-width: 52ch; color: var(--muted); font-size: 1.05rem; }
+
+    .apps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+    .apps li { border-bottom: 1px solid var(--line); }
+    .app {
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      align-items: center;
+      gap: 24px;
+      padding: 26px 12px;
+      transition: background-color 0.2s;
+    }
+    .app:hover, .app:focus-visible { background-color: var(--hover); }
+    .app:focus-visible { outline: 2px solid var(--scales); outline-offset: -2px; }
+    .app img { width: 64px; height: 64px; display: block; }
+    .name {
+      display: block;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(2.2rem, 6vw, 3.4rem);
+      line-height: 1;
+    }
+    .notes .name { color: var(--notes); }
+    .scales .name { color: var(--scales); }
+    .desc { display: block; margin-top: 8px; color: var(--muted); max-width: 58ch; }
+    .meta {
+      display: block;
+      margin-top: 8px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .arrow { font-size: 1.6rem; color: var(--muted); transition: transform 0.2s, color 0.2s; }
+    .app:hover .arrow, .app:focus-visible .arrow { transform: translateX(6px); color: var(--ink); }
+
+    .note { margin-top: 30px; color: var(--muted); font-size: 0.9rem; max-width: 64ch; }
+    .note a { color: var(--ink); border-bottom: 1px solid var(--line); }
+    .note a:hover { border-color: var(--ink); }
+
+    @media (max-width: 720px) {
+      .wrap { padding-left: 16px; padding-right: 16px; }
+      .app { grid-template-columns: 48px 1fr; gap: 16px; padding: 22px 4px; align-items: start; }
+      .app img { width: 48px; height: 48px; }
+      .arrow { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .arrow, .app, .home-link { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="home-link" href="/"><span aria-hidden="true">&larr;</span> jorgellaneza.es</a>
+
+    <header>
+      <h1>Music<em>.</em></h1>
+    </header>
+    <p class="intro">Two piano drills. One trains your eyes on the staff, the other your fingers on the keys.</p>
+
+    <main>
+      <ul class="apps">
+        <li>
+          <a class="app notes" href="notes/">
+            <img src="notes/favicon.svg" alt="">
+            <div>
+              <span class="name">Notes</span>
+              <span class="desc">Sight-reading on treble, bass and grand staff. A note appears and you play it: on a MIDI keyboard, a real piano through the mic, letter keys or the piano on screen. Starts with three notes and adds more as you get fast.</span>
+              <span class="meta">Sight-reading &middot; English</span>
+            </div>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li>
+          <a class="app scales" href="escalas/">
+            <img src="escalas/favicon.svg" alt="">
+            <div>
+              <span class="name">Escalas</span>
+              <span class="desc">It names a scale, a tempo and a hand; you play it and see each note&rsquo;s velocity, how far it fell from the click and how long it overlapped the next. Major, minor, chromatic and contrary motion, legato or staccato, with one thing to work on after every take.</span>
+              <span class="meta">Scales &middot; Spanish</span>
+            </div>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+      </ul>
+      <p class="note">Escalas needs a MIDI keyboard and Chrome, Edge, Opera or Firefox (Safari has no Web MIDI). Notes follows your progress across devices once you sign in on <a href="/">jorgellaneza.es</a>; Escalas keeps its history in this browser.</p>
+    </main>
+  </div>
+</body>
+</html>
