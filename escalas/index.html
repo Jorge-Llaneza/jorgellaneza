@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Escalas · ¿suenan parejas?</title>
-  <meta name="description" content="Te pide una escala mayor y un tempo, la tocas en un teclado MIDI y mide lo pareja que sale: intensidad nota a nota, ritmo contra el clic y legato.">
-  <meta name="theme-color" content="#f2efe8">
+  <meta name="description" content="Te pide una escala (mayor, menor o cromática) y un tempo, la tocas en un teclado MIDI y mide lo pareja que sale: intensidad nota a nota, ritmo contra el clic y articulación.">
+  <meta name="theme-color" content="#f2efe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141517" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -16,7 +17,7 @@
   <meta property="og:url" content="https://jorgellaneza.es/escalas/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Escalas · ¿suenan parejas?">
-  <meta name="twitter:description" content="Escalas mayores en teclado MIDI: intensidad, ritmo y legato nota a nota.">
+  <meta name="twitter:description" content="Escalas en teclado MIDI: intensidad, ritmo y articulación nota a nota.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,7 +31,7 @@
     <!-- MENÚ -->
     <section class="screen" id="screen-menu" data-active="true" aria-labelledby="menu-title">
       <header class="masthead">
-        <p class="eyebrow">Escalas mayores · teclado MIDI</p>
+        <p class="eyebrow">Escalas · teclado MIDI</p>
         <h1 id="menu-title">Que todas las notas<br><em>pesen lo mismo.</em></h1>
         <p class="lead">Te digo una escala, un tempo y una mano. La tocas en tu teclado MIDI y te enseño, nota a nota, con qué fuerza la tocaste, si cayó en su sitio y cuánto la ligaste con la siguiente. El pulgar que pega de más se ve a la primera.</p>
         <p class="midi-line" id="midi-line" aria-live="polite"></p>
@@ -45,13 +46,25 @@
           </fieldset>
 
           <fieldset>
+            <legend>Escala</legend>
+            <div class="chips">
+              <label><input type="checkbox" name="kinds" value="major"><span>Mayor</span></label>
+              <label><input type="checkbox" name="kinds" value="harm"><span>Menor armónica</span></label>
+              <label><input type="checkbox" name="kinds" value="mel"><span>Menor melódica</span></label>
+              <label><input type="checkbox" name="kinds" value="chrom"><span>Cromática</span></label>
+            </div>
+            <p class="hint" id="kind-hint"></p>
+          </fieldset>
+
+          <fieldset>
             <legend>Mano</legend>
             <div class="chips">
               <label><input type="checkbox" name="hands" value="r"><span>Derecha</span></label>
               <label><input type="checkbox" name="hands" value="l"><span>Izquierda</span></label>
               <label><input type="checkbox" name="hands" value="b"><span>Las dos, a una octava</span></label>
+              <label><input type="checkbox" name="hands" value="c"><span>Las dos, por movimiento contrario</span></label>
             </div>
-            <p class="hint">Si marcas varias, cada escala te toca con una al azar.</p>
+            <p class="hint">Si marcas varias, cada escala te toca con una al azar. En movimiento contrario las dos manos salen de la tónica (los dos pulgares en la misma tecla) y se abren; cada una con su digitación de siempre.</p>
           </fieldset>
 
           <fieldset>
@@ -79,6 +92,10 @@
 
           <fieldset>
             <legend>Tempo</legend>
+            <div class="chips">
+              <label><input type="radio" name="tempoMode" value="random"><span>Al azar en el rango</span></label>
+              <label><input type="radio" name="tempoMode" value="ladder"><span>Escalera: sube cuando sale limpia</span></label>
+            </div>
             <div class="tempo-row">
               <label>de <span class="note-sym">&#x2669;</span>=<input type="number" name="bpmMin" min="30" max="220" step="2" inputmode="numeric"></label>
               <label>a <span class="note-sym">&#x2669;</span>=<input type="number" name="bpmMax" min="30" max="220" step="2" inputmode="numeric"></label>
@@ -103,6 +120,16 @@
               <label><input type="radio" name="shape" value="free"><span>Con crescendo o diminuendo</span></label>
             </div>
             <p class="hint" id="shape-hint"></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Articulación</legend>
+            <div class="chips">
+              <label><input type="checkbox" name="arts" value="legato"><span>Legato</span></label>
+              <label><input type="checkbox" name="arts" value="nonlegato"><span>Non legato</span></label>
+              <label><input type="checkbox" name="arts" value="staccato"><span>Staccato</span></label>
+            </div>
+            <p class="hint">La misma escala con otra articulación es otra forma de trabajar la igualdad. Non legato: un silencio corto entre notas; staccato: cada nota la mitad o menos de su valor.</p>
           </fieldset>
 
           <fieldset>
@@ -134,7 +161,7 @@
         <aside class="side">
           <section class="progress" aria-labelledby="progress-title">
             <h2 id="progress-title">Tus escalas</h2>
-            <p class="legend">Nota de intensidad de tu mejor intento reciente (0–100), por tonalidad.</p>
+            <p class="legend">Nota de intensidad de tu mejor intento reciente (0–100), por tonalidad y tipo de escala.</p>
             <div class="key-map" id="key-map"></div>
             <h3>Últimos intentos</h3>
             <ol class="recent" id="recent"></ol>
@@ -148,8 +175,10 @@
               <dd>Cuánto se aparta la velocity MIDI de cada nota de la típica de su mano, medido en decibelios: el volumen crece más o menos con el cuadrado de la velocity, así que una unidad pesa más tocando suave. Con 0,6 dB de desviación (por debajo de lo que se oye) es un 100; con 4 dB, un 0. La primera nota no cuenta, y un acento ligero en cada tiempo se señala pero no resta. Como cada teclado tiene su curva de velocity, la referencia de verdad es tu propio historial en ese teclado.</dd>
               <dt>Ritmo</dt>
               <dd>Lo regular que es el intervalo entre una nota y la siguiente, en proporción al tempo. Un pianista profesional varía unos 8 ms en semicorcheas a &#x2669;=120 y unos 35 ms en negras a 60: eso es un 100. Resta también no mantener el tempo pedido o acelerar y frenar. Ir un poco por delante del clic es normal y no cuenta.</dd>
-              <dt>Legato</dt>
-              <dd>Cuánto sigue pulsada cada tecla después de tocar la siguiente, como parte del intervalo entre las dos (o el silencio que queda), y sobre todo si eso se mantiene igual de nota a nota.</dd>
+              <dt>Articulación</dt>
+              <dd>Cuánto sigue pulsada cada tecla después de tocar la siguiente, como parte del intervalo entre las dos (o el silencio que queda). En legato cuenta sobre todo que se mantenga igual de nota a nota; en non legato y staccato, además, que caiga en su sitio: un silencio corto, o la nota durando la mitad o menos.</dd>
+              <dt>Global</dt>
+              <dd>Intensidad 50 %, ritmo 30 % y articulación 20 % a velocidad moderada. Deprisa (de 4 a 8 notas por segundo) lo desigual que se oye es sobre todo el ritmo, así que pasa a 35 % intensidad y 45 % ritmo.</dd>
               <dt>Notas</dt>
               <dd>Las equivocadas y las que faltan se señalan y no entran en las medidas, pero en una escala una nota falsa pesa: la nota global se multiplica por la proporción de notas bien al cubo (1 mal de 29: un 10 % menos). La octava da igual: si tu teclado está transpuesto, se ajusta solo.</dd>
             </dl>
@@ -197,13 +226,18 @@
         </div>
         <dl class="score-side">
           <div><dt>Ritmo</dt><dd id="r-time">–</dd><span id="r-time-sub"></span></div>
-          <div><dt>Legato</dt><dd id="r-leg">–</dd><span id="r-leg-sub"></span></div>
+          <div><dt id="r-leg-label">Legato</dt><dd id="r-leg">–</dd><span id="r-leg-sub"></span></div>
           <div><dt>Notas bien</dt><dd id="r-notes">–</dd><span id="r-notes-sub"></span></div>
           <div><dt>Global</dt><dd id="r-all">–</dd><span id="r-all-sub"></span></div>
         </dl>
       </div>
 
-      <ul class="findings" id="r-findings"></ul>
+      <p class="ladder-line" id="r-ladder" hidden></p>
+      <div class="focus" id="r-focus"></div>
+      <details class="more" id="r-more">
+        <summary id="r-more-sum">Todo el detalle</summary>
+        <ul class="findings" id="r-findings"></ul>
+      </details>
 
       <section class="chart-block">
         <h3>Intensidad nota a nota</h3>
@@ -216,8 +250,8 @@
         <div class="chart-scroll"><svg id="c-time" role="img"></svg></div>
       </section>
       <section class="chart-block" id="block-leg">
-        <h3>Legato entre una nota y la siguiente</h3>
-        <p class="chart-note">Hacia arriba, la nota sigue pulsada después de tocar la siguiente; hacia abajo, silencio entre las dos. En % del intervalo entre notas, para que tempos distintos se puedan comparar.</p>
+        <h3 id="c-leg-title">Legato entre una nota y la siguiente</h3>
+        <p class="chart-note" id="c-leg-note"></p>
         <div class="chart-scroll"><svg id="c-leg" role="img"></svg></div>
       </section>
 

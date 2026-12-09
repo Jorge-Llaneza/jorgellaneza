@@ -1,7 +1,7 @@
 KV.ready.then(() => {
   'use strict';
 
-  const { KEYS, KEY, SUBS, HANDS, HAND_SHORT, keyName, spell, buildScale, analyze } = SC;
+  const { KEYS, KEY, KINDS, ARTS, MELODIC_OK, keyFor, SUBS, HANDS, HAND_SHORT, keyName, spell, buildScale, analyze } = SC;
   const WHITE = ['C', 'G', 'D', 'A', 'E', 'B', 'F'];
   const COUNT_IN = 4;
   const HISTORY_MAX = 400;
@@ -14,16 +14,23 @@ KV.ready.then(() => {
     settings: {
       keys: KEYS.map((k) => k.id), hands: ['r'], octs: 2, dir: 'updown', subs: [2],
       bpmMin: 60, bpmMax: 90, metro: 'always', names: 'solfege', sound: false,
-      dyns: ['mf'], shape: 'flat',
+      dyns: ['mf'], shape: 'flat', kinds: ['major'], arts: ['legato'], tempoMode: 'random',
     },
     history: [],
+    // Tempo reached per scale in the "escalera" mode, by kind|key|hand|figure|articulation.
+    ladder: {},
   };
+  const LADDER_STEP = 4;
   const db = load();
   function load() {
     try {
       const raw = JSON.parse(KV.getItem(STORE_KEY));
       if (raw && typeof raw === 'object') {
-        return { settings: { ...DEFAULTS.settings, ...raw.settings }, history: Array.isArray(raw.history) ? raw.history : [] };
+        return {
+          settings: { ...DEFAULTS.settings, ...raw.settings },
+          history: Array.isArray(raw.history) ? raw.history : [],
+          ladder: raw.ladder && typeof raw.ladder === 'object' ? raw.ladder : {},
+        };
       }
     } catch (e) { /* corrupt or missing: start fresh */ }
     return JSON.parse(JSON.stringify(DEFAULTS));
@@ -43,6 +50,11 @@ KV.ready.then(() => {
   }
   const names = () => db.settings.names;
   const kName = (id) => keyName(id, names());
+  const kindOf = (x) => x.kind || 'major';
+  // "Do mayor", "La menor armónica", "Cromática desde Re".
+  const scaleTitle = (sp) => (kindOf(sp) === 'chrom' ? `Cromática desde ${kName(sp.key)}` : `${kName(sp.key)} ${KINDS[kindOf(sp)].name}`);
+  const anyMinor = () => db.settings.kinds.some((k) => k === 'harm' || k === 'mel');
+  const KIND_ROWS = { major: 'Mayores', harm: 'Menores armónicas', mel: 'Menores melódicas', chrom: 'Cromáticas (desde)' };
   const subText = (n) => SUBS[n].name;
   const DYN_NAMES = { pp: 'pianissimo, muy suave', mf: 'mezzoforte, medio', f: 'forte, fuerte' };
   const DYN_ORDER = ['pp', 'mf', 'f'];
@@ -54,7 +66,10 @@ KV.ready.then(() => {
     box.textContent = '';
     for (const k of KEYS) {
       const lab = document.createElement('label');
-      lab.innerHTML = `<input type="checkbox" name="keys" value="${k.id}"><span>${kName(k.id)}</span>`;
+      // With minors on, the tonics that change name (Re♭ → Do♯ menor) show both.
+      const minor = keyFor('harm', k.id);
+      const two = anyMinor() && KEY[minor].l !== k.l;
+      lab.innerHTML = `<input type="checkbox" name="keys" value="${k.id}"><span>${kName(k.id)}${two ? ' / ' + kName(minor) : ''}</span>`;
       box.appendChild(lab);
     }
   }
@@ -65,7 +80,9 @@ KV.ready.then(() => {
     for (const el of form.querySelectorAll('input[name="hands"]')) el.checked = s.hands.includes(el.value);
     for (const el of form.querySelectorAll('input[name="subs"]')) el.checked = s.subs.includes(+el.value);
     for (const el of form.querySelectorAll('input[name="dyns"]')) el.checked = s.dyns.includes(el.value);
-    for (const name of ['octs', 'dir', 'metro', 'names', 'shape']) {
+    for (const el of form.querySelectorAll('input[name="kinds"]')) el.checked = s.kinds.includes(el.value);
+    for (const el of form.querySelectorAll('input[name="arts"]')) el.checked = s.arts.includes(el.value);
+    for (const name of ['octs', 'dir', 'metro', 'names', 'shape', 'tempoMode']) {
       const el = form.querySelector(`input[name="${name}"][value="${s[name]}"]`);
       if (el) el.checked = true;
     }
@@ -74,7 +91,12 @@ KV.ready.then(() => {
     form.elements.sound.checked = !!s.sound;
     $('tempo-hint').textContent = s.bpmMin === s.bpmMax
       ? `Siempre a ♩=${s.bpmMin}.`
-      : `Cada escala sale con un tempo al azar entre ${s.bpmMin} y ${s.bpmMax}.`;
+      : s.tempoMode === 'ladder'
+        ? `Cada escala empieza a ♩=${s.bpmMin} y guarda su tempo: sube ${LADDER_STEP} cuando sale limpia (todas las notas y 80 o más en intensidad y ritmo), baja ${LADDER_STEP} si sale floja, hasta ♩=${s.bpmMax}.`
+        : `Cada escala sale con un tempo al azar entre ${s.bpmMin} y ${s.bpmMax}.`;
+    $('kind-hint').textContent = s.kinds.includes('mel')
+      ? 'La melódica sube con la 6.ª y la 7.ª alzadas y baja natural. Solo sale con tónica en tecla blanca: en las demás la digitación cambia de subida a bajada.'
+      : 'La cromática empieza en la tonalidad que salga: 3 en las negras, 1 en las blancas y 2 donde se juntan dos blancas.';
     $('metro-hint').textContent = {
       always: 'El ritmo se puntúa por lo regular que es el intervalo entre notas y si mantienes el tempo; la distancia al clic se enseña pero no resta.',
       countin: 'Tras la cuenta, sigues solo: se puntúa lo regular que es el intervalo entre notas y si mantienes el tempo pedido.',
@@ -98,9 +120,13 @@ KV.ready.then(() => {
     else if (el.name === 'hands') s.hands = listToggle(s.hands, el.value, el.checked);
     else if (el.name === 'subs') s.subs = listToggle(s.subs, +el.value, el.checked);
     else if (el.name === 'dyns') s.dyns = listToggle(s.dyns, el.value, el.checked);
+    else if (el.name === 'kinds') s.kinds = listToggle(s.kinds, el.value, el.checked);
+    else if (el.name === 'arts') s.arts = listToggle(s.arts, el.value, el.checked);
     else if (el.name === 'octs') s.octs = +el.value;
     else if (el.name === 'bpmMin' || el.name === 'bpmMax') {
-      const v = clamp(Math.round(+el.value || 60), 30, 220);
+      // An emptied or unreadable box goes back to what it was, without touching the other one.
+      if (el.value.trim() === '' || !Number.isFinite(+el.value)) { syncForm(); return; }
+      const v = clamp(Math.round(+el.value), 30, 220);
       s[el.name] = v;
       if (s.bpmMin > s.bpmMax) {
         if (el.name === 'bpmMin') s.bpmMax = v; else s.bpmMin = v;
@@ -130,21 +156,34 @@ KV.ready.then(() => {
 
   // ---------- history map ----------
   const band = (v) => (v == null ? 'none' : v >= 80 ? 'hi' : v >= 55 ? 'mid' : 'lo');
-  function keyStats(id) {
-    const h = db.history.filter((x) => x.key === id && x.vel != null);
+  function keyStats(id, kind) {
+    const h = db.history.filter((x) => x.key === id && kindOf(x) === kind && x.vel != null);
     const recent = h.slice(-5);
     return { n: h.length, best: recent.length ? Math.max(...recent.map((x) => x.vel)) : null };
   }
   function renderMap() {
     const map = $('key-map');
     map.textContent = '';
-    for (const k of KEYS) {
-      const st = keyStats(k.id);
-      const d = document.createElement('div');
-      d.className = 'km ' + band(st.best);
-      d.title = st.n ? `${kName(k.id)} mayor: ${st.n} ${st.n === 1 ? 'intento' : 'intentos'}` : `${kName(k.id)} mayor: sin tocar`;
-      d.innerHTML = `<b>${kName(k.id)}</b><span>${st.best == null ? '·' : st.best}</span>`;
-      map.appendChild(d);
+    // One row per kind of scale that is ticked or already has takes.
+    const kinds = Object.keys(KINDS).filter((k) => db.settings.kinds.includes(k) || db.history.some((x) => kindOf(x) === k));
+    for (const kind of kinds) {
+      if (kinds.length > 1) {
+        const h = document.createElement('p');
+        h.className = 'km-kind';
+        h.textContent = KIND_ROWS[kind];
+        map.appendChild(h);
+      }
+      for (const k of KEYS) {
+        const d = document.createElement('div');
+        if (kind === 'mel' && !MELODIC_OK.has(k.id)) { d.className = 'km off'; d.setAttribute('aria-hidden', 'true'); map.appendChild(d); continue; }
+        const id = keyFor(kind, k.id);
+        const st = keyStats(id, kind);
+        const title = scaleTitle({ key: id, kind });
+        d.className = 'km ' + band(st.best);
+        d.title = st.n ? `${title}: ${st.n} ${st.n === 1 ? 'intento' : 'intentos'}` : `${title}: sin tocar`;
+        d.innerHTML = `<b>${kName(id)}</b><span>${st.best == null ? '·' : st.best}</span>`;
+        map.appendChild(d);
+      }
     }
     const list = $('recent');
     list.textContent = '';
@@ -158,28 +197,46 @@ KV.ready.then(() => {
     for (const x of last) {
       const li = document.createElement('li');
       const when = new Date(x.t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-      li.innerHTML = `<span>${kName(x.key)} · ${HAND_SHORT[x.hand]} · ♩=${x.bpm} ${subText(x.sub)}${x.dyn ? ' · ' + x.dyn : ''}${x.metro === 'countin' ? ' · sin clic' : ''}</span><b class="${band(x.vel)}">${x.vel == null ? '–' : x.vel}</b><time>${when}</time>`;
+      const kind = kindOf(x);
+      li.innerHTML = `<span>${kName(x.key)}${kind === 'major' ? '' : ' ' + KINDS[kind].short} · ${HAND_SHORT[x.hand]} · ♩=${x.bpm} ${subText(x.sub)}${x.dyn ? ' · ' + x.dyn : ''}${x.art && x.art !== 'legato' ? ' · ' + ARTS[x.art] : ''}${x.metro === 'countin' ? ' · sin clic' : ''}</span><b class="${band(x.vel)}">${x.vel == null ? '–' : x.vel}</b><time>${when}</time>`;
       list.appendChild(li);
     }
   }
 
   // ---------- choosing the next scale ----------
   // Keys you haven't played, or that came out uneven, turn up more often.
-  function pickKey(avoid) {
-    const ids = db.settings.keys.length > 1 ? db.settings.keys.filter((k) => k !== avoid) : db.settings.keys;
+  // Returns the key id for that kind (minor ids for the minors).
+  function pickKey(kind, avoid) {
+    let tonics = db.settings.keys;
+    // The melodic minor only comes with a white-key tonic; if none is ticked, any white one.
+    if (kind === 'mel') {
+      tonics = tonics.filter((t) => MELODIC_OK.has(t));
+      if (!tonics.length) tonics = [...MELODIC_OK];
+    }
+    let ids = tonics.map((t) => keyFor(kind, t));
+    if (ids.length > 1) ids = ids.filter((k) => k !== avoid);
     const w = ids.map((id) => {
-      const st = keyStats(id);
+      const st = keyStats(id, kind);
       return st.best == null ? 4 : 1 + (100 - st.best) / 25;
     });
     let r = Math.random() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < ids.length; i++) { r -= w[i]; if (r <= 0) return ids[i]; }
     return ids[ids.length - 1];
   }
+  const ladderKey = (sp) => [kindOf(sp), sp.key, sp.hand, sp.sub, sp.art || 'legato'].join('|');
+  function ladderBpm(sp) {
+    const s = db.settings;
+    const v = db.ladder[ladderKey(sp)];
+    return clamp(typeof v === 'number' ? v : s.bpmMin, s.bpmMin, s.bpmMax);
+  }
   function newSpec(avoid) {
     const s = db.settings;
-    const span = Math.round((s.bpmMax - s.bpmMin) / 2);
-    return {
-      key: pickKey(avoid),
+    const kind = pick(s.kinds);
+    // Even steps from the minimum, never past the maximum.
+    const span = Math.floor((s.bpmMax - s.bpmMin) / 2);
+    const sp = {
+      kind,
+      key: pickKey(kind, avoid),
       hand: pick(s.hands),
       octs: s.octs,
       dir: s.dir,
@@ -188,7 +245,11 @@ KV.ready.then(() => {
       metro: s.metro === 'mix' ? pick(['always', 'countin']) : s.metro,
       dyn: pick(s.dyns),
       shape: s.shape,
+      art: pick(s.arts),
+      ladder: s.tempoMode === 'ladder',
     };
+    if (sp.ladder) sp.bpm = ladderBpm(sp);
+    return sp;
   }
 
   // ---------- audio ----------
@@ -288,15 +349,18 @@ KV.ready.then(() => {
       access.onstatechange = () => { bind(); renderMidiLine(); };
       renderMidiLine();
     }, (err) => {
-      midi.error = (err && err.message) || 'permiso denegado';
+      // The browser's own message is in English; keep only what kind of failure it was.
+      midi.error = err && (err.name === 'SecurityError' || err.name === 'NotAllowedError') ? 'denied' : 'failed';
       midi.pending = null;
       renderMidiLine();
     });
   }
+  // blocked: no note can arrive, so a take can't start.
   function midiText() {
-    if (!navigator.requestMIDIAccess) return { warn: true, text: 'Este navegador no tiene Web MIDI. Chrome, Edge, Opera y Firefox sí; Safari no.' };
-    if (midi.error) return { warn: true, text: 'El navegador ha bloqueado el MIDI: ' + midi.error + '. Dale permiso desde el candado de la barra de direcciones.' };
-    if (!midi.access) return { warn: false, text: 'Pidiendo acceso al MIDI…' };
+    if (!navigator.requestMIDIAccess) return { warn: true, blocked: true, text: 'Este navegador no tiene Web MIDI. Chrome, Edge, Opera y Firefox sí; Safari no.' };
+    if (midi.error === 'denied') return { warn: true, blocked: true, text: 'El navegador ha bloqueado el acceso al MIDI. Dale permiso desde el candado de la barra de direcciones y recarga.' };
+    if (midi.error) return { warn: true, blocked: true, text: 'No he podido abrir el MIDI. Comprueba que ningún otro programa esté usando el teclado y recarga.' };
+    if (!midi.access) return { warn: false, blocked: true, text: 'Pidiendo acceso al MIDI…' };
     const n = midiInputNames();
     // Bluetooth MIDI adds tens of ms of jitter, which would read as uneven timing.
     if (n.some((x) => /bluetooth|\bble\b|widi|wireless|inal[aá]mbric/i.test(x))) {
@@ -304,7 +368,7 @@ KV.ready.then(() => {
     }
     return n.length
       ? { warn: false, text: 'Conectado: ' + n.join(', ') }
-      : { warn: true, text: 'No hay ningún teclado MIDI conectado. Enchúfalo; se detecta sin recargar.' };
+      : { warn: true, blocked: true, text: 'No hay ningún teclado MIDI conectado. Enchúfalo; se detecta sin recargar.' };
   }
   function renderMidiLine() {
     const m = midiText();
@@ -346,22 +410,24 @@ KV.ready.then(() => {
 
   function readyText() {
     const m = midiText();
-    if (m.warn) return m.text;
-    return 'Pulsa Empezar, Enter o el pedal de sustain. Cuento 4 y entras.';
+    if (m.blocked) return m.text;
+    const go = 'Pulsa Empezar, Enter o el pedal de sustain. Cuento 4 y entras.';
+    return m.warn ? go + ' ' + m.text : go;
   }
   function describeSpec(sp) {
     const metro = sp.metro === 'always' ? 'con clic' : 'clic solo en la cuenta';
     const shape = sp.shape === 'free' ? 'con forma libre' : 'plana';
-    return `${sp.octs} ${sp.octs === 1 ? 'octava' : 'octavas'}, ${sp.dir === 'up' ? 'subiendo' : 'sube y baja'}, ${HANDS[sp.hand]} · ${shape} · ${metro}`;
+    const art = sp.art && sp.art !== 'legato' ? ` · ${ARTS[sp.art]}` : '';
+    return `${sp.octs} ${sp.octs === 1 ? 'octava' : 'octavas'}, ${sp.dir === 'up' ? 'subiendo' : 'sube y baja'}, ${HANDS[sp.hand]} · ${shape}${art} · ${metro}`;
   }
   function prepare(sp) {
     spec = sp;
     stopRun();
-    const steps = buildScale(sp.key, sp.hand, sp.octs, sp.dir);
+    const steps = buildScale(sp.key, sp.hand, sp.octs, sp.dir, kindOf(sp));
     run = { phase: 'ready', steps, played: [], active: new Map(), pedal: false, pedalUsed: false, liveShift: null };
     $('p-eyebrow').textContent = 'Toca';
-    $('p-key').textContent = `${kName(sp.key)} mayor`;
-    $('p-tempo').innerHTML = `<span class="note-sym">♩</span> = ${sp.bpm} · ${subText(sp.sub)}${sp.dyn ? ` · <i class="dyn" title="${DYN_NAMES[sp.dyn]}">${sp.dyn}</i>` : ''}`;
+    $('p-key').textContent = scaleTitle(sp);
+    $('p-tempo').innerHTML = `<span class="note-sym">♩</span> = ${sp.bpm}${sp.ladder ? ' <span class="ladder-tag">escalera</span>' : ''} · ${subText(sp.sub)}${sp.dyn ? ` · <i class="dyn" title="${DYN_NAMES[sp.dyn]}">${sp.dyn}</i>` : ''}`;
     $('p-meta').textContent = describeSpec(sp);
     $('go').innerHTML = 'Empezar <kbd>Enter</kbd>';
     $('live').textContent = '';
@@ -373,6 +439,13 @@ KV.ready.then(() => {
 
   function startRun() {
     if (!run || run.phase !== 'ready') return;
+    // Without a keyboard no note can arrive: say why now instead of counting in for nothing.
+    const m = midiText();
+    if (m.blocked) {
+      $('p-status').textContent = m.text;
+      $('p-status').classList.add('warn');
+      return;
+    }
     const c = audio();
     if (!c) { $('p-status').textContent = 'Este navegador no tiene Web Audio, así que no puedo marcar el tempo.'; return; }
     const beat = 60000 / spec.bpm;
@@ -414,7 +487,8 @@ KV.ready.then(() => {
     if (b < 0) {
       run.phase = 'count';
       setBeat(COUNT_IN + b);
-      $('p-status').textContent = `${COUNT_IN + b + 1}…`;
+      // Before the first click there's nothing to count yet.
+      $('p-status').textContent = COUNT_IN + b >= 0 ? `${COUNT_IN + b + 1}…` : 'Atento…';
     } else {
       if (run.phase === 'count') {
         run.phase = 'play';
@@ -427,7 +501,7 @@ KV.ready.then(() => {
   }
   function checkEnd(now) {
     const N = run.steps.length;
-    const total = N * run.steps[0].notes.length;
+    const total = run.steps.reduce((a, st) => a + st.notes.length, 0);
     const p = run.played;
     if (!p.length) {
       if (now > run.t0 + 10 * run.beat) {
@@ -504,22 +578,40 @@ KV.ready.then(() => {
     const res = analyze({
       key: spec.key, names: names(), steps: run.steps, played: run.played,
       dt: run.dt, beat: run.beat, sub: spec.sub, bpm: spec.bpm,
-      t0: run.t0, metro: spec.metro, shape: spec.shape, pedal: run.pedalUsed,
+      t0: run.t0, metro: spec.metro, shape: spec.shape, pedal: run.pedalUsed, art: spec.art,
     });
     lastResult = { spec, res };
     db.history.push({
-      t: Date.now(), key: spec.key, hand: spec.hand, octs: spec.octs, dir: spec.dir, bpm: spec.bpm, sub: spec.sub, metro: spec.metro,
-      dyn: spec.dyn, shape: spec.shape, kb: run.kb || '',
+      t: Date.now(), kind: kindOf(spec), key: spec.key, hand: spec.hand, octs: spec.octs, dir: spec.dir, bpm: spec.bpm, sub: spec.sub, metro: spec.metro,
+      dyn: spec.dyn, shape: spec.shape, art: spec.art || 'legato', kb: run.kb || '',
       vm: res.vel ? Math.round(res.vel.mean) : null, db: res.vel ? +res.vel.sdDb.toFixed(2) : null,
       n: res.N, ok: res.ok,
       vel: res.vel ? res.vel.score : null, sd: res.vel ? +res.vel.sd.toFixed(2) : null,
       time: res.time ? res.time.score : null, leg: res.leg ? res.leg.score : null, all: res.tooFew ? null : res.score,
     });
     if (db.history.length > HISTORY_MAX) db.history.splice(0, db.history.length - HISTORY_MAX);
+    const ladder = spec.ladder ? climb(spec, res) : null;
     save();
-    renderResult(spec, res);
+    renderResult(spec, res, ladder);
     show('result');
     resultAt = performance.now();
+  }
+
+  // Escalera: a clean take moves this scale's tempo up, a poor one down; anything in between stays.
+  function climb(sp, res) {
+    const s = db.settings;
+    const clean = !res.tooFew && res.accuracy >= 0.999 && res.vel.score >= 80 && res.time && res.time.score >= 80 && (!res.leg || res.leg.score >= 70);
+    const poor = res.tooFew || res.accuracy < 0.85 || (res.vel && res.vel.score < 55) || (res.time && res.time.score < 55);
+    const from = sp.bpm;
+    let to = from;
+    if (clean) to = Math.min(s.bpmMax, from + LADDER_STEP);
+    else if (poor) to = Math.max(s.bpmMin, from - LADDER_STEP);
+    db.ladder[ladderKey(sp)] = to;
+    let text;
+    if (clean) text = to > from ? `Limpia: la próxima vez, ♩=${to}.` : `Limpia, y ya estás en el tope del rango (♩=${to}). Sube el máximo en Ajustes.`;
+    else if (poor) text = to < from ? `Ha costado: la próxima vez, más despacio, ♩=${to}.` : `Ha costado, y ya estás en el mínimo (♩=${to}): baja el mínimo en Ajustes o prueba con menos octavas.`;
+    else text = `Casi: repite a ♩=${to}. Sube cuando salgan todas las notas y 80 o más en intensidad y ritmo.`;
+    return { from, to, text, tone: clean ? 'good' : poor ? 'warn' : 'info' };
   }
 
   // ---------- play screen bits ----------
@@ -571,11 +663,16 @@ KV.ready.then(() => {
       piano.appendChild(k);
       keyEls.set(m, k);
     }
-    // On a narrow screen the keyboard scrolls: start with the first note of the scale in view.
-    requestAnimationFrame(() => {
+    // On a narrow screen the keyboard scrolls: start with the first note of the scale in view, with
+    // a white key and a half of room to its left. Measured on screen, once the play screen is laid out.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
       const first = piano.querySelector('.start');
-      if (first) piano.parentElement.scrollLeft = Math.max(0, first.offsetLeft - 24);
-    });
+      const wrap = piano.parentElement;
+      if (!first || wrap.scrollWidth <= wrap.clientWidth) return;
+      const kw = piano.getBoundingClientRect().width / whites;
+      const dx = first.getBoundingClientRect().left - wrap.getBoundingClientRect().left;
+      wrap.scrollLeft = Math.max(0, wrap.scrollLeft + dx - 1.5 * kw);
+    }));
     const hands = steps[0].notes.map((n) => n.hand);
     $('finger-legend').innerHTML = (hands.includes('r') ? '<span class="fg r">1</span> dedos de la mano derecha ' : '')
       + (hands.includes('l') ? '<span class="fg l">1</span> dedos de la mano izquierda ' : '')
@@ -638,49 +735,112 @@ KV.ready.then(() => {
         if (o == null) continue;
         const softer = DYN_ORDER.indexOf(other) < me;
         if (softer ? res.vel.mean <= o + 2 : res.vel.mean >= o - 2) {
-          out.push({ area: 'vel', tone: 'warn',
-            text: `Este ${sp.dyn} (media ${fmt(res.vel.mean)}) suena como tu ${other} habitual (${o}). ${softer ? 'Tócalo más fuerte' : 'Tócalo más suave'} para que se distingan.` });
+          out.push({ area: 'vel', tone: 'warn', kind: 'vel-dyn', rank: 3,
+            text: `Este ${sp.dyn} (media ${fmt(res.vel.mean)}) suena como tu ${other} habitual (${o}). ${softer ? 'Tócalo más fuerte' : 'Tócalo más suave'} para que se distingan.`,
+            tip: `Antes de la cuenta, toca unas cuantas veces la primera nota en ${sp.dyn} y escúchala; luego toca la escala entera a ese nivel. Alterna una escala en ${sp.dyn} y otra en ${other} para notar la diferencia.` });
         }
       }
     }
     return out;
   }
 
-  function renderResult(sp, res) {
+  // What to work on first: the area losing the most points of the global score, and in it the most
+  // specific warning (a cause such as the thumb beats the summary "uneven").
+  function pickFocus(res, all) {
+    const warns = all.filter((f) => f.tone === 'warn');
+    if (!warns.length) return null;
+    const w = res.weights || { vel: 0.5, time: 0.3, leg: 0.2 };
+    const loss = {
+      notes: 100 * (1 - Math.pow(res.accuracy, 3)),
+      vel: res.vel ? (100 - res.vel.score) * w.vel : 0,
+      time: res.time ? (100 - res.time.score) * w.time : 0,
+      leg: res.leg ? (100 - res.leg.score) * w.leg : 0,
+    };
+    // A level that sounds like another dynamic isn't in the score but is worth saying first if nothing else is wrong.
+    const areaLoss = (f) => (loss[f.area] || 0) + (f.kind === 'vel-dyn' ? 4 : 0);
+    return warns.reduce((best, f) => {
+      const d = areaLoss(f) - areaLoss(best);
+      if (Math.abs(d) > 0.5) return d > 0 ? f : best;
+      return (f.rank || 1) > (best.rank || 1) ? f : best;
+    });
+  }
+
+  const AREA = { notes: 'Notas', vel: 'Intensidad', time: 'Ritmo', leg: 'Articulación', you: 'Tu historial', ladder: 'Escalera' };
+  function findingItem(f) {
+    const li = document.createElement('li');
+    li.className = f.tone;
+    li.innerHTML = `<span class="mark" aria-hidden="true">${f.tone === 'good' ? '✓' : f.tone === 'info' ? '·' : '!'}</span><b>${AREA[f.area]}</b> <span></span>`;
+    li.lastChild.textContent = f.text;
+    if (f.tip && f.tone === 'warn') {
+      const t = document.createElement('small');
+      t.className = 'f-tip';
+      t.textContent = 'Ejercicio: ' + f.tip;
+      li.lastChild.appendChild(t);
+    }
+    return li;
+  }
+
+  function renderResult(sp, res, ladder) {
     $('r-eyebrow').textContent = `${describeSpec(sp)} · ♩=${sp.bpm} ${subText(sp.sub)}${sp.dyn ? ' · ' + sp.dyn : ''}`;
-    $('r-title').textContent = `${kName(sp.key)} mayor`;
+    $('r-title').textContent = scaleTitle(sp);
     const setScore = (id, v, sub) => {
       $(id).textContent = v == null ? '–' : v;
       $(id).classList.remove('hi', 'mid', 'lo', 'none');
       $(id).classList.add(band(v));
       $(id + '-sub').textContent = sub || '';
     };
+    const art = res.art || 'legato';
+    $('r-leg-label').textContent = art === 'legato' ? 'Legato' : ARTS[art][0].toUpperCase() + ARTS[art].slice(1);
     if (res.vel) setScore('r-vel', res.vel.score, `±${dec(res.vel.sd)} velocity (≈${dec(res.vel.sdDb)} dB) · media ${fmt(res.vel.mean)}`);
     else setScore('r-vel', null, 'pocas notas bien para medirla');
     setScore('r-time', res.time ? res.time.score : null, res.time ? `±${fmt(res.time.sd)} ms entre notas (${fmt(res.time.ioiPct)} %) · ♩≈${fmt(res.time.bpm)}` : '');
-    setScore('r-leg', res.leg ? res.leg.score : null, res.leg ? `solape ${signed(res.leg.mean)} % ±${fmt(res.leg.sd)} % del intervalo` : (res.vel ? 'faltan note-off' : ''));
+    setScore('r-leg', res.leg ? res.leg.score : null, res.leg
+      ? (art === 'legato' ? `solape ${signed(res.leg.mean)} % ±${fmt(res.leg.sd)} % del intervalo` : `cada nota dura el ${fmt(res.leg.held)} % ±${fmt(res.leg.sd)} % de su valor`)
+      : (res.vel ? 'faltan note-off' : ''));
     $('r-notes').textContent = `${res.ok}/${res.N}`;
     $('r-notes').className = res.accuracy >= 0.95 ? 'hi' : res.accuracy >= 0.8 ? 'mid' : 'lo';
-    $('r-notes-sub').textContent = [res.wrong && `${res.wrong} mal`, res.missed && `${res.missed} faltan`, res.extra && `${res.extra} de más`].filter(Boolean).join(' · ');
-    setScore('r-all', res.tooFew ? null : res.score, '50 % intensidad, 30 % ritmo, 20 % legato, × (notas bien)³');
-    const extra = res.vel ? compareWithHistory(sp, res) : [];
+    const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    $('r-notes-sub').textContent = [res.wrong && pl(res.wrong, 'falsa', 'falsas'), res.missed && pl(res.missed, 'falta', 'faltan'), res.extra && `${res.extra} de más`].filter(Boolean).join(' · ');
+    const w = res.weights || { vel: 0.5, time: 0.3, leg: 0.2 };
+    const pc = (x) => Math.round(x * 100);
+    setScore('r-all', res.tooFew ? null : res.score,
+      `${pc(w.vel)} % intensidad, ${pc(w.time)} % ritmo, ${pc(w.leg)} % ${art === 'legato' ? 'legato' : 'articulación'}, × (notas bien)³${w.time > 0.3 ? ' · a esta velocidad el ritmo pesa más' : ''}`);
 
+    const lad = $('r-ladder');
+    lad.hidden = !ladder;
+    if (ladder) {
+      lad.className = 'ladder-line ' + ladder.tone;
+      lad.innerHTML = '<b>Escalera</b> <span></span>';
+      lad.lastChild.textContent = ladder.text;
+    }
+
+    const all = (res.vel ? compareWithHistory(sp, res) : []).concat(res.findings);
+    if (res.tooFew) all.push({ area: 'notes', tone: 'warn', kind: 'few', rank: 3, text: 'Han salido muy pocas notas de la escala para medir nada. ¿Era la escala que pedía?' });
+    const focus = pickFocus(res, all);
+    const box = $('r-focus');
+    box.textContent = '';
+    const head = document.createElement('p');
+    head.className = 'focus-eyebrow';
+    head.textContent = focus ? `Trabaja esto ahora · ${AREA[focus.area]}` : 'Trabaja esto ahora';
+    const text = document.createElement('p');
+    text.className = 'focus-text';
+    text.textContent = focus ? focus.text : 'Nada que corregir en esta toma. Para seguir: sube el tempo, prueba otra dinámica o la forma con crescendo.';
+    box.append(head, text);
+    if (focus && focus.tip) {
+      const t = document.createElement('p');
+      t.className = 'focus-tip';
+      t.textContent = focus.tip;
+      box.appendChild(t);
+    }
+    box.className = 'focus ' + (focus ? 'warn' : 'good');
+
+    const rest = all.filter((f) => f !== focus);
     const ul = $('r-findings');
     ul.textContent = '';
-    const AREA = { notes: 'Notas', vel: 'Intensidad', time: 'Ritmo', leg: 'Legato', you: 'Tu historial' };
-    for (const f of extra.concat(res.findings)) {
-      const li = document.createElement('li');
-      li.className = f.tone;
-      li.innerHTML = `<span class="mark" aria-hidden="true">${f.tone === 'good' ? '✓' : f.tone === 'info' ? '·' : '!'}</span><b>${AREA[f.area]}</b> <span></span>`;
-      li.lastChild.textContent = f.text;
-      ul.appendChild(li);
-    }
-    if (res.tooFew) {
-      const li = document.createElement('li');
-      li.className = 'warn';
-      li.innerHTML = '<span class="mark" aria-hidden="true">!</span><b>Notas</b> <span>Han salido muy pocas notas de la escala para medir nada. ¿Era la escala que pedía?</span>';
-      ul.appendChild(li);
-    }
+    for (const f of rest) ul.appendChild(findingItem(f));
+    const nw = rest.filter((f) => f.tone === 'warn').length;
+    $('r-more-sum').textContent = `Todo el detalle: ${rest.length} ${rest.length === 1 ? 'observación' : 'observaciones'}${nw ? `, ${nw} ${nw === 1 ? 'aviso más' : 'avisos más'}` : ''}`;
+    $('r-more').hidden = !rest.length;
     chartVel(sp, res);
     chartTime(sp, res);
     chartLeg(sp, res);
@@ -750,7 +910,7 @@ KV.ready.then(() => {
     for (let v = Math.ceil(lo / stepT) * stepT; v <= hi; v += stepT) ticks.push(v);
     gridY(svg, lay, y, ticks);
     $('c-vel-note').textContent = res.vel
-      ? `Cada punto es una nota (velocity 0–127). La franja marca la intensidad típica de cada mano ± su desviación; cuanto más estrecha y más dentro caen los puntos, más pareja.${nh > 1 ? '' : ''} Los números de abajo son los dedos; el pulgar va en negrita.`
+      ? `Cada punto es una nota (velocity 0–127). La franja marca la intensidad típica de cada mano ± su desviación; cuanto más estrecha y más dentro caen los puntos, más pareja. Los números de abajo son los dedos; el pulgar va en negrita.${res.wrong ? ' × es una nota falsa' : ''}${res.wrong && res.extra ? ';' : res.wrong ? '.' : ''}${res.extra ? ' + es una nota de más, entre las dos en que cayó.' : ''}`
       : 'Sin notas suficientes para dibujar la intensidad.';
     if (res.vel) {
       for (const h of Object.keys(res.vel.byHand)) {
@@ -781,6 +941,11 @@ KV.ready.then(() => {
     for (const e of res.exp.filter((x) => x.st === 'missed')) {
       el('text', { x: lay.x(e.s), y: top + plotH - 4, class: 'missed', 'text-anchor': 'middle' }, svg).textContent = '–';
     }
+    // Extra notes: a + between the step played before them and the next one.
+    for (const x of res.extras || []) {
+      const cx = lay.x(x.after + 0.5), cy = y(clamp(x.v, lo, hi));
+      el('path', { d: `M${cx - 4} ${cy}L${cx + 4} ${cy}M${cx} ${cy - 4}L${cx} ${cy + 4}`, class: 'extra' }, svg);
+    }
     xLabels(svg, sp, res, lay, top + plotH + 18, true);
     if (nh > 1 && res.vel) {
       for (const h of ['l', 'r']) {
@@ -806,12 +971,12 @@ KV.ready.then(() => {
     if (!res.time) { block.hidden = true; return; }
     block.hidden = false;
     const tim = res.time;
-    // Onset spread is about IOI spread / √2.
-    const band = tim.ref / Math.SQRT2;
+    const band = tim.band || tim.ref / Math.SQRT2;
+    const bandText = `La franja (±${fmt(band)} ms) es lo que se aparta del pulso un pianista profesional a este tempo; equivale a los ±${fmt(tim.ref)} ms de variación entre notas que se citan arriba.`;
     $('c-time-title').textContent = tim.grid ? 'Ritmo: cada nota contra el clic' : 'Ritmo: cada nota contra un pulso regular';
     $('c-time-note').textContent = tim.grid
-      ? `Arriba, la nota llegó tarde respecto a su sitio en el clic; abajo, antes (ms). La nota de ritmo no mira esta distancia sino lo regular que es el intervalo entre notas: una fila de puntos paralela a la línea del 0 está bien aunque vaya por delante. La franja (±${fmt(band)} ms) es lo que varía un pianista profesional a este tempo.`
-      : `Sin clic se compara con la recta que mejor encaja con lo que tocaste (♩≈${fmt(tim.bpm)}). Arriba, tarde; abajo, antes (ms). La franja (±${fmt(band)} ms) es lo que varía un pianista profesional a este tempo.`;
+      ? `Arriba, la nota llegó tarde respecto a su sitio en el clic; abajo, antes (ms). La nota de ritmo no mira esta distancia sino lo regular que es el intervalo entre notas: una fila de puntos paralela a la línea del 0 está bien aunque vaya por delante. ${bandText}`
+      : `${tim.subPlayed ? 'Como la figura no era la pedida, se compara' : 'Sin clic se compara'} con la recta que mejor encaja con lo que tocaste (♩≈${fmt(tim.bpm)}). Arriba, tarde; abajo, antes (ms). ${bandText}`;
     const steps = lastSteps();
     const lay = layout(steps.length);
     const H = 170, top = 12, plotH = 126;
@@ -845,6 +1010,10 @@ KV.ready.then(() => {
     svg.textContent = '';
     if (!res.leg) { block.hidden = true; return; }
     block.hidden = false;
+    const art = res.leg.art || 'legato';
+    $('c-leg-title').textContent = art === 'legato' ? 'Legato entre una nota y la siguiente' : `Articulación (${ARTS[art]}) entre una nota y la siguiente`;
+    $('c-leg-note').textContent = 'Hacia arriba, la nota sigue pulsada después de tocar la siguiente; hacia abajo, silencio entre las dos. En % del intervalo entre notas, para que tempos distintos se puedan comparar.'
+      + (art === 'nonlegato' ? ' En non legato lo bueno es un silencio corto e igual: barras algo por debajo de 0, todas a la misma altura.' : art === 'staccato' ? ' En staccato cada nota dura la mitad o menos: barras por debajo de −50 %, todas a la misma altura.' : '');
     const steps = lastSteps();
     const lay = layout(steps.length);
     const H = 170, top = 12, plotH = 126;
@@ -887,13 +1056,19 @@ KV.ready.then(() => {
     const devs = res.time ? new Map(res.time.devs.map((d) => [d.s, d.dev])) : new Map();
     const legs = new Map();
     if (res.leg) for (const t of res.leg.trans) legs.set(t.hand + t.s, t.pct);
-    let html = `<thead><tr><th>#</th>${nh > 1 ? '<th>Mano</th>' : ''}<th>Nota</th><th>Dedo</th><th>Velocity</th><th>Ritmo (ms)</th><th>Legato (% intervalo)</th></tr></thead><tbody>`;
+    let html = `<thead><tr><th>#</th>${nh > 1 ? '<th>Mano</th>' : ''}<th>Nota</th><th>Dedo</th><th>Velocity</th><th>Ritmo (ms)</th><th>${(res.art || 'legato') === 'legato' ? 'Legato' : 'Articulación'} (% intervalo)</th></tr></thead><tbody>`;
+    const extraRows = (after) => (res.extras || []).filter((x) => x.after === after).map((x) =>
+      `<tr class="extra"><td></td>${nh > 1 ? '<td></td>' : ''}<td>${spell(sp.key, x.q, names())} (de más)</td><td></td><td>${x.v}</td><td></td><td></td></tr>`).join('');
+    html += extraRows(-1);
     for (const e of res.exp) {
       const nm = spell(sp.key, e.pitch, names());
       const note = e.st === 'ok' ? nm : e.st === 'wrong' ? `${spell(sp.key, e.played, names())} (era ${nm})` : `${nm} (faltó)`;
       const dv = devs.has(e.s) && e.st === 'ok' ? signed(devs.get(e.s)) : '';
       const lg = legs.has(e.hand + e.s) ? signed(legs.get(e.hand + e.s)) : '';
       html += `<tr class="${e.st}"><td>${e.s + 1}</td>${nh > 1 ? `<td>${handName(e.hand)}</td>` : ''}<td>${note} ${e.dir === 'up' ? '↑' : '↓'}</td><td>${e.finger}</td><td>${e.v == null ? '' : e.v}</td><td>${dv}</td><td>${lg}</td></tr>`;
+      // Extras go after the last note of their step.
+      const lastOfStep = res.exp.filter((x) => x.s === e.s).pop() === e;
+      if (lastOfStep) html += extraRows(e.s);
     }
     tb.innerHTML = html + '</tbody>';
   }
@@ -944,7 +1119,7 @@ KV.ready.then(() => {
   $('skip').addEventListener('click', () => prepare(newSpec(spec && spec.key)));
   $('to-menu-play').addEventListener('click', toMenu);
   $('next').addEventListener('click', () => prepare(newSpec(spec && spec.key)));
-  $('repeat').addEventListener('click', () => prepare(spec));
+  $('repeat').addEventListener('click', () => prepare(spec.ladder ? { ...spec, bpm: ladderBpm(spec) } : spec));
   $('to-menu').addEventListener('click', toMenu);
 
   document.addEventListener('keydown', (e) => {

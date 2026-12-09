@@ -445,3 +445,30 @@ svg .hit:hover { fill: var(--neutral-soft); }
 /* Dynamic markings, set like in a score. */
 .dyn { font-family: var(--display); font-style: italic; font-size: 1.2em; letter-spacing: 0.02em; }
 .findings li.info .mark { color: var(--muted); }
+
+/* What to work on first, then the rest folded away. */
+.focus { margin: 22px 0 6px; padding: 14px 18px; border-left: 3px solid var(--mid); background: var(--surface); max-width: 78ch; }
+.focus.good { border-left-color: var(--hi); }
+.focus-eyebrow { margin: 0; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.focus-text { margin: 6px 0 0; font-size: 1.12rem; line-height: 1.4; }
+.focus-tip { margin: 8px 0 0; color: var(--muted); }
+.focus-tip::before { content: "Ejercicio: "; color: var(--ink); font-weight: 700; }
+.more { margin-top: 8px; max-width: 78ch; }
+.more summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+.more .findings { margin-top: 4px; }
+.f-tip { display: block; margin-top: 3px; color: var(--muted); font-size: 0.85rem; }
+.ladder-line { margin: 18px 0 0; padding-left: 12px; border-left: 3px solid var(--muted); max-width: 78ch; }
+.ladder-line.good { border-left-color: var(--hi); }
+.ladder-line.warn { border-left-color: var(--lo); }
+.ladder-line b { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+.ladder-tag { font-family: var(--mono); font-size: 0.7em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; vertical-align: middle; }
+.km-kind { grid-column: 1 / -1; margin: 8px 0 0; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.km-kind:first-child { margin-top: 0; }
+.km.off { visibility: hidden; }
+svg .extra { stroke: var(--ink); stroke-width: 2; }
+.data-table tr.extra td { color: var(--muted); font-style: italic; }
+
+@media (max-width: 820px) {
+  /* The start button stays in reach while scrolling the long settings form. */
+  #start { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; width: 100%; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
+}
