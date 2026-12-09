@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sesión · una hora de piano por etapas</title>
+  <meta name="description" content="El plan diario de piano por etapas: escalas, técnica, repertorio, lectura, oído y teoría. Cuenta atrás con aviso sonoro al cambiar de etapa, metrónomo y semana de práctica.">
+  <meta name="theme-color" content="#f1ede3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121311" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sesión · una hora de piano por etapas">
+  <meta property="og:description" content="Escalas 10, técnica 5, repertorio 20, lectura 10, oído 5, teoría 10. Suena un aviso al cambiar de etapa; si hoy tienes menos tiempo, recorta sin tocar escalas ni lectura.">
+  <meta property="og:url" content="https://jorgellaneza.es/music/session/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Sesión · una hora de piano por etapas">
+  <meta name="twitter:description" content="Cuenta atrás por etapas para practicar piano, con aviso sonoro y metrónomo.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="home-link" href="/music/" title="Volver a Music"><span aria-hidden="true">&larr;</span> Music</a>
+  <main class="app">
+
+    <!-- PLAN -->
+    <section class="screen" id="screen-plan" data-active="true" aria-labelledby="plan-title">
+      <header class="masthead">
+        <p class="eyebrow" id="today-line">Hoy</p>
+        <h1 id="plan-title">Una hora,<br><em>seis etapas.</em></h1>
+        <p class="lead">Pulsa empezar y deja la pantalla en el atril. Cuando acaba una etapa suena una campana y te digo qué toca después; un minuto antes, un aviso suave.</p>
+      </header>
+
+      <div class="plan-grid">
+        <div class="plan-main">
+          <div class="fit">
+            <label class="fit-label" for="avail">Hoy tengo</label>
+            <div class="fit-input">
+              <input type="number" id="avail" min="5" max="240" step="5" inputmode="numeric">
+              <span>min</span>
+            </div>
+            <p class="hint" id="fit-hint"></p>
+          </div>
+
+          <label class="ear-toggle"><input type="checkbox" id="ear-day"> <span>Día de oído: acordes de oído y un dictado largo en lugar de teoría</span></label>
+
+          <ol class="stages" id="stages"></ol>
+
+          <div class="plan-actions">
+            <button type="button" class="start" id="start">Empezar <kbd>Enter</kbd></button>
+            <button type="button" class="link-btn" id="edit">Editar el plan</button>
+          </div>
+          <p class="hint" id="resume-hint" hidden></p>
+        </div>
+
+        <aside class="side">
+          <section class="week" aria-labelledby="week-title">
+            <h2 id="week-title">Esta semana</h2>
+            <p class="week-total" id="week-total"></p>
+            <div class="week-bars" id="week-bars" role="img"></div>
+            <p class="hint" id="streak"></p>
+            <h3>Últimas sesiones</h3>
+            <ol class="recent" id="recent"></ol>
+          </section>
+
+          <section class="notes-box" aria-labelledby="notes-title">
+            <h2 id="notes-title">Las reglas del plan</h2>
+            <ul>
+              <li>Si falta tiempo, no se recortan escalas ni lectura: pon cuántos minutos tienes y se encogen las demás.</li>
+              <li>Un día por semana, oído en vez de teoría: acordes de oído y un dictado largo.</li>
+              <li>Si notas tensión en el brazo, para y suelta. Lo verás en pantalla toda la sesión.</li>
+              <li>En lectura, canta la frase antes de tocarla: también entrena el oído.</li>
+            </ul>
+          </section>
+
+          <section class="prefs" aria-labelledby="prefs-title">
+            <h2 id="prefs-title">Ajustes</h2>
+            <form id="prefs" onsubmit="return false">
+              <fieldset>
+                <legend>Al acabar una etapa</legend>
+                <div class="chips">
+                  <label><input type="radio" name="flow" value="wait"><span>Suena y espero a que pulse</span></label>
+                  <label><input type="radio" name="flow" value="auto"><span>Suena y pasa sola</span></label>
+                </div>
+                <p class="hint" id="flow-hint"></p>
+              </fieldset>
+              <fieldset>
+                <legend>Avisos</legend>
+                <label class="check"><input type="checkbox" name="warn"> <span>Aviso suave un minuto antes del final</span></label>
+                <label class="check"><input type="checkbox" name="notify"> <span>Notificación del sistema si la pestaña está oculta</span></label>
+                <label class="vol">Volumen <input type="range" name="volume" min="0" max="1" step="0.05"> <button type="button" class="link-btn" id="test-sound">Probar</button></label>
+              </fieldset>
+              <fieldset>
+                <legend>Día de oído fijo</legend>
+                <select name="earDay" id="ear-weekday">
+                  <option value="-1">Ninguno, lo marco yo</option>
+                  <option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option>
+                  <option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option><option value="0">Domingo</option>
+                </select>
+              </fieldset>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SESIÓN -->
+    <section class="screen" id="screen-run" aria-labelledby="r-name">
+      <div class="timeline" id="timeline" aria-hidden="true"></div>
+      <p class="r-step" id="r-step"></p>
+      <h2 class="r-name" id="r-name"></h2>
+      <p class="r-what" id="r-what"></p>
+      <p class="r-link" id="r-link" hidden></p>
+
+      <div class="clock" id="clock" role="timer" aria-live="off">
+        <span class="clock-time" id="clock-time">00:00</span>
+        <span class="clock-sub" id="clock-sub"></span>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="bar-fill"></i></div>
+
+      <p class="sound-off" id="sound-off" hidden><button type="button" class="link-btn" id="sound-on">El sonido está parado: pulsa aquí para que suenen los avisos</button></p>
+
+      <div class="run-actions">
+        <button type="button" class="start" id="pause">Pausa <kbd>Espacio</kbd></button>
+        <button type="button" class="ghost" id="next">Siguiente etapa <kbd>&rarr;</kbd></button>
+        <button type="button" class="link-btn" id="prev">Repetir la anterior <kbd>&larr;</kbd></button>
+        <button type="button" class="link-btn" id="finish">Terminar la sesión</button>
+      </div>
+
+      <div class="metro" id="metro">
+        <button type="button" class="metro-btn" id="metro-toggle" aria-pressed="false">Metrónomo <kbd>M</kbd></button>
+        <button type="button" class="metro-step" id="metro-down" aria-label="Más lento">&minus;</button>
+        <span class="metro-bpm"><span class="note-sym">&#x2669;</span>=<b id="metro-bpm">60</b></span>
+        <button type="button" class="metro-step" id="metro-up" aria-label="Más rápido">+</button>
+      </div>
+
+      <p class="r-next" id="r-next"></p>
+      <p class="tension">Si notas tensión en el brazo, para y suelta.</p>
+    </section>
+
+    <!-- FIN -->
+    <section class="screen" id="screen-done" aria-labelledby="d-title">
+      <p class="eyebrow" id="d-eyebrow"></p>
+      <h2 class="d-title" id="d-title"></h2>
+      <table class="d-table" id="d-table"></table>
+      <p class="hint" id="d-note"></p>
+      <div class="plan-actions">
+        <button type="button" class="start" id="back">Volver al plan <kbd>Enter</kbd></button>
+      </div>
+    </section>
+
+  </main>
+
+  <noscript><p class="noscript">Esta página necesita JavaScript para contar el tiempo.</p></noscript>
+  <script src="kv.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,20 +1,21 @@
 # music/
 
-Two piano drills under one hub. Plain HTML/CSS/JS, no build step; see the root `CLAUDE.md` for repo-wide rules (no shared code except `kv.js`, every page links back, push to `master` = deploy).
+Piano practice under one hub: two drills and a practice timer. Plain HTML/CSS/JS, no build step; see the root `CLAUDE.md` for repo-wide rules (no shared code except `kv.js`, every page links back, push to `master` = deploy).
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Hub, in English: links to the two drills plus the `/` back link. No saved state, no manifest. Inline styles; paper/ink palette with each drill's colour (Notes blue `#24518a`, Escalas red `#a3312a`), a staff of five hairlines behind the heading, dark mode. |
+| `index.html` | Hub, in English: links to the three apps plus the `/` back link. No saved state, no manifest. Inline styles; paper/ink palette with each app's colour (Notes blue `#24518a`, Escalas red `#a3312a`, Sesión green `#2e6a55`), a staff of five hairlines behind the heading, dark mode. |
 | `notes/` | **Notes**, English-language sight-reading trainer. |
 | `escalas/` | **Escalas**, Spanish-language MIDI scale trainer. |
+| `session/` | **Sesión**, Spanish-language practice timer that runs the daily plan stage by stage. |
 
-Each drill is self-contained: `index.html`, `styles.css`, `script.js`, `kv.js` (verbatim copy, must stay identical to the root one), `favicon.svg`, `icon-192/512.png`, `manifest.webmanifest` (scope, `start_url` and `id` = `/music/<app>/`). Their back pill (`.home-link`) says "← Music" and points to `/music/`; the hub's points to `/`.
+Each app is self-contained: `index.html`, `styles.css`, `script.js`, `kv.js` (verbatim copy, must stay identical to the root one), `favicon.svg`, `icon-192/512.png`, `manifest.webmanifest` (scope, `start_url` and `id` = `/music/<app>/`). Their back pill (`.home-link`) says "← Music" and points to `/music/`; the hub's points to `/`.
 
 Both used to live at `/notes/` and `/escalas/`. Those directories now hold only an `index.html` that redirects to the new path, for old bookmarks and installed apps; keep them. Saved data didn't move: it's keyed by KV key, not by path, in the one shared IndexedDB database.
 
-The two drills share no code and have different designs; don't merge them. Both read MIDI the same way (Web MIDI, `ev.timeStamp` on the `performance.now()` clock).
+The apps share no code and have different designs; don't merge them. Both read MIDI the same way (Web MIDI, `ev.timeStamp` on the `performance.now()` clock).
 
 ## Notes (`notes/`)
 
@@ -54,8 +55,44 @@ Known open issues:
 - An up-and-down take abandoned before the top can misalign in `align()` and give an absurd timing score.
 - The "light accent doesn't count" message still costs a few points, because the spread is taken as an RMS around 0 after removing the accent.
 
+## Sesión (`session/`)
+
+Spanish UI. A countdown timer for the user's daily practice plan (`C:\Users\jorge\Desktop\JORGE\_Proyectos\plan-estudio-diario.md`). The plan's six stages are `DEFAULT_PLAN` in `script.js`:
+
+| Stage | Minutes |
+| --- | --- |
+| Escalas | 10 |
+| Técnica | 5 |
+| Repertorio | 20 |
+| Lectura a primera vista | 10 |
+| Oído | 5 |
+| Teoría / armonía | 10 |
+
+If the file changes, update `DEFAULT_PLAN` too. The user's edited plan lives in storage, and "Volver al plan original" resets to `DEFAULT_PLAN`.
+
+The plan's notes are built in:
+- **Short on time:** "Hoy tengo N min" runs `fitPlan`. Stages with `keep` (Escalas, Lectura) stay whole; the rest shrink in proportion in whole minutes, and any stage left under `MIN_STAGE` (3 min) drops out and passes its time on.
+- **Weekly ear day:** a checkbox, or a fixed weekday in Ajustes, swaps in each stage's `ear` variant (Oído → chords by ear, Teoría → a long dictation).
+- **Tension reminder:** "Si notas tensión en el brazo, para y suelta" stays on the timer screen.
+
+Escalas and Lectura link to `/music/escalas/` and `/music/notes/` in a new tab, so the timer keeps running.
+
+Timing:
+- **State:** the running session is `run` (`{stages, idx, acc, seg, base, start, ear}`). `seg` is the `Date.now()` when the current running stretch began, or `null` when paused.
+- **Elapsed and recovery:** elapsed time is `acc` plus the time since `seg`, so a reload or a hidden tab picks up where it was. The session is saved in storage and reopens on load.
+- **Bells:** they are booked on the `AudioContext` clock (`reschedule`), because background tabs throttle timers but not audio. There is a soft one a minute before the end and three notes at the end. In "pasa sola" mode the bells for all the following stages are booked too. A `setTimeout` only drives the system notification and vibration.
+- **Wait mode:** the clock counts overtime in red until the user moves on. Overtime counts as practice up to 30 min (`OVER_CAP`).
+- **Audio after a reload:** the browser won't play audio until a tap, so a "sonido parado" link appears.
+
+Extras:
+- **Screen:** a Wake Lock keeps it on while running.
+- **Metronome:** a lookahead scheduler; its tempo is saved per stage (`bpm`).
+- **History:** finished sessions of 1 min or more go to `history`, which feeds the week bars, the streak (days with ≥ 5 min) and the last sessions.
+
+Saves under the KV key `music-session-v1` (`{plan, settings, history, run}`), local only (not in `SYNCED`).
+
 ## Checking changes
 
-- No Node here. To try a drill, serve the repo root (`python -m http.server 8000`) and open `http://localhost:8000/music/`. localhost is a different origin, so it starts with empty data and never touches the real data.
+- No Node here. To try an app, serve the repo root (`python -m http.server 8000`) and open `http://localhost:8000/music/`. localhost is a different origin, so it starts with empty data and never touches the real data.
 - Escalas was tested with headless Chrome over CDP (`--remote-debugging-port`, `--autoplay-policy=no-user-gesture-required`), injecting a fake `navigator.requestMIDIAccess` that plays generated takes timed against the booked clicks. New headless can't go narrower than about 500 px; use `Emulation.setDeviceMetricsOverride` for phone width.
 - Line endings: the root `index.html` is CRLF; keep each file's endings.

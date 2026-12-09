@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Music · two piano drills</title>
-  <meta name="description" content="Two piano drills: Notes, for sight-reading on treble, bass and grand staff, and Escalas, which measures on a MIDI keyboard how even your scales are note by note.">
+  <title>Music · piano practice</title>
+  <meta name="description" content="Piano practice: Notes, for sight-reading on treble, bass and grand staff; Escalas, which measures on a MIDI keyboard how even your scales are note by note; and Sesión, a timer for the daily practice hour.">
   <meta name="theme-color" content="#f2eee5" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -28,6 +28,7 @@
       --line: #d6cfc1;
       --notes: #24518a;
       --scales: #a3312a;
+      --session: #2e6a55;
       --hover: rgba(27, 26, 24, 0.04);
     }
     @media (prefers-color-scheme: dark) {
@@ -38,6 +39,7 @@
         --line: #34332f;
         --notes: #82aee6;
         --scales: #e0675c;
+        --session: #7cc4a6;
         --hover: rgba(236, 232, 223, 0.05);
       }
     }
@@ -117,6 +119,7 @@
     }
     .notes .name { color: var(--notes); }
     .scales .name { color: var(--scales); }
+    .session .name { color: var(--session); }
     .desc { display: block; margin-top: 8px; color: var(--muted); max-width: 58ch; }
     .meta {
       display: block;
@@ -152,7 +155,7 @@
     <header>
       <h1>Music<em>.</em></h1>
     </header>
-    <p class="intro">Two piano drills. One trains your eyes on the staff, the other your fingers on the keys.</p>
+    <p class="intro">Two piano drills and the timer that holds the practice hour together. One drill trains your eyes on the staff, the other your fingers on the keys.</p>
 
     <main>
       <ul class="apps">
@@ -178,8 +181,19 @@
             <span class="arrow" aria-hidden="true">&rarr;</span>
           </a>
         </li>
+        <li>
+          <a class="app session" href="session/">
+            <img src="session/favicon.svg" alt="">
+            <div>
+              <span class="name">Sesión</span>
+              <span class="desc">The daily practice hour as a countdown: scales 10, technique 5, repertoire 20, sight-reading 10, ear 5, theory 10. A bell at every change of stage, a metronome, and when you have less time it shortens the rest but never scales or reading.</span>
+              <span class="meta">Practice timer &middot; Spanish</span>
+            </div>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
       </ul>
-      <p class="note">Escalas needs a MIDI keyboard and Chrome, Edge, Opera or Firefox (Safari has no Web MIDI). Notes follows your progress across devices once you sign in on <a href="/">jorgellaneza.es</a>; Escalas keeps its history in this browser.</p>
+      <p class="note">Escalas needs a MIDI keyboard and Chrome, Edge, Opera or Firefox (Safari has no Web MIDI). Notes follows your progress across devices once you sign in on <a href="/">jorgellaneza.es</a>; Escalas and Sesión keep their history in this browser.</p>
     </main>
   </div>
 </body>
