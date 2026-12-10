@@ -2,42 +2,53 @@ KV.ready.then(() => {
   'use strict';
 
   // ---------- the plan ----------
-  // The daily plan (plan-estudio-diario.md). keep: never shortened when time is short.
-  // ear: what the stage becomes on the weekly ear day. link: the drill on this site for that stage.
+  // The daily plan (plan-estudio-diario.md). min: minutes in the 60-minute plan. low: minutes when
+  // there are only FLOOR_T (30) in all. w: share of each minute over the plan's length (they add up
+  // to 1). fixed: always min, whatever the time. emerg: minutes in the emergency plan, used when there
+  // isn't time even for the lows. block: longest stretch before a rest (only above BLOCK_FROM min).
+  // keep: the plan says not to cut it (the end screen warns if it fell short). ear: what the stage
+  // becomes on the weekly ear day. link: the drill on this site for that stage.
   const DEFAULT_PLAN = [
-    { id: 'escalas', name: 'Escalas', min: 10, keep: true, bpm: 60, link: '/music/escalas/',
+    { id: 'escalas', name: 'Escalas', min: 10, low: 6, w: 0.1, emerg: 10, keep: true, bpm: 60, link: '/music/escalas/',
       what: 'Escalas de la fase 1, manos juntas, con metrónomo. Meta: semicorcheas a ♩=60.' },
-    { id: 'tecnica', name: 'Técnica', min: 5, bpm: 60,
+    { id: 'tecnica', name: 'Técnica', min: 5, low: 2, w: 0.2, emerg: 0, bpm: 60,
       what: 'Arpegios o Hanon, lento y con el antebrazo suelto.' },
-    { id: 'repertorio', name: 'Repertorio', min: 20,
+    { id: 'repertorio', name: 'Repertorio', min: 20, low: 4, w: 0.5, emerg: 0, block: 25,
       what: 'Los pasajes difíciles, lento y por secciones. De corrido, solo al final.' },
-    { id: 'lectura', name: 'Lectura a primera vista', min: 10, keep: true, link: '/music/notes/',
+    { id: 'lectura', name: 'Lectura a primera vista', min: 10, low: 5, w: 0.1, emerg: 5, keep: true, link: '/music/notes/',
       what: 'Material fácil y nuevo, sin parar. Canta la frase antes de tocarla.' },
-    { id: 'oido', name: 'Oído', min: 5,
+    { id: 'oido', name: 'Oído', min: 5, low: 3, w: 0.1, emerg: 0,
       what: 'Intervalos y dictados melódicos de 2 a 4 compases (Tenuto / Complete Ear Trainer).',
       ear: { name: 'Oído: acordes', what: 'Identifica acordes de oído: mayor, menor, disminuido, aumentado, y luego séptimas.' } },
-    { id: 'teoria', name: 'Teoría / armonía', min: 10,
-      what: 'Un ejercicio escrito al día, o composición.',
+    { id: 'teoria', name: 'Teoría / armonía', min: 10, low: 10, w: 0, emerg: 10, fixed: true,
+      what: 'Un ejercicio escrito al día, o composición. Es la lección diaria: siempre 10 min.',
       ear: { name: 'Dictado largo', what: 'Hoy, en lugar de teoría, un dictado melódico largo: escúchalo entero, escribe el ritmo y luego las notas.' } },
   ];
+  // Long repertoire is split into blocks with a rest between them (forearm tension) above this many minutes.
+  const BLOCK_FROM = 75;
+  const REST_MIN = 2;
+  const REST_STAGE = { id: 'pausa', name: 'Pausa', rest: true,
+    what: 'Levántate y suelta brazos, hombros y muñecas. Nada de piano: vuelves con el antebrazo suelto.' };
   const LINK_TEXT = { '/music/escalas/': 'Abrir Escalas, que mide lo pareja que sale', '/music/notes/': 'Abrir Notes para leer notas sueltas' };
   const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const DAY_SHORT = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
   const HISTORY_MAX = 500;
   // Overtime beyond this isn't counted as practice (a session left running by mistake).
   const OVER_CAP = 30 * 60000;
-  // When the plan is cut short, a stage gets at least this many minutes or none.
-  const MIN_STAGE = 3;
 
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const num = (v) => (Number.isFinite(+v) && +v > 0 ? +v : 0);
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  // Minutes may be halves: 3,5.
+  const fmtM = (m) => String(Math.round(m * 2) / 2).replace('.', ',');
   const $ = (id) => document.getElementById(id);
 
   // ---------- storage ----------
   const STORE_KEY = 'music-session-v1';
   const DEFAULTS = {
     plan: clone(DEFAULT_PLAN),
-    settings: { flow: 'wait', warn: true, notify: false, volume: 0.7, earDay: -1 },
+    settings: { flow: 'wait', warn: true, notify: false, volume: 0.7, earDay: -1, round5: false },
     history: [],
     run: null,
   };
@@ -47,7 +58,7 @@ KV.ready.then(() => {
       const raw = JSON.parse(KV.getItem(STORE_KEY));
       if (raw && typeof raw === 'object') {
         return {
-          plan: Array.isArray(raw.plan) && raw.plan.length ? raw.plan : clone(DEFAULT_PLAN),
+          plan: Array.isArray(raw.plan) && raw.plan.length ? raw.plan.map(migrateStage) : clone(DEFAULT_PLAN),
           settings: { ...DEFAULTS.settings, ...raw.settings },
           history: Array.isArray(raw.history) ? raw.history : [],
           run: raw.run && Array.isArray(raw.run.stages) ? raw.run : null,
@@ -55,6 +66,18 @@ KV.ready.then(() => {
       }
     } catch (e) { /* missing or corrupt: start fresh */ }
     return clone(DEFAULTS);
+  }
+  // Plans saved before the time formula had no low/w/emerg: take them from the default stage with
+  // the same id, and the texts too if they were never edited. A stage of the user's own stays as it
+  // is when time is short and gets nothing extra.
+  function migrateStage(s) {
+    if (s.low !== undefined) return s;
+    const d = DEFAULT_PLAN.find((x) => x.id === s.id);
+    if (!d) return { ...s, low: s.min, w: 0, emerg: 0 };
+    const out = { ...s, low: d.low, w: d.w, emerg: d.emerg };
+    for (const k of ['fixed', 'block', 'keep']) if (d[k] !== undefined) out[k] = d[k];
+    if (+s.min === d.min) out.what = d.what;
+    return out;
   }
   function save() {
     try { KV.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { /* ignore */ }
@@ -82,45 +105,72 @@ KV.ready.then(() => {
   const planTotal = () => db.plan.reduce((a, s) => a + (+s.min || 0), 0);
 
   // ---------- fitting the plan to the time there is ----------
-  // Stages marked keep stay whole; the rest shrink in proportion, in whole minutes (largest
-  // remainder), and drop out if they'd get under MIN_STAGE. If even the kept stages don't fit, they share
-  // the time in proportion.
+  // The plan's formula, with T the minutes there are, base the plan's length and floor the fixed
+  // stages plus every other stage's low:
+  //   T > base:          stage = min + w · (T − base)        (fixed stages stay at min)
+  //   floor ≤ T < base:  stage = low + (min − low) · (T − floor) / (base − floor)
+  //   T < floor:         the emergency plan (each stage's emerg), shrunk in proportion if even that doesn't fit.
+  // Minutes go in halves (or fives, with round5) by largest remainder, so they still add up.
+  function roundShare(raw, step) {
+    const units = raw.map((r) => r / step);
+    const out = units.map(Math.floor);
+    let left = Math.round(sum(units)) - sum(out);
+    units.map((u, i) => [u - Math.floor(u), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
+    return out.map((u) => u * step);
+  }
   function fitPlan(avail, earDay) {
     const plan = db.plan.map((s) => {
-      const st = { ...s, min: Math.max(0, Math.round(+s.min || 0)) };
+      const min = num(s.min);
+      const st = { ...s, min, low: s.fixed ? min : clamp(s.low === undefined ? min : num(s.low), 0, min), w: num(s.w), emerg: num(s.emerg) };
       if (earDay && s.ear) { st.name = s.ear.name; st.what = s.ear.what; st.isEar = true; }
       return st;
     }).filter((s) => s.min > 0);
-    const total = plan.reduce((a, s) => a + s.min, 0);
-    if (!avail || avail >= total) return { stages: plan.map((s) => ({ ...s, orig: s.min })), cut: false, total };
-    const kept = plan.filter((s) => s.keep).reduce((a, s) => a + s.min, 0);
-    const share = (list, budget) => {
-      const sum = list.reduce((a, s) => a + s.min, 0) || 1;
-      const raw = list.map((s) => (s.min * budget) / sum);
-      const out = raw.map(Math.floor);
-      let left = budget - out.reduce((a, b) => a + b, 0);
-      raw.map((r, i) => [r - Math.floor(r), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
-      return out;
-    };
-    let mins;
-    if (avail <= kept) {
-      const keptList = plan.filter((s) => s.keep);
-      const k = share(keptList, avail);
-      mins = plan.map((s) => (s.keep ? k[keptList.indexOf(s)] : 0));
+    const total = sum(plan.map((s) => s.min));
+    const floor = sum(plan.map((s) => s.low));
+    const flex = plan.filter((s) => !s.fixed);
+    const T = avail || total;
+    let mode, raw;
+    if (T === total || !flex.length) { mode = 'base'; raw = plan.map((s) => s.min); }
+    else if (T > total) {
+      mode = 'more';
+      const W = sum(flex.map((s) => s.w));
+      const M = sum(flex.map((s) => s.min));
+      raw = plan.map((s) => (s.fixed ? s.min : s.min + (T - total) * (W ? s.w / W : s.min / M)));
+    } else if (T >= floor) {
+      mode = 'less';
+      const f = total === floor ? 1 : (T - floor) / (total - floor);
+      raw = plan.map((s) => s.low + (s.min - s.low) * f);
     } else {
-      // A stage left with under MIN_STAGE minutes isn't worth starting: it drops out and its
-      // time goes to the others.
-      let rest = plan.filter((s) => !s.keep);
-      let r = share(rest, avail - kept);
-      while (rest.length > 1 && r.some((m) => m < MIN_STAGE)) {
-        const worst = r.indexOf(Math.min(...r));
-        rest = rest.filter((_, i) => i !== worst);
-        r = share(rest, avail - kept);
-      }
-      mins = plan.map((s) => (s.keep ? s.min : rest.includes(s) ? r[rest.indexOf(s)] : 0));
+      mode = 'emerg';
+      let e = plan.map((s) => s.emerg);
+      if (!sum(e)) e = plan.map((s) => s.low);
+      const et = sum(e);
+      // Too short even for that: fixed stages keep their time if they fit, the rest share what's left.
+      const ef = sum(plan.map((s, i) => (s.fixed ? e[i] : 0)));
+      if (et <= T) raw = e;
+      else if (ef < T && et > ef) raw = e.map((x, i) => (plan[i].fixed ? x : (x * (T - ef)) / (et - ef)));
+      else raw = e.map((x) => (x * T) / et);
     }
-    const stages = plan.map((s, i) => ({ ...s, orig: s.min, min: mins[i] }));
-    return { stages, cut: true, total, kept, onlyKept: avail <= kept };
+    const mins = roundShare(raw, db.settings.round5 ? 5 : 0.5);
+    // Long stretches (repertoire) go in blocks with a rest between them.
+    const stages = [];
+    let split = false;
+    plan.forEach((s, i) => {
+      const m = mins[i];
+      const blk = num(s.block);
+      if (!blk || m <= blk || T <= BLOCK_FROM) { stages.push({ ...s, orig: s.min, min: m }); return; }
+      split = true;
+      const n = Math.ceil(m / blk);
+      const play = m - REST_MIN * (n - 1);
+      const each = Math.round((play / n) * 2) / 2;
+      for (let k = 0; k < n; k++) {
+        const last = k === n - 1;
+        stages.push({ ...s, name: `${s.name} · ${k + 1} de ${n}`, orig: null, min: last ? play - each * (n - 1) : each,
+          what: last ? s.what : 'Los pasajes difíciles, lento y por secciones. Pausa al acabar el bloque.' });
+        if (!last) stages.push({ ...REST_STAGE, orig: null, min: REST_MIN });
+      }
+    });
+    return { stages, mode, total, floor, split, emergTotal: mode === 'emerg' ? sum(mins) : 0 };
   }
 
   // ---------- plan screen ----------
@@ -145,14 +195,19 @@ KV.ready.then(() => {
     const fit = fitPlan(availMin(), $('ear-day').checked);
     const avail = availMin();
     const hint = $('fit-hint');
-    if (!fit.cut) hint.textContent = avail > fit.total ? `El plan dura ${fit.total} min; te sobran ${avail - fit.total}.` : `El plan entero: ${fit.total} min.`;
-    else if (fit.onlyKept) hint.textContent = `Con ${avail} min solo da para lo que no se recorta, y aun así más corto.`;
-    else hint.textContent = `Recortado a ${avail} min: escalas y lectura enteras, lo demás más corto.`;
+    const fixedNames = fit.stages.filter((s) => s.fixed && s.min).map((s) => `${s.name.toLowerCase()} en ${fmtM(s.min)}`);
+    const fixedTxt = fixedNames.length ? `; ${fixedNames.join(' y ')}, como siempre` : '';
+    if (fit.mode === 'base') hint.textContent = `El plan entero: ${fit.total} min.`;
+    else if (fit.mode === 'more') hint.textContent = `Con ${avail} min: lo que pasa de ${fit.total} se reparte según el peso de cada etapa (sobre todo repertorio)${fixedTxt}.`;
+    else if (fit.mode === 'less') hint.textContent = `Recortado a ${avail} min: repertorio es lo primero que encoge; escalas y lectura casi no se tocan${fixedTxt}.`;
+    else hint.textContent = `Con menos de ${fit.floor} min no da para todo: plan de emergencia de ${fmtM(fit.emergTotal)} min.`;
+    if (fit.split) hint.textContent += ` Repertorio va en bloques de como mucho 25 min, con ${REST_MIN} de pausa entre ellos.`;
     for (const s of fit.stages) {
       const li = document.createElement('li');
-      li.className = 'stage' + (s.min ? '' : ' off');
-      const minHtml = `${s.min}${s.min !== s.orig ? `<s>${s.orig}</s>` : ''}`;
-      li.innerHTML = `<div class="st-min" aria-label="${s.min} minutos">${minHtml}</div><div><span class="st-name"></span>${s.keep ? '<span class="st-keep">no se recorta</span>' : ''}<p class="st-what"></p></div>`;
+      li.className = 'stage' + (s.min ? '' : ' off') + (s.rest ? ' rest' : '');
+      const minHtml = `${fmtM(s.min)}${s.orig != null && s.min !== s.orig ? `<s>${fmtM(s.orig)}</s>` : ''}`;
+      const badge = s.fixed ? 'siempre igual' : s.keep ? 'no la recortes' : '';
+      li.innerHTML = `<div class="st-min" aria-label="${fmtM(s.min)} minutos">${minHtml}</div><div><span class="st-name"></span>${badge ? `<span class="st-keep">${badge}</span>` : ''}<p class="st-what"></p></div>`;
       li.querySelector('.st-name').textContent = s.name;
       const what = li.querySelector('.st-what');
       what.textContent = s.min ? s.what : 'Hoy no da tiempo.';
@@ -175,25 +230,41 @@ KV.ready.then(() => {
   }
 
   function renderEdit(list) {
-    $('fit-hint').textContent = 'Editando el plan. Los minutos de arriba se ajustan solos al total.';
+    $('fit-hint').textContent = 'Editando el plan. El número grande son los minutos del plan base; debajo, cuántos le quedan con 30 min, qué parte se lleva de cada minuto extra (0 a 1) y cuántos tiene en el plan de emergencia.';
     db.plan.forEach((s, i) => {
       const li = document.createElement('li');
       li.className = 'stage edit';
-      li.innerHTML = `<div><input type="number" min="0" max="180" data-f="min" aria-label="Minutos"></div>
+      li.innerHTML = `<div><input type="number" min="0" max="180" data-f="min" aria-label="Minutos en el plan base"></div>
         <div><input type="text" data-f="name" aria-label="Nombre de la etapa"><textarea data-f="what" rows="2" aria-label="Qué hacer"></textarea>
-        <div class="st-tools"><label><input type="checkbox" data-f="keep"> no se recorta</label>
+        <div class="st-tools st-nums"><label>con 30 min <input type="number" min="0" max="180" step="0.5" data-f="low"></label>
+        <label>peso extra <input type="number" min="0" max="1" step="0.05" data-f="w"></label>
+        <label>emergencia <input type="number" min="0" max="60" step="0.5" data-f="emerg"></label>
+        <label><input type="checkbox" data-f="fixed"> siempre igual</label></div>
+        <div class="st-tools">
         <button type="button" class="link-btn" data-a="up"${i === 0 ? ' disabled' : ''}>Subir</button>
         <button type="button" class="link-btn" data-a="down"${i === db.plan.length - 1 ? ' disabled' : ''}>Bajar</button>
         <button type="button" class="link-btn" data-a="del"${db.plan.length === 1 ? ' disabled' : ''}>Quitar</button></div></div>`;
       li.querySelector('[data-f="min"]').value = s.min;
       li.querySelector('[data-f="name"]').value = s.name;
       li.querySelector('[data-f="what"]').value = s.what || '';
-      li.querySelector('[data-f="keep"]').checked = !!s.keep;
+      li.querySelector('[data-f="low"]').value = s.low === undefined ? s.min : s.low;
+      li.querySelector('[data-f="w"]').value = s.w || 0;
+      li.querySelector('[data-f="emerg"]').value = s.emerg || 0;
+      li.querySelector('[data-f="fixed"]').checked = !!s.fixed;
+      li.querySelector('[data-f="low"]').disabled = !!s.fixed;
+      li.querySelector('[data-f="w"]').disabled = !!s.fixed;
       li.addEventListener('change', (e) => {
         const f = e.target.dataset.f;
         if (!f) return;
         if (f === 'min') s.min = clamp(Math.round(+e.target.value || 0), 0, 180);
-        else if (f === 'keep') s.keep = e.target.checked;
+        else if (f === 'low') s.low = clamp(Math.round(num(e.target.value) * 2) / 2, 0, 180);
+        else if (f === 'emerg') s.emerg = clamp(Math.round(num(e.target.value) * 2) / 2, 0, 60);
+        else if (f === 'w') s.w = clamp(num(e.target.value), 0, 1);
+        else if (f === 'fixed') {
+          s.fixed = e.target.checked;
+          li.querySelector('[data-f="low"]').disabled = s.fixed;
+          li.querySelector('[data-f="w"]').disabled = s.fixed;
+        }
         else s[f] = e.target.value.trim() || (f === 'name' ? 'Etapa' : '');
         save();
         $('avail').value = planTotal();
@@ -217,7 +288,7 @@ KV.ready.then(() => {
     li.innerHTML = '<div></div><div class="st-tools"><button type="button" class="link-btn" id="add-stage">Añadir una etapa</button><button type="button" class="link-btn" id="restore">Volver al plan original</button></div>';
     list.appendChild(li);
     $('add-stage').addEventListener('click', () => {
-      db.plan.push({ id: 'e' + Date.now().toString(36), name: 'Nueva etapa', min: 5, what: '' });
+      db.plan.push({ id: 'e' + Date.now().toString(36), name: 'Nueva etapa', min: 5, low: 5, w: 0, emerg: 0, what: '' });
       save();
       $('avail').value = planTotal();
       renderPlan();
@@ -314,6 +385,7 @@ KV.ready.then(() => {
     prefs.elements.notify.checked = !!s.notify && typeof Notification !== 'undefined' && Notification.permission === 'granted';
     prefs.elements.volume.value = s.volume;
     prefs.elements.earDay.value = String(s.earDay);
+    prefs.elements.round5.checked = !!s.round5;
     $('flow-hint').textContent = s.flow === 'wait'
       ? 'Si estás a mitad de frase, acábala: el reloj sigue contando en rojo lo que te pasas hasta que pulses siguiente.'
       : 'La siguiente etapa empieza sola al sonar la campana.';
@@ -324,6 +396,7 @@ KV.ready.then(() => {
     else if (el.name === 'warn') s.warn = el.checked;
     else if (el.name === 'volume') { s.volume = +el.value; if (master) master.gain.value = s.volume; }
     else if (el.name === 'earDay') { s.earDay = +el.value; $('ear-day').checked = todayIsEarDay(); renderPlan(); }
+    else if (el.name === 'round5') { s.round5 = el.checked; renderPlan(); }
     else if (el.name === 'notify') {
       if (el.checked && typeof Notification !== 'undefined') {
         Notification.requestPermission().then((p) => { s.notify = p === 'granted'; save(); syncPrefs(); });
@@ -346,7 +419,14 @@ KV.ready.then(() => {
       if (!C) return null;
       actx = new C();
       master = actx.createGain();
-      master.connect(actx.destination);
+      // A compressor lets the stage-change bell be loud over a piano without clipping.
+      const comp = actx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.knee.value = 6;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.002;
+      comp.release.value = 0.2;
+      master.connect(comp).connect(actx.destination);
       // Sound often only starts after a tap: book the bells as soon as it does.
       actx.onstatechange = () => {
         if (run && run.seg != null && actx.state === 'running') reschedule();
@@ -360,6 +440,8 @@ KV.ready.then(() => {
   // Bells are booked on the audio clock, which keeps time even when the browser throttles a
   // background tab's timers, so the change of stage still sounds on time.
   const booked = [];
+  // When the bell being booked starts: a bell that has started is left to ring out.
+  let bellAt = 0;
   function tone(at, freq, dur, gain, type) {
     const c = actx;
     const o = c.createOscillator();
@@ -372,7 +454,7 @@ KV.ready.then(() => {
     o.connect(g).connect(master);
     o.start(at);
     o.stop(at + dur + 0.05);
-    booked.push(o);
+    booked.push({ o, at: bellAt });
   }
   // A small bell: fundamental plus an inharmonic partial.
   function ding(at, f, dur, gain) {
@@ -380,18 +462,80 @@ KV.ready.then(() => {
     tone(at, f * 2.76, dur * 0.45, gain * 0.25);
     tone(at, f * 5.4, dur * 0.2, gain * 0.08);
   }
+  // A brighter, louder strike for the change of stage: a triangle an octave up cuts through a piano.
+  function strike(at, f, dur, gain) {
+    ding(at, f, dur, gain);
+    tone(at, f * 2, dur * 0.6, gain * 0.4, 'triangle');
+  }
   function bell(at, kind) {
     if (!actx) return;
-    if (kind === 'warn') ding(at, 880, 0.9, 0.18);
-    else if (kind === 'end') { ding(at, 659.3, 1.6, 0.35); ding(at + 0.28, 784, 1.6, 0.35); ding(at + 0.56, 1046.5, 2.2, 0.35); }
-    else { [523.3, 659.3, 784, 1046.5].forEach((f, i) => ding(at + i * 0.22, f, 2.4, 0.3)); }
+    bellAt = at;
+    if (kind === 'warn') { ding(at, 880, 0.9, 0.18); return; }
+    // Change of stage: a low strike for body, then a rising E-G-C played twice and a held top C,
+    // about three seconds in all, so it's heard over the piano.
+    const notes = kind === 'end' ? [659.3, 784, 1046.5] : [523.3, 659.3, 784, 1046.5];
+    tone(at, 261.6, 1.8, 0.5);
+    for (const round of [0, 1]) {
+      const t = at + round * (notes.length * 0.17 + 0.45);
+      notes.forEach((f, i) => strike(t + i * 0.17, f, round ? 1.4 : 0.9, 0.6));
+    }
+    const top = at + 2 * (notes.length * 0.17 + 0.45);
+    strike(top, notes[notes.length - 1], 2.8, 0.65);
+    strike(top, notes[notes.length - 1] / 2, 2.4, 0.4);
   }
+  // Cancels the bells still to come. One already ringing (the end of the stage that just finished)
+  // rings out: rescheduling happens right as it starts.
   function cancelBooked() {
     const t = actx ? actx.currentTime : 0;
-    while (booked.length) {
-      const o = booked.pop();
-      try { if (actx) o.stop(t); } catch (e) { /* already stopped */ }
+    for (let i = booked.length - 1; i >= 0; i--) {
+      const b = booked[i];
+      if (b.at > t + 0.01) {
+        try { b.o.stop(t); } catch (e) { /* already stopped */ }
+        booked.splice(i, 1);
+      } else if (b.at < t - 5) booked.splice(i, 1);
     }
+  }
+
+  // Browsers freeze background tabs that make no sound (Chrome with Energy Saver, and phones as
+  // soon as you switch app), and a frozen tab's audio clock stops, bells included. A tab playing
+  // audio isn't frozen, so while the session runs a 40 Hz hum plays at −50 dB: under what speakers
+  // give out at that level, but enough for the browser to count the tab as playing.
+  let hum = null;
+  function setHum(on) {
+    if (on && !hum && actx && actx.state === 'running') {
+      const o = actx.createOscillator();
+      o.frequency.value = 40;
+      const g = actx.createGain();
+      g.gain.value = 0.003;
+      o.connect(g).connect(actx.destination);
+      o.start();
+      hum = o;
+    } else if (!on && hum) {
+      try { hum.stop(); } catch (e) { /* already stopped */ }
+      hum = null;
+    }
+  }
+
+  // Media Session: the phone shows the session as something playing (which also keeps it alive),
+  // and the media keys pause, resume and change stage.
+  function mediaSession() {
+    if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+    try {
+      if (!run) { navigator.mediaSession.playbackState = 'none'; return; }
+      const st = run.stages[run.idx];
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: st.name, artist: `Sesión de piano · etapa ${run.idx + 1} de ${run.stages.length}`,
+        artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
+      });
+      navigator.mediaSession.playbackState = run.seg == null ? 'paused' : 'playing';
+    } catch (e) { /* not supported here */ }
+  }
+  if ('mediaSession' in navigator) {
+    const on = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) { /* unsupported action */ } };
+    on('play', () => { if (run) { audio(); resume(); } });
+    on('pause', () => { if (run) pause(); });
+    on('nexttrack', () => { if (run) { audio(); next(); } });
+    on('previoustrack', () => { if (run && run.idx > 0) { audio(); prev(); } });
   }
 
   // ---------- metronome ----------
@@ -455,7 +599,7 @@ KV.ready.then(() => {
   function startSession() {
     if (run) { openRun(); return; }
     const fit = fitPlan(availMin(), $('ear-day').checked);
-    const stages = fit.stages.filter((s) => s.min > 0).map((s) => ({ id: s.id, name: s.name, what: s.what, min: s.min, link: s.link || null, bpm: s.bpm || null, keep: !!s.keep }));
+    const stages = fit.stages.filter((s) => s.min > 0).map((s) => ({ id: s.id, name: s.name, what: s.what, min: s.min, link: s.link || null, bpm: s.bpm || null, keep: !!s.keep, rest: !!s.rest }));
     if (!stages.length) return;
     run = { stages, idx: 0, acc: 0, seg: null, base: stages.map(() => 0), start: now(), ear: $('ear-day').checked };
     db.run = run;
@@ -496,6 +640,7 @@ KV.ready.then(() => {
     run.acc += now() - run.seg;
     run.seg = null;
     cancelBooked();
+    setHum(false);
     setMetro(false);
     save();
     renderRun();
@@ -534,7 +679,8 @@ KV.ready.then(() => {
   function reschedule() {
     cancelBooked();
     clearTimeout(timer);
-    if (!run || run.seg == null || !actx || actx.state !== 'running') { updateSoundNote(); return; }
+    if (!run || run.seg == null || !actx || actx.state !== 'running') { setHum(false); updateSoundNote(); return; }
+    setHum(true);
     updateSoundNote();
     const t0 = actx.currentTime;
     let left = stageMs(run.idx) - elapsed();
@@ -561,7 +707,7 @@ KV.ready.then(() => {
     if (db.settings.notify && document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {
         new Notification(nxt ? `Ahora: ${nxt.name}` : 'Sesión terminada', {
-          body: nxt ? `${st.name} ha terminado. ${nxt.min} min de ${nxt.name.toLowerCase()}.` : `${st.name} ha terminado.`,
+          body: nxt ? `${st.name} ha terminado. ${fmtM(nxt.min)} min de ${nxt.name.toLowerCase()}.` : `${st.name} ha terminado.`,
           icon: 'icon-192.png', tag: 'music-session',
         });
       } catch (e) { /* some browsers only allow notifications from a service worker */ }
@@ -595,10 +741,12 @@ KV.ready.then(() => {
     if (!run) return;
     leaveStage();
     cancelBooked();
+    setHum(false);
     clearTimeout(timer);
     setMetro(false);
     const r = run;
-    const total = r.base.reduce((a, b) => a + b, 0);
+    // Rests between repertoire blocks aren't practice.
+    const total = r.base.reduce((a, b, i) => a + (r.stages[i].rest ? 0 : b), 0);
     run = null;
     db.run = null;
     if (total >= 60000) {
@@ -610,29 +758,30 @@ KV.ready.then(() => {
     }
     save();
     releaseAwake();
+    mediaSession();
     renderDone(r, total);
     show('done');
   }
 
   function renderDone(r, total) {
-    const planned = r.stages.reduce((a, s) => a + s.min, 0) * 60000;
+    const planned = r.stages.reduce((a, s) => a + (s.rest ? 0 : s.min), 0) * 60000;
     $('d-eyebrow').textContent = new Date(r.start).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + (r.ear ? ' · día de oído' : '');
     $('d-title').textContent = total >= planned * 0.97 ? `${fmtMin(total)}. Hecho.` : `${fmtMin(total)} de ${fmtMin(planned)}.`;
     let html = '<thead><tr><th>Etapa</th><th class="num">Plan</th><th class="num">Tocado</th></tr></thead><tbody>';
     r.stages.forEach((s, i) => {
       const ms = r.base[i];
       const short = ms < s.min * 60000 * 0.9;
-      html += `<tr class="${short ? 'short' : ''}"><td></td><td class="num">${s.min} min</td><td class="num">${fmtClock(ms)}</td></tr>`;
+      html += `<tr class="${short && !s.rest ? 'short' : ''}"><td></td><td class="num">${fmtM(s.min)} min</td><td class="num">${fmtClock(ms)}</td></tr>`;
     });
     html += `</tbody><tfoot><tr><td>Total</td><td class="num">${fmtMin(planned)}</td><td class="num">${fmtClock(total)}</td></tr></tfoot>`;
     const tb = $('d-table');
     tb.innerHTML = html;
     tb.querySelectorAll('tbody tr').forEach((tr, i) => { tr.firstChild.textContent = r.stages[i].name; });
-    const skipped = r.stages.filter((s, i) => s.keep && r.base[i] < s.min * 60000 * 0.9).map((s) => s.name.toLowerCase());
+    const skipped = [...new Set(r.stages.filter((s, i) => s.keep && r.base[i] < s.min * 60000 * 0.9).map((s) => s.name.toLowerCase()))];
     $('d-note').textContent = total < 60000
       ? 'Menos de un minuto: no se guarda en la semana.'
       : skipped.length
-        ? `Ojo: ${skipped.join(' y ')} se ${skipped.length === 1 ? 'quedó' : 'quedaron'} corta${skipped.length === 1 ? '' : 's'}, y son lo que no se recorta.`
+        ? `Ojo: ${skipped.join(' y ')} se ${skipped.length === 1 ? 'quedó' : 'quedaron'} corta${skipped.length === 1 ? '' : 's'}, y el plan dice no recortar${skipped.length === 1 ? 'la' : 'las'}.`
         : 'Guardada en tu semana.';
   }
 
@@ -658,7 +807,7 @@ KV.ready.then(() => {
       link.appendChild(a);
     }
     const nx = run.stages[run.idx + 1];
-    $('r-next').innerHTML = nx ? `Después: <b></b> · ${nx.min} min` : 'Es la última etapa.';
+    $('r-next').innerHTML = nx ? `Después: <b></b> · ${fmtM(nx.min)} min` : 'Es la última etapa.';
     if (nx) $('r-next').querySelector('b').textContent = nx.name;
     $('pause').innerHTML = (run.seg == null ? (elapsed() > 0 ? 'Seguir' : 'Empezar') : 'Pausa') + ' <kbd>Espacio</kbd>';
     $('next').innerHTML = (run.idx === n - 1 ? 'Terminar' : 'Siguiente etapa') + ' <kbd>&rarr;</kbd>';
@@ -668,11 +817,12 @@ KV.ready.then(() => {
     const tl = $('timeline');
     if (tl.childElementCount !== n) {
       tl.textContent = '';
-      run.stages.forEach((s) => { const i = document.createElement('i'); i.style.flex = String(s.min); i.title = `${s.name} · ${s.min} min`; tl.appendChild(i); });
+      run.stages.forEach((s) => { const i = document.createElement('i'); i.style.flex = String(s.min); i.title = `${s.name} · ${fmtM(s.min)} min`; tl.appendChild(i); });
     }
     [...tl.children].forEach((el, i) => { el.className = i < run.idx ? 'done' : i === run.idx ? 'now' : ''; });
     tick();
     updateSoundNote();
+    mediaSession();
   }
   function tick() {
     if (!run) return;

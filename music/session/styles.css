@@ -151,6 +151,10 @@ h3 { font-size: 0.95rem; margin: 18px 0 6px; }
 .st-tools { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-top: 8px; font-size: 0.88rem; }
 .st-tools label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
 .st-tools input { accent-color: var(--accent); }
+.stage.edit .st-nums input[type="number"] { width: 4.6rem; padding: 3px 6px; font-size: 0.88rem; }
+.stage.edit .st-nums input:disabled { opacity: 0.45; }
+.stage.rest .st-name { font-weight: 500; color: var(--muted); }
+.stage.rest .st-min { color: var(--muted); }
 
 .plan-actions { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin-top: 26px; }
 .start {

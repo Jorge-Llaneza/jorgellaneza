@@ -13,7 +13,7 @@
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="Sesión · una hora de piano por etapas">
-  <meta property="og:description" content="Escalas 10, técnica 5, repertorio 20, lectura 10, oído 5, teoría 10. Suena un aviso al cambiar de etapa; si hoy tienes menos tiempo, recorta sin tocar escalas ni lectura.">
+  <meta property="og:description" content="Escalas 10, técnica 5, repertorio 20, lectura 10, oído 5, teoría 10. Suena un aviso al cambiar de etapa; con más o menos tiempo, el plan se ajusta solo.">
   <meta property="og:url" content="https://jorgellaneza.es/music/session/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Sesión · una hora de piano por etapas">
@@ -71,7 +71,10 @@
           <section class="notes-box" aria-labelledby="notes-title">
             <h2 id="notes-title">Las reglas del plan</h2>
             <ul>
-              <li>Si falta tiempo, no se recortan escalas ni lectura: pon cuántos minutos tienes y se encogen las demás.</li>
+              <li>Pon cuántos minutos tienes y el plan se ajusta. Con menos de 60, repertorio es lo primero que encoge; escalas y lectura casi no se tocan. Con más, lo que sobra va sobre todo a repertorio y técnica.</li>
+              <li>Teoría siempre 10 min: es la lección diaria.</li>
+              <li>Con menos de 30 min, plan de emergencia: escalas 10, lectura 5, teoría 10.</li>
+              <li>Con más de 75 min, repertorio en bloques de 25 min como mucho, con una pausa entre ellos para soltar el antebrazo.</li>
               <li>Un día por semana, oído en vez de teoría: acordes de oído y un dictado largo.</li>
               <li>Si notas tensión en el brazo, para y suelta. Lo verás en pantalla toda la sesión.</li>
               <li>En lectura, canta la frase antes de tocarla: también entrena el oído.</li>
@@ -94,6 +97,10 @@
                 <label class="check"><input type="checkbox" name="warn"> <span>Aviso suave un minuto antes del final</span></label>
                 <label class="check"><input type="checkbox" name="notify"> <span>Notificación del sistema si la pestaña está oculta</span></label>
                 <label class="vol">Volumen <input type="range" name="volume" min="0" max="1" step="0.05"> <button type="button" class="link-btn" id="test-sound">Probar</button></label>
+              </fieldset>
+              <fieldset>
+                <legend>Minutos</legend>
+                <label class="check"><input type="checkbox" name="round5"> <span>Redondear las etapas a múltiplos de 5</span></label>
               </fieldset>
               <fieldset>
                 <legend>Día de oído fijo</legend>

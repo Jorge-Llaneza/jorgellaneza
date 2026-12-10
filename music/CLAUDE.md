@@ -59,19 +59,21 @@ Known open issues:
 
 Spanish UI. A countdown timer for the user's daily practice plan (`C:\Users\jorge\Desktop\JORGE\_Proyectos\plan-estudio-diario.md`). The plan's six stages are `DEFAULT_PLAN` in `script.js`:
 
-| Stage | Minutes |
-| --- | --- |
-| Escalas | 10 |
-| Técnica | 5 |
-| Repertorio | 20 |
-| Lectura a primera vista | 10 |
-| Oído | 5 |
-| Teoría / armonía | 10 |
+| Stage | `min` (T=60) | `low` (T=30) | `w` (T>60) | `emerg` |
+| --- | --- | --- | --- | --- |
+| Escalas | 10 | 6 | 0.1 | 10 |
+| Técnica | 5 | 2 | 0.2 | 0 |
+| Repertorio (`block: 25`) | 20 | 4 | 0.5 | 0 |
+| Lectura a primera vista | 10 | 5 | 0.1 | 5 |
+| Oído | 5 | 3 | 0.1 | 0 |
+| Teoría / armonía (`fixed`) | 10 | 10 | 0 | 10 |
 
-If the file changes, update `DEFAULT_PLAN` too. The user's edited plan lives in storage, and "Volver al plan original" resets to `DEFAULT_PLAN`.
+If the file changes, update `DEFAULT_PLAN` too. The user's edited plan lives in storage (the editor exposes `min`, `low`, `w`, `emerg` and `fixed`), and "Volver al plan original" resets to `DEFAULT_PLAN`. Plans saved before these fields existed are filled in from the default stage with the same id (`migrateStage`).
 
 The plan's notes are built in:
-- **Short on time:** "Hoy tengo N min" runs `fitPlan`. Stages with `keep` (Escalas, Lectura) stay whole; the rest shrink in proportion in whole minutes, and any stage left under `MIN_STAGE` (3 min) drops out and passes its time on.
+- **Fitting the time:** "Hoy tengo T min" runs `fitPlan`, the plan file's formula. With base = sum of `min` and floor = sum of `low`: above base, each stage gets `min + w·(T − base)`; between floor and base, `low + (min − low)·(T − floor)/(base − floor)`; under floor, the emergency plan (`emerg`: escalas 10, lectura 5, teoría 10), shrunk around the fixed stages if even that doesn't fit. `fixed` stages never change. Minutes are rounded to halves (`roundShare`, largest remainder, so the total holds), or to fives with the "Redondear a múltiplos de 5" setting (`round5`).
+- **Repertoire blocks:** above `BLOCK_FROM` (75 min), a stage with `block` longer than that is split into equal blocks with a `REST_MIN` (2 min) "Pausa" stage (`rest: true`) between them, taken out of its time. Rest time doesn't count as practice in the history.
+- **`keep`** (Escalas, Lectura) now only drives the "no la recortes" badge and the end-screen warning when they fell short.
 - **Weekly ear day:** a checkbox, or a fixed weekday in Ajustes, swaps in each stage's `ear` variant (Oído → chords by ear, Teoría → a long dictation).
 - **Tension reminder:** "Si notas tensión en el brazo, para y suelta" stays on the timer screen.
 
@@ -80,7 +82,8 @@ Escalas and Lectura link to `/music/escalas/` and `/music/notes/` in a new tab, 
 Timing:
 - **State:** the running session is `run` (`{stages, idx, acc, seg, base, start, ear}`). `seg` is the `Date.now()` when the current running stretch began, or `null` when paused.
 - **Elapsed and recovery:** elapsed time is `acc` plus the time since `seg`, so a reload or a hidden tab picks up where it was. The session is saved in storage and reopens on load.
-- **Bells:** they are booked on the `AudioContext` clock (`reschedule`), because background tabs throttle timers but not audio. There is a soft one a minute before the end and three notes at the end. In "pasa sola" mode the bells for all the following stages are booked too. A `setTimeout` only drives the system notification and vibration.
+- **Bells:** they are booked on the `AudioContext` clock (`reschedule`), because background tabs throttle timers but not audio. There is a soft one a minute before the end and three notes at the end. In "pasa sola" mode the bells for all the following stages are booked too. Rescheduling cancels only bells still to come, so one that just started rings out. The stage-change bell is deliberately loud and about 3 s long: a low strike, E-G-C twice with a triangle an octave up, a held top C, and a compressor on the output. A `setTimeout` only drives the system notification and vibration.
+- **Background:** browsers freeze silent background tabs (Chrome with Energy Saver, phones on app switch), and that stops the audio clock too. So while the session runs, `setHum` plays a 40 Hz sine at −50 dBFS straight to the output, enough for the browser to count the tab as playing audio (it shows the speaker icon). The Media Session shows the current stage and maps play, pause, next and previous to the session.
 - **Wait mode:** the clock counts overtime in red until the user moves on. Overtime counts as practice up to 30 min (`OVER_CAP`).
 - **Audio after a reload:** the browser won't play audio until a tap, so a "sonido parado" link appears.
 
