@@ -10,7 +10,7 @@
 //
 // Optional sync: once FIREBASE below is filled in and the user signs in with Google
 // (KV.account.signIn(), offered on the root page), the keys in SYNCED (the German games,
-// music/notes, com and cpm2) are mirrored to Firestore under users/{uid}/kv/{key} and merged across devices, the
+// music/notes, com, cpm2 and cpmfinal) are mirrored to Firestore under users/{uid}/kv/{key} and merged across devices, the
 // newest write of each key winning. Every other key stays on this device, and the other apps
 // never touch the network. IndexedDB stays what the apps read from, so everything still
 // works offline.
@@ -32,7 +32,7 @@
   //         return request.auth != null && request.auth.token.email_verified == true;
   //       }
   //       function syncedKey(key) {
-  //         return key in ['substantive-v1', 'verben-v1', 'woerter-v1', 'notes-trainer.v1', 'com-logica-v1', 'cpm-parcial2-v1'];
+  //         return key in ['substantive-v1', 'verben-v1', 'woerter-v1', 'notes-trainer.v1', 'com-logica-v1', 'cpm-parcial2-v1', 'cpm-final-v1'];
   //       }
   //       match /users/{uid}/kv/{key} {
   //         allow read: if allowed() && request.auth.uid == uid;
@@ -52,10 +52,10 @@
   // While apiKey is empty, sync is off and nothing in this file touches the network.
   const FIREBASE = { apiKey: "AIzaSyDpQA26QJJOfMqTAPtrivbm38pTa9hC3Tk", authDomain: "jorgellaneza-es.firebaseapp.com", projectId: "jorgellaneza-es", appId: "1:1001258307299:web:d59456e2cf54275d9cbfd6" };
   const SDK = "https://www.gstatic.com/firebasejs/13.2.0/";
-  // Only these keys go to Firestore: aleman/sustantivos, aleman/verbos, aleman/worts, music/notes, com and cpm2.
-  const SYNCED = new Set(["substantive-v1", "verben-v1", "woerter-v1", "notes-trainer.v1", "com-logica-v1", "cpm-parcial2-v1"]);
+  // Only these keys go to Firestore: aleman/sustantivos, aleman/verbos, aleman/worts, music/notes, com, cpm2 and cpmfinal.
+  const SYNCED = new Set(["substantive-v1", "verben-v1", "woerter-v1", "notes-trainer.v1", "com-logica-v1", "cpm-parcial2-v1", "cpm-final-v1"]);
   // Only those apps sync, plus the root page, which has the sign-in and the backup buttons.
-  const SYNC = !!FIREBASE.apiKey && /^\/(index\.html)?$|^\/(aleman|music\/notes|com|cpm2)\//.test(location.pathname);
+  const SYNC = !!FIREBASE.apiKey && /^\/(index\.html)?$|^\/(aleman|music\/notes|com|cpm2|cpmfinal)\//.test(location.pathname);
 
   function req(r) {
     return new Promise((resolve, reject) => {
