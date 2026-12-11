@@ -582,4 +582,13 @@ const WORTS = [
     ok: ["a menudo", "con frecuencia", "frecuentemente", "frecuente", "muchas veces"],
     near: { oft: "oft también es a menudo (más coloquial). Aquí se busca la palabra que también es adjetivo (frecuente): häufig." },
     note: "Adverbio: Das passiert häufig; Ich bin häufig in Wien. Adjetivo: ein häufiger Fehler; häufige Fragen (FAQ); der häufigste Fehler. Del Haufen (el montón); die Häufigkeit = la frecuencia. Escala: immer > meistens > häufig/oft > manchmal > selten > nie." },
+  { de: "nebenbei", es: "al mismo tiempo, de paso; por cierto", hint: "mientras haces otra cosa principal; un comentario secundario",
+    ok: ["al mismo tiempo", "a la vez", "de paso", "por cierto", "además", "mientras tanto"],
+    near: { gleichzeitig: "gleichzeitig es a la vez, sin indicar cuál es lo secundario. Aquí se busca algo que se hace de paso, aparte: nebenbei.", "übrigens": "übrigens es por cierto. Aquí se busca la palabra que también es «al mismo tiempo, de paso»: nebenbei." },
+    note: "Adverbio, no se declina. Ich höre nebenbei Musik; Er studiert und arbeitet nebenbei als Kellner; nebenbei jobben. Nebenbei gesagt / bemerkt = dicho sea de paso. Neben- = secundario: der Nebenjob, die Nebenwirkung, die Nebensache. ≠ neben (preposición) = al lado de." },
+  { de: "plötzlich", es: "de repente, de pronto; repentino", hint: "algo que pasa sin avisar",
+    alt: ["plötzliche", "plötzlicher", "plötzliches", "plötzlichen"],
+    ok: ["de repente", "de pronto", "repentinamente", "súbitamente", "repentino", "súbito", "de golpe"],
+    near: { sofort: "sofort es enseguida (rápido pero esperado). Aquí se busca de repente, por sorpresa: plötzlich." },
+    note: "Con ö y tz. Adverbio: Plötzlich klingelte das Telefon (verbo justo después); Er ist plötzlich verschwunden. Adjetivo: ein plötzlicher Tod; Das kam so plötzlich! ≈ auf einmal (coloq.); unerwartet. ≠ allmählich = poco a poco." },
 ];
