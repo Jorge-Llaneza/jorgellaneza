@@ -197,6 +197,16 @@ KV.ready.then(() => {
     return out;
   }
 
+  // Sello «Repaso · 21 Tage»: la carta está en el nivel máximo y ya han pasado los 21 días,
+  // así que esta pregunta es el repaso periódico (si se acierta, el plazo vuelve a empezar).
+  function markRev(card) {
+    const st = S.mastery[cardKey(card)];
+    const el = $("rev-stamp");
+    el.hidden = !(st && st.m === MAX_M && isDue(st, Date.now()));
+    el.classList.remove("press");
+    if (!el.hidden) { void el.offsetWidth; el.classList.add("press"); }
+  }
+
   // ---------------------------------------------------------------- sonido y voz
   let ac = null;
   function audio() {
@@ -543,6 +553,7 @@ KV.ready.then(() => {
 
     $("feedback").hidden = true;
     resetInsta();
+    markRev(card);
     $("screen-play").classList.remove("answered");
     const choices = $("choices");
     const form = $("type-form");
