@@ -92,7 +92,7 @@ Extras:
 - **Metronome:** a lookahead scheduler; its tempo is saved per stage (`bpm`).
 - **History:** finished sessions of 1 min or more go to `history`, which feeds the week bars, the streak (days with ≥ 5 min) and the last sessions.
 
-Saves under the KV key `music-session-v1` (`{plan, settings, history, run}`), local only (not in `SYNCED`).
+Saves under the KV key `music-session-v1` (`{plan, settings, history, run}`), which syncs to Firestore (it is in `SYNCED` and `/music/session/` is in the `SYNC` path test). The running session `run` is part of that value, so it syncs too.
 
 ## Checking changes
 

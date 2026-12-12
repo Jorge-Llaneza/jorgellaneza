@@ -1,17 +1,18 @@
 # aleman/
 
-Spanish-language German vocabulary trainer for the user, who is a Spanish speaker learning German. It has one hub page and three games. Everything visible to the player is in Spanish, with German used for the game's own labels (Training, Weiter, Richtig!…). Plain HTML/CSS/JS, no build step; see the root `CLAUDE.md` for repo-wide rules (no shared code except `kv.js`, every page links back, push to `master` = deploy).
+Spanish-language German trainer for the user, who is a Spanish speaker learning German. It has one hub page, three vocabulary games and one declension game (`endungen`). Everything visible to the player is in Spanish, with German used for the game's own labels (Training, Weiter, Richtig!…). Plain HTML/CSS/JS, no build step; see the root `CLAUDE.md` for repo-wide rules (no shared code except `kv.js`, every page links back, push to `master` = deploy).
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Hub: links to the three games plus the `/` back link. No saved state. Holds a word count per game in its `<span class="desc">`. |
+| `index.html` | Hub: links to the four games plus the `/` back link. No saved state. Holds a word count per vocabulary game in its `<span class="desc">`. |
 | `sustantivos/` | Nouns (`SUSTANTIVOS`). Theme: harbour ticket, route of North/Baltic Sea ports (`PORTS`, Emden → Rügen). Card directions: `esde`, `dees`, `genus` (der/die/das), `plural`. |
 | `verbos/` | Verbs (`VERBOS`). Theme: yellow Autobahn sign, route Aachen → Berlin (`CITIES`). Directions: `esde`, `dees`, `perf` (hat/ist + Partizip II, its own mode). |
 | `worts/` | Everything else: adverbs, prepositions, conjunctions, adjectives (`WORTS`). Forked from `verbos` and re-themed: Alpine red/green, route Basel → Wien. Directions: `esde`, `dees`. |
+| `endungen/` | Declension of adjectives and possessives (not vocabulary; see its own section below). Theme: Berlin U-Bahn blue station sign, line U2 Pankow → Ruhleben (`STATIONS`). |
 
-Each game directory is self-contained: `index.html`, `styles.css`, `script.js`, `data.js`, `kv.js` (verbatim copy, must stay identical to the root one), `favicon.svg`, `icon-192/512.png`, `manifest.webmanifest`. The three games share one design and mostly the same `script.js` structure. A change to game behaviour almost always has to be made in all three, adapted to each one's names (`NOUNS`/`noun`/`ticket` in sustantivos, `verb`/`sign` in verbos and worts).
+Each game directory is self-contained: `index.html`, `styles.css`, `script.js`, `data.js`, `kv.js` (verbatim copy, must stay identical to the root one), `favicon.svg`, `icon-192/512.png`, `manifest.webmanifest`. The three vocabulary games share one design and mostly the same `script.js` structure. A change to their behaviour almost always has to be made in all three, adapted to each one's names (`NOUNS`/`noun`/`ticket` in sustantivos, `verb`/`sign` in verbos and worts).
 
 Each game's back arrow points to `/aleman/`, not `/`. The hub has the `/` link.
 
@@ -40,6 +41,16 @@ The whole script is wrapped in `KV.ready.then(...)` and saves one JSON object pe
 - **Instadominar** (`instaMaster`, key `9`, small button `#btn-insta` in the corner of the question card): sets the current card (only that direction) to level 5 with `setM`, answered or not. It removes the card's retries and mistakes from the round. It does not give points or restore lives. It exists for words the user knows but never types exactly as `data.js` has them. `9` is intercepted even while typing; answers never contain digits.
 - **21-day review stamp** (`markRev`, `#rev-stamp`): when the card being asked is at level 5 and due (21 days since `s`), a tilted "Repaso · 21 Tage" stamp shows in the bottom-right corner of the question card. Level-5 cards that fill a round before they are due don't get it. Red ink in sustantivos; `currentColor` in verbos and worts so it follows each sign's ink.
 - **Keyboard:** `1`–`4` pick a multiple-choice option (`1`–`3` for der/die/das), Enter submits or continues, Escape quits the round, `9` = Instadominar. On the result screen Enter starts another round.
+
+## `endungen/` (declension game)
+
+Not a vocabulary game: it shares the look of the game loop (XP, stations, streak, daily goal, combos, achievements, Blitz/Überleben) but its `script.js` is its own, not a copy of the other three, so vocabulary-game changes don't need porting here. Saves under KV key `endungen-v1`, which is in `kv.js`'s `SYNCED` set and in the Firestore rules, so it syncs like the other three.
+
+- **Sentences are generated**, not stored. `data.js` holds `NOUNS` (count nouns with gender, genitive singular `gs`, plural `pl`, kind `p` person/animal or `t` thing), `MASS` (uncountables, used for the article-less singular), `ADJ` (regular adjectives only, with the noun kinds they fit), `TEMPLATES` (a sentence with `_` for the phrase, its case `c`, noun kinds `k`, `{sg|pl}` verb agreement and `why`, the reason for the case, in Spanish) and `POSS` (the nine possessive stems, with the stem they get confused with). Avoid templates with bei/von/zu/in/an before the phrase: with `dem` they contract (beim, vom…). Avoid weak nouns (der Junge, der Student) and adjectives that change their stem (teuer, dunkel, hoch).
+- **Progress is per grammar cell, not per sentence**, so `NOUNS`, `MASS`, `ADJ` and `TEMPLATES` can be edited freely. Cells: `a:T:C:G` adjective ending (T = `def`/`ein`/`none`, C = `N`/`A`/`D`/`G`, G = `m`/`f`/`n`/`pl`, 48 in all), `d:T:C:G` the article (der… or ein+ending) and `p:i` possessive stem by index in `POSS` (append only). Same `{m, s, t}` mastery and `GAP` as the vocabulary games, plus `hit` once a cell has been answered right (that "uncovers" it in the home tables). A possessive answer credits the person `p:i` for the stem and `d:ein:C:G` for the ending separately.
+- **Gaps:** a question has 1–3 gaps (`type: "word"`: full article/possessive, 4–6 options; `type: "end"`: stem shown plus ending chips). The answer is checked once every gap is filled. In Training the article gap only appears once the adjective cell is at level `DET_LVL` (2); below `SCAFFOLD_LVL` (2) the case and gender tags are shown, and above that "Tipp" reveals them for half points and no credit.
+- **Modes:** Training (12, by focus `adj`/`pos`/`mix`), Repaso, Blitz (60 s, adjective ending only), Überleben (3 lives, full phrase, no hints) and Raster (all 16 cells of one table against the clock, +5 s per mistake; best time and medal per table in `S.raster`; gold ≤ 1:00 with no mistakes).
+- **Keyboard:** `1`–`6` pick an option, Backspace goes back to the previous gap, `T` = Tipp, Enter continues, Escape quits.
 
 ## Checking changes
 
