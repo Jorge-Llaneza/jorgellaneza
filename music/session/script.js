@@ -2,8 +2,8 @@ KV.ready.then(() => {
   'use strict';
 
   // ---------- the plan ----------
-  // The daily plan (plan-estudio-diario.md). min: minutes in the 60-minute plan. low: minutes when
-  // there are only FLOOR_T (30) in all. w: share of each minute over the plan's length (they add up
+  // The daily plan (plan-estudio-diario.md). min: minutes in the 80-minute plan. low: minutes when
+  // there are only the sum of lows (50) in all. w: share of each minute over the plan's length (they add up
   // to 1). fixed: always min, whatever the time. emerg: minutes in the emergency plan, used when there
   // isn't time even for the lows. block: longest stretch before a rest (only above BLOCK_FROM min).
   // keep: the plan says not to cut it (the end screen warns if it fell short). ear: what the stage
@@ -20,10 +20,17 @@ KV.ready.then(() => {
     { id: 'oido', name: 'Oído', min: 5, low: 3, w: 0.1, emerg: 0,
       what: 'Intervalos y dictados melódicos de 2 a 4 compases (Tenuto / Complete Ear Trainer).',
       ear: { name: 'Oído: acordes', what: 'Identifica acordes de oído: mayor, menor, disminuido, aumentado, y luego séptimas.' } },
+    { id: 'canto', name: 'Afinar el canto', min: 10, low: 10, w: 0, emerg: 0, fixed: true,
+      what: 'Da la nota en el piano y cántala; luego escalas e intervalos cantados, comprobando con el piano. Siempre 10 min.' },
     { id: 'teoria', name: 'Teoría / armonía', min: 10, low: 10, w: 0, emerg: 10, fixed: true,
       what: 'Un ejercicio escrito al día, o composición. Es la lección diaria: siempre 10 min.',
       ear: { name: 'Dictado largo', what: 'Hoy, en lugar de teoría, un dictado melódico largo: escúchalo entero, escribe el ritmo y luego las notas.' } },
+    { id: 'arreglo', name: 'Arreglar / componer', min: 10, low: 10, w: 0, emerg: 0, fixed: true,
+      what: 'Arregla una pieza o sigue una composición tuya. Siempre 10 min.' },
   ];
+  // Stages added to the plan after it was first saved: plans saved before PLAN_V get them once.
+  const PLAN_V = 2;
+  const ADDED = [{ id: 'canto', after: 'oido' }, { id: 'arreglo', after: null }];
   // Long repertoire is split into blocks with a rest between them (forearm tension) above this many minutes.
   const BLOCK_FROM = 75;
   const REST_MIN = 2;
@@ -47,6 +54,7 @@ KV.ready.then(() => {
   // ---------- storage ----------
   const STORE_KEY = 'music-session-v1';
   const DEFAULTS = {
+    planV: PLAN_V,
     plan: clone(DEFAULT_PLAN),
     settings: { flow: 'wait', warn: true, notify: false, volume: 0.7, earDay: -1, round5: false },
     history: [],
@@ -58,7 +66,8 @@ KV.ready.then(() => {
       const raw = JSON.parse(KV.getItem(STORE_KEY));
       if (raw && typeof raw === 'object') {
         return {
-          plan: Array.isArray(raw.plan) && raw.plan.length ? raw.plan.map(migrateStage) : clone(DEFAULT_PLAN),
+          planV: PLAN_V,
+          plan: Array.isArray(raw.plan) && raw.plan.length ? addStages(raw.plan.map(migrateStage), +raw.planV || 1) : clone(DEFAULT_PLAN),
           settings: { ...DEFAULTS.settings, ...raw.settings },
           history: Array.isArray(raw.history) ? raw.history : [],
           run: raw.run && Array.isArray(raw.run.stages) ? raw.run : null,
@@ -78,6 +87,16 @@ KV.ready.then(() => {
     for (const k of ['fixed', 'block', 'keep']) if (d[k] !== undefined) out[k] = d[k];
     if (+s.min === d.min) out.what = d.what;
     return out;
+  }
+  function addStages(plan, v) {
+    if (v >= PLAN_V) return plan;
+    for (const a of ADDED) {
+      if (plan.some((s) => s.id === a.id)) continue;
+      const st = clone(DEFAULT_PLAN.find((x) => x.id === a.id));
+      const at = a.after ? plan.findIndex((s) => s.id === a.after) : -1;
+      if (at >= 0) plan.splice(at + 1, 0, st); else plan.push(st);
+    }
+    return plan;
   }
   function save() {
     try { KV.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { /* ignore */ }
@@ -230,13 +249,13 @@ KV.ready.then(() => {
   }
 
   function renderEdit(list) {
-    $('fit-hint').textContent = 'Editando el plan. El número grande son los minutos del plan base; debajo, cuántos le quedan con 30 min, qué parte se lleva de cada minuto extra (0 a 1) y cuántos tiene en el plan de emergencia.';
+    $('fit-hint').textContent = 'Editando el plan. El número grande son los minutos del plan base; debajo, cuántos le quedan en el mínimo, qué parte se lleva de cada minuto extra (0 a 1) y cuántos tiene en el plan de emergencia.';
     db.plan.forEach((s, i) => {
       const li = document.createElement('li');
       li.className = 'stage edit';
       li.innerHTML = `<div><input type="number" min="0" max="180" data-f="min" aria-label="Minutos en el plan base"></div>
         <div><input type="text" data-f="name" aria-label="Nombre de la etapa"><textarea data-f="what" rows="2" aria-label="Qué hacer"></textarea>
-        <div class="st-tools st-nums"><label>con 30 min <input type="number" min="0" max="180" step="0.5" data-f="low"></label>
+        <div class="st-tools st-nums"><label>en el mínimo <input type="number" min="0" max="180" step="0.5" data-f="low"></label>
         <label>peso extra <input type="number" min="0" max="1" step="0.05" data-f="w"></label>
         <label>emergencia <input type="number" min="0" max="60" step="0.5" data-f="emerg"></label>
         <label><input type="checkbox" data-f="fixed"> siempre igual</label></div>

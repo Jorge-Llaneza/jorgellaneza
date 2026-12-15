@@ -57,18 +57,20 @@ Known open issues:
 
 ## Sesión (`session/`)
 
-Spanish UI. A countdown timer for the user's daily practice plan (`C:\Users\jorge\Desktop\JORGE\_Proyectos\plan-estudio-diario.md`). The plan's six stages are `DEFAULT_PLAN` in `script.js`:
+Spanish UI. A countdown timer for the user's daily practice plan (`C:\Users\jorge\Desktop\JORGE\_Proyectos\plan-estudio-diario.md`). The plan's eight stages are `DEFAULT_PLAN` in `script.js`:
 
-| Stage | `min` (T=60) | `low` (T=30) | `w` (T>60) | `emerg` |
+| Stage | `min` (T=80) | `low` (T=50) | `w` (T>80) | `emerg` |
 | --- | --- | --- | --- | --- |
 | Escalas | 10 | 6 | 0.1 | 10 |
 | Técnica | 5 | 2 | 0.2 | 0 |
 | Repertorio (`block: 25`) | 20 | 4 | 0.5 | 0 |
 | Lectura a primera vista | 10 | 5 | 0.1 | 5 |
 | Oído | 5 | 3 | 0.1 | 0 |
+| Afinar el canto (`fixed`) | 10 | 10 | 0 | 0 |
 | Teoría / armonía (`fixed`) | 10 | 10 | 0 | 10 |
+| Arreglar / componer (`fixed`) | 10 | 10 | 0 | 0 |
 
-If the file changes, update `DEFAULT_PLAN` too. The user's edited plan lives in storage (the editor exposes `min`, `low`, `w`, `emerg` and `fixed`), and "Volver al plan original" resets to `DEFAULT_PLAN`. Plans saved before these fields existed are filled in from the default stage with the same id (`migrateStage`).
+If the file changes, update `DEFAULT_PLAN` too. The user's edited plan lives in storage (the editor exposes `min`, `low`, `w`, `emerg` and `fixed`), and "Volver al plan original" resets to `DEFAULT_PLAN`. Plans saved before these fields existed are filled in from the default stage with the same id (`migrateStage`), and plans saved before `PLAN_V` 2 get the stages in `ADDED` (canto after oído, arreglo at the end) once, by `addStages`; `planV` is stored next to `plan`.
 
 The plan's notes are built in:
 - **Fitting the time:** "Hoy tengo T min" runs `fitPlan`, the plan file's formula. With base = sum of `min` and floor = sum of `low`: above base, each stage gets `min + w·(T − base)`; between floor and base, `low + (min − low)·(T − floor)/(base − floor)`; under floor, the emergency plan (`emerg`: escalas 10, lectura 5, teoría 10), shrunk around the fixed stages if even that doesn't fit. `fixed` stages never change. Minutes are rounded to halves (`roundShare`, largest remainder, so the total holds), or to fives with the "Redondear a múltiplos de 5" setting (`round5`).
