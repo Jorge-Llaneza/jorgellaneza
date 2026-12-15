@@ -49,7 +49,7 @@ Timing weighs more at fast tempi. The global score is that weighted mean × (sha
 
 MIDI timestamps and clicks share `performance.now()` via `AudioContext.getOutputTimestamp()`.
 
-Saves under the KV key `escalas-v1` (`{settings, history, ladder}`). It's **local only**: the key is deliberately not in `SYNCED`.
+Saves under the KV key `escalas-v1` (`{settings, history, ladder}`), which syncs to Firestore (it is in `SYNCED` and `/music/escalas/` is in the `SYNC` path test), so the escalera tempos and the history follow the user across devices.
 
 Known open issues:
 - An up-and-down take abandoned before the top can misalign in `align()` and give an absurd timing score.
