@@ -1,21 +1,22 @@
 # music/
 
-Piano practice under one hub: two drills and a practice timer. Plain HTML/CSS/JS, no build step; see the root `CLAUDE.md` for repo-wide rules (no shared code except `kv.js`, every page links back, push to `master` = deploy).
+Piano and voice practice under one hub: two piano drills, a singing drill and a practice timer. Plain HTML/CSS/JS, no build step; see the root `CLAUDE.md` for repo-wide rules (no shared code except `kv.js`, every page links back, push to `master` = deploy).
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Hub, in English: links to the three apps plus the `/` back link. No saved state, no manifest. Inline styles; paper/ink palette with each app's colour (Notes blue `#24518a`, Escalas red `#a3312a`, Sesión green `#2e6a55`), a staff of five hairlines behind the heading, dark mode. |
+| `index.html` | Hub, in English: links to the four apps plus the `/` back link. No saved state, no manifest. Inline styles; paper/ink palette with each app's colour (Notes blue `#24518a`, Escalas red `#a3312a`, Canto wine `#7a2e5c`, Sesión green `#2e6a55`), a staff of five hairlines behind the heading, dark mode. |
 | `notes/` | **Notes**, English-language sight-reading trainer. |
 | `escalas/` | **Escalas**, Spanish-language MIDI scale trainer. |
+| `canto/` | **Canto**, Spanish-language singing-in-tune trainer (microphone). |
 | `session/` | **Sesión**, Spanish-language practice timer that runs the daily plan stage by stage. |
 
 Each app is self-contained: `index.html`, `styles.css`, `script.js`, `kv.js` (verbatim copy, must stay identical to the root one), `favicon.svg`, `icon-192/512.png`, `manifest.webmanifest` (scope, `start_url` and `id` = `/music/<app>/`). Their back pill (`.home-link`) says "← Music" and points to `/music/`; the hub's points to `/`.
 
 Both used to live at `/notes/` and `/escalas/`. Those directories now hold only an `index.html` that redirects to the new path, for old bookmarks and installed apps; keep them. Saved data didn't move: it's keyed by KV key, not by path, in the one shared IndexedDB database.
 
-The apps share no code and have different designs; don't merge them. Both read MIDI the same way (Web MIDI, `ev.timeStamp` on the `performance.now()` clock).
+The apps share no code and have different designs; don't merge them. Notes and Escalas read MIDI the same way (Web MIDI, `ev.timeStamp` on the `performance.now()` clock); Notes and Canto both detect pitch from the mic with the McLeod method, each with its own copy.
 
 ## Notes (`notes/`)
 
@@ -55,6 +56,22 @@ Known open issues:
 - An up-and-down take abandoned before the top can misalign in `align()` and give an absurd timing score.
 - The "light accent doesn't count" message still costs a few points, because the spread is taken as an RMS around 0 after removing the accent.
 
+## Canto (`canto/`)
+
+Spanish UI, for the plan's "Afinar el canto" stage. The piano (a small additive Web Audio synth) gives the reference and the user sings into the mic. Everything is in `script.js`, wrapped in `KV.ready.then`.
+
+- **Exercises** (`makePrompt`): *la nota* (hear it, sing it), *intervalos* (2m–8J, up/down, from a root that keeps both notes in range), *escalas* and *arpegios* (major, natural minor, harmonic minor: chord + tonic, then sing up and down at your own pace; 5 notes if the octave doesn't fit the range), *eco* (chord, then a 4-note stepwise phrase to sing back). A round is 5/10/20 prompts; each prompt has one or more targets `{m, k, label, up}`, where `k` is what the target is scored under (`nota`, `i+7`/`i-3`, `g:major:3`).
+- **Range:** voice-type chips set a comfortable `lo`–`hi` (MIDI), or two selects. Note names use scientific octaves (Do4 = middle C), solfège or letters.
+- **Pitch:** McLeod pitch method on a 2048-sample analyser every animation frame, a 3-frame median, voiced if RMS ≥ 0.01 and clarity ≥ 0.82. The mic is ignored (`gateUntil`) while the piano sounds and 0.15 s after, so it doesn't hear the reference; headphones still help.
+- **Detection** (`listenFrame`): a *stretch* is voiced frames within 40 cents of their recent median; once it lasts the hold time (0.6/0.8/1.5 s) it is judged, skipping its first 0.15 s. Within 50 cents of the target (any octave, with `anyOct`) is a hit; otherwise the app names the note sung and keeps listening until the 10 s `TIMEOUT`. Each result records cents, SD, drift (second half − first half), time from first voice to the stretch (`st`), and a scoop flag (the frames just before were > 60 cents below).
+- **Check:** with `check`, the right note plays after each target.
+- **Scores:** afinación 100 at ≤ 5 cents, 0 at ≥ 40; estabilidad 100 at SD ≤ 6, 0 at ≥ 30; entrada 100 at ≤ 0.25 s, 0 at ≥ 2 s. Global = (0.6·afin + 0.25·estab + 0.15·entrada) × share right at the first try. `findings` gives `{text, tip, rank, tone}` (overall flat/sharp, a given interval or degree off by ≥ 15 cents beyond the overall bias, wrong notes, wobble, sagging, scooping, slow entry); the highest rank leads the result screen as "Trabaja esto ahora".
+- **Screens:** the singing screen draws the voice on a canvas, ±2.5 semitones around the target with the ±10/±25-cent bands; *Afinador libre* is the same screen with no target. The result has an SVG dot chart of cents per note. The menu side aggregates the last 40 rounds per interval (↑/↓) and per scale degree.
+
+Saves under the KV key `canto-v1` (`{settings, history}`, history capped at 120 rounds with compact items `{k, c, f, h}`), which syncs to Firestore (it is in `SYNCED` and `/music/canto/` is in the `SYNC` path test).
+
+Tested with headless Chrome over CDP: a fake `getUserMedia` returns an oscillator stream that "sings" the reference (read by hooking `AudioParam.value`) with a set offset, scoop or wrong first note.
+
 ## Sesión (`session/`)
 
 Spanish UI. A countdown timer for the user's daily practice plan (`C:\Users\jorge\Desktop\JORGE\_Proyectos\plan-estudio-diario.md`). The plan's eight stages are `DEFAULT_PLAN` in `script.js`:
@@ -79,7 +96,7 @@ The plan's notes are built in:
 - **Weekly ear day:** a checkbox, or a fixed weekday in Ajustes, swaps in each stage's `ear` variant (Oído → chords by ear, Teoría → a long dictation).
 - **Tension reminder:** "Si notas tensión en el brazo, para y suelta" stays on the timer screen.
 
-Escalas and Lectura link to `/music/escalas/` and `/music/notes/` in a new tab, so the timer keeps running.
+Escalas, Lectura and Afinar el canto link to `/music/escalas/`, `/music/notes/` and `/music/canto/` in a new tab, so the timer keeps running. A stored plan gets a link added later from the default stage with the same id (`addLink`).
 
 Timing:
 - **State:** the running session is `run` (`{stages, idx, acc, seg, base, start, ear}`). `seg` is the `Date.now()` when the current running stretch began, or `null` when paused.

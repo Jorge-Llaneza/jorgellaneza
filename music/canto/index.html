@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Canto · ¿la estás dando?</title>
+  <meta name="description" content="Suena una nota, un intervalo o una escala en el piano, la cantas al micrófono y te dice cuántos cents te desvías, si la nota se mueve al sostenerla y si entras desde abajo.">
+  <meta name="theme-color" content="#f3eee6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161314" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Canto · ¿la estás dando?">
+  <meta property="og:description" content="El piano da la nota, tú la cantas y ves la línea de tu voz contra la franja de ±10 cents.">
+  <meta property="og:url" content="https://jorgellaneza.es/music/canto/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Canto · ¿la estás dando?">
+  <meta name="twitter:description" content="Notas, intervalos y escalas cantadas, medidas en cents.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="home-link" href="/music/" title="Volver a Music"><span aria-hidden="true">&larr;</span> Music</a>
+  <main class="app">
+
+    <!-- MENÚ -->
+    <section class="screen" id="screen-menu" data-active="true" aria-labelledby="menu-title">
+      <header class="masthead">
+        <p class="eyebrow">Canto · micrófono</p>
+        <h1 id="menu-title">El piano da la nota.<br><em>Tú la cantas.</em></h1>
+        <p class="lead">Suena una nota, un intervalo o el acorde de una escala. La cantas y ves tu voz como una línea contra la franja de la nota: cuántos cents te quedas corto o te pasas, si la nota tiembla al sostenerla y si entras desde abajo. Mejor con auriculares, para que el micro no oiga el piano.</p>
+        <p class="mic-line" id="mic-line" aria-live="polite"></p>
+      </header>
+
+      <div class="menu-grid">
+        <form class="settings" id="settings" onsubmit="return false">
+          <fieldset>
+            <legend>Tu voz</legend>
+            <div class="chips">
+              <label><input type="radio" name="voice" value="bajo"><span>Bajo</span></label>
+              <label><input type="radio" name="voice" value="bar"><span>Barítono</span></label>
+              <label><input type="radio" name="voice" value="ten"><span>Tenor</span></label>
+              <label><input type="radio" name="voice" value="alt"><span>Contralto</span></label>
+              <label><input type="radio" name="voice" value="mez"><span>Mezzo</span></label>
+              <label><input type="radio" name="voice" value="sop"><span>Soprano</span></label>
+            </div>
+            <div class="range-row">
+              <label>de <select name="lo"></select></label>
+              <label>a <select name="hi"></select></label>
+            </div>
+            <p class="hint" id="range-hint"></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Ejercicios</legend>
+            <div class="chips">
+              <label><input type="checkbox" name="ex" value="nota"><span>La nota</span></label>
+              <label><input type="checkbox" name="ex" value="int"><span>Intervalos</span></label>
+              <label><input type="checkbox" name="ex" value="escala"><span>Escalas</span></label>
+              <label><input type="checkbox" name="ex" value="arp"><span>Arpegios</span></label>
+              <label><input type="checkbox" name="ex" value="eco"><span>Eco</span></label>
+            </div>
+            <p class="hint">La nota: suena y la repites. Intervalos: suena la de partida y cantas la otra. Escalas y arpegios: suena el acorde y la tónica y los cantas subiendo y bajando, a tu ritmo. Eco: el acorde y una frase de cuatro notas que repites.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Intervalos</legend>
+            <div class="chips" id="int-chips"></div>
+            <div class="chips">
+              <label><input type="radio" name="dir" value="both"><span>Suben y bajan</span></label>
+              <label><input type="radio" name="dir" value="up"><span>Solo suben</span></label>
+              <label><input type="radio" name="dir" value="down"><span>Solo bajan</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Escalas, arpegios y eco</legend>
+            <div class="chips">
+              <label><input type="checkbox" name="scales" value="major"><span>Mayor</span></label>
+              <label><input type="checkbox" name="scales" value="minor"><span>Menor natural</span></label>
+              <label><input type="checkbox" name="scales" value="harm"><span>Menor armónica</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Ronda</legend>
+            <div class="chips">
+              <label><input type="radio" name="len" value="5"><span>5 ejercicios</span></label>
+              <label><input type="radio" name="len" value="10"><span>10</span></label>
+              <label><input type="radio" name="len" value="20"><span>20</span></label>
+            </div>
+            <div class="chips">
+              <label><input type="radio" name="hold" value="0.6"><span>Sostener 0,6 s</span></label>
+              <label><input type="radio" name="hold" value="0.8"><span>0,8 s</span></label>
+              <label><input type="radio" name="hold" value="1.5"><span>1,5 s</span></label>
+            </div>
+            <p class="hint">Una nota cuenta cuando la sostienes ese tiempo sin moverte más de 40 cents. Más tiempo, más se nota si se cae.</p>
+          </fieldset>
+
+          <fieldset class="toggles">
+            <legend>Comprobar</legend>
+            <label><input type="checkbox" name="check"> <span>Al dar cada nota, tocar la correcta en el piano</span></label>
+            <label><input type="checkbox" name="anyOct"> <span>Me vale en cualquier octava</span></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Nombres</legend>
+            <div class="chips">
+              <label><input type="radio" name="names" value="solfege"><span>Do Re Mi</span></label>
+              <label><input type="radio" name="names" value="letters"><span>C D E</span></label>
+            </div>
+          </fieldset>
+
+          <div class="start-row">
+            <button type="button" class="start" id="start">Empezar a cantar <kbd>Enter</kbd></button>
+            <button type="button" class="ghost" id="free">Afinador libre</button>
+          </div>
+          <p class="hint warn" id="start-hint" aria-live="polite"></p>
+        </form>
+
+        <aside class="side">
+          <section class="progress" aria-labelledby="progress-title">
+            <h2 id="progress-title">Tu afinación</h2>
+            <p class="legend">Desviación media en cents de tus últimas 40 rondas, solo de las notas acertadas. ↑ ascendente, ↓ descendente; negativo es bajo.</p>
+            <div class="int-map" id="int-map"></div>
+            <div id="deg-block" hidden>
+              <h3>Grados de la escala</h3>
+              <div class="deg-map" id="deg-map"></div>
+            </div>
+            <p class="nota-line" id="nota-line"></p>
+            <h3>Últimas rondas</h3>
+            <ol class="recent" id="recent"></ol>
+            <button type="button" class="link-btn" id="reset">Borrar historial</button>
+          </section>
+
+          <section class="how" aria-labelledby="how-title">
+            <h2 id="how-title">Qué se mide</h2>
+            <dl>
+              <dt>Cents</dt>
+              <dd>Un semitono son 100 cents. Por debajo de unos 10 casi nadie oye la diferencia; a partir de 25 suena desafinado. La franja oscura de la gráfica es ±10, la clara ±25.</dd>
+              <dt>Afinación (60 %)</dt>
+              <dd>La media de tu voz mientras sostienes la nota, sin contar los primeros 0,15 s del ataque. 5 cents o menos es un 100; 40 o más, un 0. Además te digo si tiendes a quedarte bajo o alto, y en qué intervalos o grados.</dd>
+              <dt>Estabilidad (25 %)</dt>
+              <dd>Cuánto se mueve la nota mientras la sostienes (desviación típica): ±6 cents es un 100, ±30 un 0. También si se cae o se sube de la primera mitad a la segunda.</dd>
+              <dt>Entrada (15 %)</dt>
+              <dd>Lo que tardas desde que empiezas a cantar hasta estar en la nota: 0,25 s o menos es un 100, 2 s un 0. Si llegas resbalando desde abajo, te lo señalo.</dd>
+              <dt>A la primera</dt>
+              <dd>Si sostienes otra nota (a más de 50 cents), te lo digo y puedes buscar la buena durante 10 s, pero ya no cuenta como a la primera. La nota global se multiplica por la proporción de notas a la primera.</dd>
+              <dt>Octavas</dt>
+              <dd>Do4 es el do central. Con «cualquier octava», cantar la nota una octava más abajo o más arriba cuenta igual.</dd>
+            </dl>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- CANTAR -->
+    <section class="screen" id="screen-sing" aria-labelledby="s-title">
+      <div class="prompt">
+        <p class="eyebrow" id="s-eyebrow"></p>
+        <h2 class="s-title" id="s-title"></h2>
+        <p class="s-sub" id="s-sub"></p>
+      </div>
+      <div class="targets" id="targets" hidden></div>
+      <p class="s-status" id="s-status" aria-live="polite">&nbsp;</p>
+
+      <div class="tracer">
+        <canvas id="trace" aria-hidden="true"></canvas>
+        <div class="readout" aria-live="off">
+          <span class="heard" id="r-note">–</span>
+          <span class="cents" id="r-cents"></span>
+          <span class="meter" title="Nivel del micrófono"><i id="level"></i></span>
+        </div>
+      </div>
+
+      <div class="sing-actions">
+        <button type="button" class="ghost" id="replay">Otra vez <kbd>Espacio</kbd></button>
+        <button type="button" class="link-btn" id="skip">Saltar <kbd>S</kbd></button>
+        <button type="button" class="link-btn" id="stop">Terminar <kbd>Esc</kbd></button>
+      </div>
+    </section>
+
+    <!-- RESULTADO -->
+    <section class="screen" id="screen-result" aria-labelledby="x-title">
+      <p class="eyebrow">Ronda terminada</p>
+      <h2 class="x-title" id="x-title"></h2>
+
+      <div class="scores">
+        <div class="score-main">
+          <span class="score-label">Afinación</span>
+          <span class="score-big"><span id="x-afin">–</span></span>
+          <span class="score-sub" id="x-afin-sub"></span>
+        </div>
+        <dl class="score-side">
+          <div><dt>Estabilidad</dt><dd id="x-estab">–</dd><span id="x-estab-sub"></span></div>
+          <div><dt>Entrada</dt><dd id="x-entrada">–</dd><span id="x-entrada-sub"></span></div>
+          <div><dt>A la primera</dt><dd id="x-first">–</dd><span id="x-first-sub"></span></div>
+          <div><dt>Global</dt><dd id="x-all">–</dd><span id="x-all-sub"></span></div>
+        </dl>
+      </div>
+
+      <div class="focus" id="x-focus"></div>
+      <details class="more" id="x-more">
+        <summary>Todo el detalle</summary>
+        <ul class="findings" id="x-findings"></ul>
+      </details>
+
+      <section class="chart-block">
+        <h3>Nota a nota</h3>
+        <p class="chart-note" id="x-chart-note"></p>
+        <div class="chart-scroll"><svg id="x-chart" role="img"></svg></div>
+      </section>
+
+      <div class="result-actions">
+        <button type="button" class="start" id="again">Otra ronda <kbd>Enter</kbd></button>
+        <button type="button" class="link-btn" id="to-menu">Ajustes <kbd>Esc</kbd></button>
+      </div>
+    </section>
+
+  </main>
+
+  <noscript><p class="noscript">Esta app funciona con JavaScript. Actívalo para cantar.</p></noscript>
+  <script src="kv.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

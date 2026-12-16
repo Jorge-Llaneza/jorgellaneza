@@ -21,7 +21,7 @@ KV.ready.then(() => {
       what: 'Intervalos y dictados melódicos de 2 a 4 compases (Tenuto / Complete Ear Trainer).',
       ear: { name: 'Oído: acordes', what: 'Identifica acordes de oído: mayor, menor, disminuido, aumentado, y luego séptimas.' } },
     { id: 'canto', name: 'Afinar el canto', min: 10, low: 10, w: 0, emerg: 0, fixed: true,
-      what: 'Da la nota en el piano y cántala; luego escalas e intervalos cantados, comprobando con el piano. Siempre 10 min.' },
+      what: 'Da la nota en el piano y cántala; luego escalas e intervalos cantados, comprobando con el piano. Siempre 10 min.', link: '/music/canto/' },
     { id: 'teoria', name: 'Teoría / armonía', min: 10, low: 10, w: 0, emerg: 10, fixed: true,
       what: 'Un ejercicio escrito al día, o composición. Es la lección diaria: siempre 10 min.',
       ear: { name: 'Dictado largo', what: 'Hoy, en lugar de teoría, un dictado melódico largo: escúchalo entero, escribe el ritmo y luego las notas.' } },
@@ -36,7 +36,7 @@ KV.ready.then(() => {
   const REST_MIN = 2;
   const REST_STAGE = { id: 'pausa', name: 'Pausa', rest: true,
     what: 'Levántate y suelta brazos, hombros y muñecas. Nada de piano: vuelves con el antebrazo suelto.' };
-  const LINK_TEXT = { '/music/escalas/': 'Abrir Escalas, que mide lo pareja que sale', '/music/notes/': 'Abrir Notes para leer notas sueltas' };
+  const LINK_TEXT = { '/music/escalas/': 'Abrir Escalas, que mide lo pareja que sale', '/music/notes/': 'Abrir Notes para leer notas sueltas', '/music/canto/': 'Abrir Canto, que mide la afinación en cents' };
   const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const DAY_SHORT = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
   const HISTORY_MAX = 500;
@@ -67,7 +67,7 @@ KV.ready.then(() => {
       if (raw && typeof raw === 'object') {
         return {
           planV: PLAN_V,
-          plan: Array.isArray(raw.plan) && raw.plan.length ? addStages(raw.plan.map(migrateStage), +raw.planV || 1) : clone(DEFAULT_PLAN),
+          plan: Array.isArray(raw.plan) && raw.plan.length ? addStages(raw.plan.map(migrateStage).map(addLink), +raw.planV || 1) : clone(DEFAULT_PLAN),
           settings: { ...DEFAULTS.settings, ...raw.settings },
           history: Array.isArray(raw.history) ? raw.history : [],
           run: raw.run && Array.isArray(raw.run.stages) ? raw.run : null,
@@ -87,6 +87,11 @@ KV.ready.then(() => {
     for (const k of ['fixed', 'block', 'keep']) if (d[k] !== undefined) out[k] = d[k];
     if (+s.min === d.min) out.what = d.what;
     return out;
+  }
+  // Links to drills added after a plan was saved (canto) reach the stored stage with the same id.
+  function addLink(s) {
+    const d = DEFAULT_PLAN.find((x) => x.id === s.id);
+    return d && d.link && s.link === undefined ? { ...s, link: d.link } : s;
   }
   function addStages(plan, v) {
     if (v >= PLAN_V) return plan;

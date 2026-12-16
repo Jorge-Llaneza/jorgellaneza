@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Music · piano practice</title>
-  <meta name="description" content="Piano practice: Notes, for sight-reading on treble, bass and grand staff; Escalas, which measures on a MIDI keyboard how even your scales are note by note; and Sesión, a timer for the daily practice hour.">
+  <title>Music · piano and voice practice</title>
+  <meta name="description" content="Piano and voice practice: Notes, for sight-reading on treble, bass and grand staff; Escalas, which measures on a MIDI keyboard how even your scales are note by note; Canto, which measures in cents how in tune you sing; and Sesión, a timer for the daily practice hour.">
   <meta name="theme-color" content="#f2eee5" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="Music">
-  <meta property="og:description" content="Read the note and play it; play the scale and see which finger hits too hard. Two piano drills.">
+  <meta property="og:description" content="Read the note and play it; play the scale and see which finger hits too hard; sing the note and see how many cents off you are.">
   <meta property="og:url" content="https://jorgellaneza.es/music/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Music">
-  <meta name="twitter:description" content="Read the note and play it; play the scale and see which finger hits too hard. Two piano drills.">
+  <meta name="twitter:description" content="Read the note and play it; play the scale and see which finger hits too hard; sing the note and see how many cents off you are.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,6 +29,7 @@
       --notes: #24518a;
       --scales: #a3312a;
       --session: #2e6a55;
+      --canto: #7a2e5c;
       --hover: rgba(27, 26, 24, 0.04);
     }
     @media (prefers-color-scheme: dark) {
@@ -40,6 +41,7 @@
         --notes: #82aee6;
         --scales: #e0675c;
         --session: #7cc4a6;
+        --canto: #d98bb8;
         --hover: rgba(236, 232, 223, 0.05);
       }
     }
@@ -120,6 +122,7 @@
     .notes .name { color: var(--notes); }
     .scales .name { color: var(--scales); }
     .session .name { color: var(--session); }
+    .canto .name { color: var(--canto); }
     .desc { display: block; margin-top: 8px; color: var(--muted); max-width: 58ch; }
     .meta {
       display: block;
@@ -155,7 +158,7 @@
     <header>
       <h1>Music<em>.</em></h1>
     </header>
-    <p class="intro">Two piano drills and the timer that holds the practice hour together. One drill trains your eyes on the staff, the other your fingers on the keys.</p>
+    <p class="intro">Two piano drills, one for the voice, and the timer that holds the practice hour together. One drill trains your eyes on the staff, one your fingers on the keys, one your ear through your own singing.</p>
 
     <main>
       <ul class="apps">
@@ -182,18 +185,29 @@
           </a>
         </li>
         <li>
+          <a class="app canto" href="canto/">
+            <img src="canto/favicon.svg" alt="">
+            <div>
+              <span class="name">Canto</span>
+              <span class="desc">The piano gives a note, an interval or a scale&rsquo;s chord; you sing it into the mic and watch your voice as a line against the note&rsquo;s &plusmn;10-cent band. It tells you how far off you were, whether the note wobbles or sags while you hold it, and which intervals you sing flat.</span>
+              <span class="meta">Singing in tune &middot; Spanish</span>
+            </div>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li>
           <a class="app session" href="session/">
             <img src="session/favicon.svg" alt="">
             <div>
               <span class="name">Sesión</span>
-              <span class="desc">The daily practice hour as a countdown: scales 10, technique 5, repertoire 20, sight-reading 10, ear 5, theory 10. A bell at every change of stage, a metronome, and when you have less time it shortens the rest but never scales or reading.</span>
+              <span class="desc">The daily practice hour as a countdown: scales 10, technique 5, repertoire 20, sight-reading 10, ear 5, singing 10, theory 10, arranging 10. A bell at every change of stage, a metronome, and when you have less time it shortens the rest but never scales or reading.</span>
               <span class="meta">Practice timer &middot; Spanish</span>
             </div>
             <span class="arrow" aria-hidden="true">&rarr;</span>
           </a>
         </li>
       </ul>
-      <p class="note">Escalas needs a MIDI keyboard and Chrome, Edge, Opera or Firefox (Safari has no Web MIDI). Notes follows your progress across devices once you sign in on <a href="/">jorgellaneza.es</a>; Escalas and Sesión keep their history in this browser.</p>
+      <p class="note">Escalas needs a MIDI keyboard and Chrome, Edge, Opera or Firefox (Safari has no Web MIDI); Canto needs a microphone, and headphones help. All four follow your progress across devices once you sign in on <a href="/">jorgellaneza.es</a>.</p>
     </main>
   </div>
 </body>
