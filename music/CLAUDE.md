@@ -58,19 +58,57 @@ Known open issues:
 
 ## Canto (`canto/`)
 
-Spanish UI, for the plan's "Afinar el canto" stage. The piano (a small additive Web Audio synth) gives the reference and the user sings into the mic. Everything is in `script.js`, wrapped in `KV.ready.then`.
+Spanish UI, for the plan's "Afinar el canto" stage. The piano (a small additive Web Audio synth, or a held organ-like tone with `tone: 'organ'`) gives the reference and the user sings into the mic. Everything is in `script.js`, wrapped in `KV.ready.then`. Version 2 followed a review by a singing teacher (vibrato, slides, relative intervals, blind mode, drone).
 
-- **Exercises** (`makePrompt`): *la nota* (hear it, sing it), *intervalos* (2m–8J, up/down, from a root that keeps both notes in range), *escalas* and *arpegios* (major, natural minor, harmonic minor: chord + tonic, then sing up and down at your own pace; 5 notes if the octave doesn't fit the range), *eco* (chord, then a 4-note stepwise phrase to sing back). A round is 5/10/20 prompts; each prompt has one or more targets `{m, k, label, up}`, where `k` is what the target is scored under (`nota`, `i+7`/`i-3`, `g:major:3`).
-- **Range:** voice-type chips set a comfortable `lo`–`hi` (MIDI), or two selects. Note names use scientific octaves (Do4 = middle C), solfège or letters.
-- **Pitch:** McLeod pitch method on a 2048-sample analyser every animation frame, a 3-frame median, voiced if RMS ≥ 0.01 and clarity ≥ 0.82. The mic is ignored (`gateUntil`) while the piano sounds and 0.15 s after, so it doesn't hear the reference; headphones still help.
-- **Detection** (`listenFrame`): a *stretch* is voiced frames within 40 cents of their recent median; once it lasts the hold time (0.6/0.8/1.5 s) it is judged, skipping its first 0.15 s. Within 50 cents of the target (any octave, with `anyOct`) is a hit; otherwise the app names the note sung and keeps listening until the 10 s `TIMEOUT`. Each result records cents, SD, drift (second half − first half), time from first voice to the stretch (`st`), and a scoop flag (the frames just before were > 60 cents below).
-- **Check:** with `check`, the right note plays after each target.
-- **Scores:** afinación 100 at ≤ 5 cents, 0 at ≥ 40; estabilidad 100 at SD ≤ 6, 0 at ≥ 30; entrada 100 at ≤ 0.25 s, 0 at ≥ 2 s. Global = (0.6·afin + 0.25·estab + 0.15·entrada) × share right at the first try. `findings` gives `{text, tip, rank, tone}` (overall flat/sharp, a given interval or degree off by ≥ 15 cents beyond the overall bias, wrong notes, wobble, sagging, scooping, slow entry); the highest rank leads the result screen as "Trabaja esto ahora".
-- **Screens:** the singing screen draws the voice on a canvas, ±2.5 semitones around the target with the ±10/±25-cent bands; *Afinador libre* is the same screen with no target. The result has an SVG dot chart of cents per note. The menu side aggregates the last 40 rounds per interval (↑/↓) and per scale degree.
+**Session.** `mode: 'guided'` runs `GUIDE` for about 10 min by elapsed time: siren warm-up 1 min, la nota/memoria 1.5, grados/intervalos 3, escalas/arpegios with drone 2, eco blind 2. `mode: 'free'` mixes the ticked exercises for 5/10/20 prompts. With `tonal` the whole round stays in one key (`round.key`) and the first prompt that uses it starts with a I-IV-V-I cadence.
 
-Saves under the KV key `canto-v1` (`{settings, history}`, history capped at 120 rounds with compact items `{k, c, f, h}`), which syncs to Firestore (it is in `SYNCED` and `/music/canto/` is in the `SYNC` path test).
+**Exercises** (`makePrompt`). Each prompt has targets `{m, k, label}`; `k` groups them for findings:
+- *calent*: a siren that follows a line (`glideAt`, scored only as "% of the time on the line") or a slide into the band; never recorded.
+- *nota*, *memoria*: hear and sing. Memoria waits 3–5 s first; sometimes it asks for the round's tonic without hearing it. Keys `nota`, `mem`, `memt`.
+- *grados*: chord and tonic, then a named degree (`g:kind:deg:s`).
+- *int*: sing the root (`raiz`), then the interval (`i+7`). Interval weights come from history (`intWeight`: misses and cents off).
+- *arm*: both notes together, sing the upper or lower (`a+7` / `a-7`).
+- *escala*, *arp*, *eco*: chord and tonic (eco adds a 4-note phrase), sung at the singer's pace; `g:kind:deg:u|d`.
 
-Tested with headless Chrome over CDP: a fake `getUserMedia` returns an oscillator stream that "sings" the reference (read by hooking `AudioParam.value`) with a set offset, scoop or wrong first note.
+**Pitch.** McLeod on a 2048-sample analyser each animation frame, a 3-frame median, voiced at RMS ≥ 0.01 and clarity ≥ 0.82. Without `phones` the mic is gated while the piano sounds; with `phones` it never is, which is what allows the drone (tonic + fifth, `startDrone`).
+
+**Detection** (`promptFrame`, time-based windows so refresh rate doesn't matter):
+- The raw pitch is smoothed over 0.3 s (`smoothAt`), which flattens a 4–8 Hz vibrato to a few cents.
+- A *stretch* ends on 0.12 s of silence or when the smoothed pitch leaves the median of its last 0.4 s by more than 50 cents.
+- At the hold time it is judged on the smoothed median of its last 60 %: within 50 cents of the target is a hit.
+- `anyOct` frees the octave of the first target only; that octave (`p.oct`) then holds for the prompt, so a 4th down can't pass for a 5th up.
+- A hit keeps being measured until the stretch ends or 3 s (`finalize`).
+
+**`finalize`** measures from where the voice settles (within 15 cents of its centre), not from the slide in:
+- centre (median) and SD of the smoothed curve;
+- drift over notes ≥ 1.2 s;
+- vibrato from the residual (4–8.5 Hz, ≥ ±15 cents, crossings with hysteresis; reported, never penalised);
+- scoop if the first 0.15 s, or the stretch just before, sat ≥ 50 cents below;
+- entry time from the later of voice start and target start.
+
+**Relative errors.** Item `r`, used by the maps and findings: for intervals it's the interval sung from the sung root; in scales it's against the first sung tonic; elsewhere it equals `c`. Over the drone, `c` and `r` may each take the just-intonation value (`JUST`) when closer (`j`). Scales also record tonal drift, last tonic minus first.
+
+**Checking and blind mode.** `check` plays the right notes at the end of each prompt (always after a miss, and mid-scale right after a timeout). Blind mode (`blind: off|auto|on`; auto from the 4th round) hides the trace and cents while singing and reveals the whole prompt's trace at the end.
+
+**Scores.**
+- afinación: 100 at ≤ 10 cents, 0 at ≥ 50;
+- estabilidad: on the smoothed curve, 100 at SD ≤ 8, 0 at ≥ 35;
+- entrada: first-try notes only, 100 at ≤ 0.25 s, 0 at ≥ 2 s;
+- global: (0.7·afin + 0.2·estab + 0.1·entrada) × (0.5 + 0.5·share right at the first try).
+
+`findings` covers:
+- overall bias (median, ≥ 12 cents, ≥ 5 hits);
+- per interval/degree (≥ 15 cents, against the bias unless already relative);
+- tonal drift, wrong notes, wobble, sagging, scooping, slow entry;
+- info on vibrato, just intonation and octave.
+
+The tips use the teacher's wording (clear vowel at speaking volume, "think it from above", stop with air to spare, listen and look at the graph afterwards).
+
+**Screens.** The trace stores `{t, m, tm}` points and draws the target band per run (`drawTrace`), including the siren path ahead. The free tuner shows note, cents, Hz and vibrato, and calibrates the range: the lowest/highest comfortable held note ±2 semitones (`calibrate`). Voice presets stay under an untrained passaggio; with no preset the default range is Do3–Do4. The menu side aggregates the last 40 rounds per interval (↑/↓) and degree, plus the mean error per week.
+
+Saves under the KV key `canto-v1` (`{settings, history}`, settings versioned by `sv`; history capped at 120 rounds with compact items `{k, c, r, f, h}`), which syncs to Firestore (it is in `SYNCED` and `/music/canto/` is in the `SYNC` path test).
+
+**Tests.** Tested with headless Chrome over CDP. A fake `getUserMedia` returns an oscillator stream that sings the current targets, read from `window.__canto.state()`; that hook only exists on `localhost`. The fake can add an offset, a root offset, vibrato (LFO on detune), scoops, wrong first notes or legato.
 
 ## Sesión (`session/`)
 

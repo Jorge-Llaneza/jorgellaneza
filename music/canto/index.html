@@ -33,7 +33,7 @@
       <header class="masthead">
         <p class="eyebrow">Canto · micrófono</p>
         <h1 id="menu-title">El piano da la nota.<br><em>Tú la cantas.</em></h1>
-        <p class="lead">Suena una nota, un intervalo o el acorde de una escala. La cantas y ves tu voz como una línea contra la franja de la nota: cuántos cents te quedas corto o te pasas, si la nota tiembla al sostenerla y si entras desde abajo. Mejor con auriculares, para que el micro no oiga el piano.</p>
+        <p class="lead">Suena una nota, un intervalo o la cadencia de una tonalidad. La cantas y ves tu voz como una línea contra la franja de la nota: cuántos cents te quedas corto o te pasas, si la nota se mueve al sostenerla y si entras desde abajo. Con auriculares puedes cantar sobre un dron.</p>
         <p class="mic-line" id="mic-line" aria-live="polite"></p>
       </header>
 
@@ -57,16 +57,39 @@
           </fieldset>
 
           <fieldset>
-            <legend>Ejercicios</legend>
+            <legend>Sesión</legend>
             <div class="chips">
-              <label><input type="checkbox" name="ex" value="nota"><span>La nota</span></label>
-              <label><input type="checkbox" name="ex" value="int"><span>Intervalos</span></label>
-              <label><input type="checkbox" name="ex" value="escala"><span>Escalas</span></label>
-              <label><input type="checkbox" name="ex" value="arp"><span>Arpegios</span></label>
-              <label><input type="checkbox" name="ex" value="eco"><span>Eco</span></label>
+              <label><input type="radio" name="mode" value="guided"><span>Guiada, 10 min</span></label>
+              <label><input type="radio" name="mode" value="free"><span>A mi gusto</span></label>
             </div>
-            <p class="hint">La nota: suena y la repites. Intervalos: suena la de partida y cantas la otra. Escalas y arpegios: suena el acorde y la tónica y los cantas subiendo y bajando, a tu ritmo. Eco: el acorde y una frase de cuatro notas que repites.</p>
+            <p class="hint" id="guided-hint">Calentamiento con sirenas (1 min), la nota y la memoria (1,5 min), grados e intervalos en una tonalidad (3 min), escalas y arpegios con dron si usas auriculares (2 min) y eco a ciegas (2 min).</p>
           </fieldset>
+
+          <div id="free-fields">
+            <fieldset>
+              <legend>Ejercicios</legend>
+              <div class="chips">
+                <label><input type="checkbox" name="ex" value="calent"><span>Calentamiento</span></label>
+                <label><input type="checkbox" name="ex" value="nota"><span>La nota</span></label>
+                <label><input type="checkbox" name="ex" value="memoria"><span>Memoria</span></label>
+                <label><input type="checkbox" name="ex" value="grados"><span>Grados</span></label>
+                <label><input type="checkbox" name="ex" value="int"><span>Intervalos</span></label>
+                <label><input type="checkbox" name="ex" value="arm"><span>Armónicos</span></label>
+                <label><input type="checkbox" name="ex" value="escala"><span>Escalas</span></label>
+                <label><input type="checkbox" name="ex" value="arp"><span>Arpegios</span></label>
+                <label><input type="checkbox" name="ex" value="eco"><span>Eco</span></label>
+              </div>
+              <p class="hint">Memoria: suena, unos segundos de silencio y la cantas; a veces te pide la tónica sin oírla. Grados: te digo un grado de la tonalidad y lo cantas. Intervalos: cantas la nota de partida y saltas. Armónicos: suenan las dos juntas y cantas la de arriba o la de abajo. Eco: el acorde y una frase de cuatro notas que repites.</p>
+            </fieldset>
+            <fieldset>
+              <legend>Ronda</legend>
+              <div class="chips">
+                <label><input type="radio" name="len" value="5"><span>5 ejercicios</span></label>
+                <label><input type="radio" name="len" value="10"><span>10</span></label>
+                <label><input type="radio" name="len" value="20"><span>20</span></label>
+              </div>
+            </fieldset>
+          </div>
 
           <fieldset>
             <legend>Intervalos</legend>
@@ -76,36 +99,58 @@
               <label><input type="radio" name="dir" value="up"><span>Solo suben</span></label>
               <label><input type="radio" name="dir" value="down"><span>Solo bajan</span></label>
             </div>
+            <p class="hint">Para empezar: 2ª mayor, 3ª mayor, 5ª y octava. Los que más fallas salen más a menudo.</p>
           </fieldset>
 
           <fieldset>
-            <legend>Escalas, arpegios y eco</legend>
+            <legend>Tonalidad</legend>
             <div class="chips">
               <label><input type="checkbox" name="scales" value="major"><span>Mayor</span></label>
               <label><input type="checkbox" name="scales" value="minor"><span>Menor natural</span></label>
               <label><input type="checkbox" name="scales" value="harm"><span>Menor armónica</span></label>
             </div>
+            <div class="toggles">
+              <label><input type="checkbox" name="tonal"> <span>Toda la ronda en la misma tonalidad, empezando con una cadencia</span></label>
+            </div>
           </fieldset>
 
           <fieldset>
-            <legend>Ronda</legend>
+            <legend>Sonido</legend>
             <div class="chips">
-              <label><input type="radio" name="len" value="5"><span>5 ejercicios</span></label>
-              <label><input type="radio" name="len" value="10"><span>10</span></label>
-              <label><input type="radio" name="len" value="20"><span>20</span></label>
+              <label><input type="radio" name="tone" value="piano"><span>Piano</span></label>
+              <label><input type="radio" name="tone" value="organ"><span>Tono sostenido</span></label>
             </div>
+            <div class="toggles">
+              <label><input type="checkbox" name="phones"> <span>Uso auriculares: el micro no oye el piano y puedo cantar con dron</span></label>
+              <label id="drone-label"><input type="checkbox" name="drone"> <span>Dron de tónica y quinta en grados, escalas y arpegios</span></label>
+            </div>
+            <p class="hint">Un tono sostenido es más fácil de igualar que una nota de piano que se apaga. Sin auriculares, el micro deja de escuchar mientras suena el piano.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Ver la línea</legend>
             <div class="chips">
-              <label><input type="radio" name="hold" value="0.6"><span>Sostener 0,6 s</span></label>
+              <label><input type="radio" name="blind" value="off"><span>Siempre</span></label>
+              <label><input type="radio" name="blind" value="auto"><span>A ciegas a partir de la 4ª ronda</span></label>
+              <label><input type="radio" name="blind" value="on"><span>Siempre a ciegas</span></label>
+            </div>
+            <p class="hint">A ciegas no ves la línea ni los cents mientras cantas: aparecen al terminar cada ejercicio. Si no, acabas afinando con los ojos, y eso no te sirve sin pantalla.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Sostener</legend>
+            <div class="chips">
+              <label><input type="radio" name="hold" value="0.6"><span>0,6 s</span></label>
               <label><input type="radio" name="hold" value="0.8"><span>0,8 s</span></label>
               <label><input type="radio" name="hold" value="1.5"><span>1,5 s</span></label>
             </div>
-            <p class="hint">Una nota cuenta cuando la sostienes ese tiempo sin moverte más de 40 cents. Más tiempo, más se nota si se cae.</p>
+            <p class="hint">Una nota se da por cantada cuando la sostienes ese tiempo. Se sigue midiendo mientras la mantengas, hasta 3 s: así se ve si se cae.</p>
           </fieldset>
 
           <fieldset class="toggles">
             <legend>Comprobar</legend>
-            <label><input type="checkbox" name="check"> <span>Al dar cada nota, tocar la correcta en el piano</span></label>
-            <label><input type="checkbox" name="anyOct"> <span>Me vale en cualquier octava</span></label>
+            <label><input type="checkbox" name="check"> <span>Al acabar cada ejercicio, tocar lo correcto en el piano (si fallas una nota, suena siempre)</span></label>
+            <label><input type="checkbox" name="anyOct"> <span>La primera nota me vale en cualquier octava</span></label>
           </fieldset>
 
           <fieldset>
@@ -118,7 +163,7 @@
 
           <div class="start-row">
             <button type="button" class="start" id="start">Empezar a cantar <kbd>Enter</kbd></button>
-            <button type="button" class="ghost" id="free">Afinador libre</button>
+            <button type="button" class="ghost" id="free">Afinador libre y tesitura</button>
           </div>
           <p class="hint warn" id="start-hint" aria-live="polite"></p>
         </form>
@@ -126,13 +171,18 @@
         <aside class="side">
           <section class="progress" aria-labelledby="progress-title">
             <h2 id="progress-title">Tu afinación</h2>
-            <p class="legend">Desviación media en cents de tus últimas 40 rondas, solo de las notas acertadas. ↑ ascendente, ↓ descendente; negativo es bajo.</p>
+            <p class="legend">Desviación media en cents de tus últimas 40 rondas, solo de las notas acertadas. Los intervalos se miden desde la nota de partida que cantaste; ↑ ascendente, ↓ descendente; negativo es bajo.</p>
             <div class="int-map" id="int-map"></div>
             <div id="deg-block" hidden>
               <h3>Grados de la escala</h3>
+              <p class="legend">Respecto a la tónica cantada. Pasa el ratón para ver subiendo y bajando.</p>
               <div class="deg-map" id="deg-map"></div>
             </div>
             <p class="nota-line" id="nota-line"></p>
+            <div id="weeks-block" hidden>
+              <h3>Por semana</h3>
+              <ol class="recent" id="weeks"></ol>
+            </div>
             <h3>Últimas rondas</h3>
             <ol class="recent" id="recent"></ol>
             <button type="button" class="link-btn" id="reset">Borrar historial</button>
@@ -143,16 +193,18 @@
             <dl>
               <dt>Cents</dt>
               <dd>Un semitono son 100 cents. Por debajo de unos 10 casi nadie oye la diferencia; a partir de 25 suena desafinado. La franja oscura de la gráfica es ±10, la clara ±25.</dd>
-              <dt>Afinación (60 %)</dt>
-              <dd>La media de tu voz mientras sostienes la nota, sin contar los primeros 0,15 s del ataque. 5 cents o menos es un 100; 40 o más, un 0. Además te digo si tiendes a quedarte bajo o alto, y en qué intervalos o grados.</dd>
-              <dt>Estabilidad (25 %)</dt>
-              <dd>Cuánto se mueve la nota mientras la sostienes (desviación típica): ±6 cents es un 100, ±30 un 0. También si se cae o se sube de la primera mitad a la segunda.</dd>
-              <dt>Entrada (15 %)</dt>
+              <dt>Afinación (70 %)</dt>
+              <dd>El centro de tu voz mientras sostienes la nota, sin el ataque ni el deslizamiento de entrada. 10 cents o menos es un 100; 50 o más, un 0. Los intervalos se miden desde la nota que cantaste al empezar y los grados desde tu tónica, no desde el piano: si das la de partida baja y saltas bien, el intervalo está bien.</dd>
+              <dt>Estabilidad (20 %)</dt>
+              <dd>Cuánto se mueve la nota al sostenerla, con la voz suavizada en 0,3 s: ±8 cents es un 100, ±35 un 0. El vibrato regular (de 4 a 8 Hz) no resta: se señala aparte. En notas de más de 1,2 s, también si se cae o se sube.</dd>
+              <dt>Entrada (10 %)</dt>
               <dd>Lo que tardas desde que empiezas a cantar hasta estar en la nota: 0,25 s o menos es un 100, 2 s un 0. Si llegas resbalando desde abajo, te lo señalo.</dd>
               <dt>A la primera</dt>
-              <dd>Si sostienes otra nota (a más de 50 cents), te lo digo y puedes buscar la buena durante 10 s, pero ya no cuenta como a la primera. La nota global se multiplica por la proporción de notas a la primera.</dd>
+              <dd>Si sostienes otra nota (a más de 50 cents), te lo digo y puedes buscar la buena durante 10 s, pero ya no cuenta como a la primera. La nota global se multiplica por 0,5 + 0,5 × la proporción a la primera.</dd>
+              <dt>Con dron</dt>
+              <dd>Sobre un dron, una 3ª mayor afinada «pura» queda 14 cents por debajo del piano. Las dos formas cuentan como afinadas.</dd>
               <dt>Octavas</dt>
-              <dd>Do4 es el do central. Con «cualquier octava», cantar la nota una octava más abajo o más arriba cuenta igual.</dd>
+              <dd>Do4 es el do central. Con «cualquier octava», la primera nota de cada ejercicio vale en otra octava; las siguientes tienen que seguir en esa, para que una 4ª hacia abajo no pase por una 5ª hacia arriba.</dd>
             </dl>
           </section>
         </aside>
@@ -169,13 +221,25 @@
       <div class="targets" id="targets" hidden></div>
       <p class="s-status" id="s-status" aria-live="polite">&nbsp;</p>
 
-      <div class="tracer">
+      <div class="tracer" id="tracer">
         <canvas id="trace" aria-hidden="true"></canvas>
         <div class="readout" aria-live="off">
           <span class="heard" id="r-note">–</span>
           <span class="cents" id="r-cents"></span>
+          <span class="extra" id="r-extra"></span>
           <span class="meter" title="Nivel del micrófono"><i id="level"></i></span>
         </div>
+        <p class="blind-note">A ciegas: escúchate. La línea sale al terminar.</p>
+      </div>
+      <p class="level-hint" id="level-hint" hidden>Te oigo flojo: canta a volumen de hablar o acércate al micro.</p>
+
+      <div class="calib" id="calib" hidden>
+        <p>Para medir tu tesitura, haz una sirena hasta tu nota más grave cómoda, sostenla y pulsa; luego lo mismo con la más aguda. Te dejo dos semitonos de margen por cada lado.</p>
+        <div class="calib-btns">
+          <button type="button" class="ghost" id="cal-lo">Esta es mi más grave</button>
+          <button type="button" class="ghost" id="cal-hi">Esta es mi más aguda</button>
+        </div>
+        <p class="calib-msg" id="calib-msg" aria-live="polite"></p>
       </div>
 
       <div class="sing-actions">

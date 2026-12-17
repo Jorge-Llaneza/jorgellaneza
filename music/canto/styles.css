@@ -361,3 +361,29 @@ h1 em { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .home-link, .chips span { transition: none; }
 }
+
+/* ---------- v2: blind mode, calibration, extras ---------- */
+.tracer .blind-note { display: none; }
+.tracer.blind canvas, .tracer.blind .heard, .tracer.blind .cents, .tracer.blind .extra { visibility: hidden; }
+.tracer.blind .blind-note {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+  font-family: var(--display);
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  color: var(--muted);
+}
+.extra { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); min-height: 1.2em; }
+.tg.done { border-color: var(--muted); color: var(--muted); }
+.level-hint { text-align: center; color: var(--mid); font-size: 0.92rem; margin: 10px 0 0; }
+.calib { margin: 18px auto 0; max-width: 62ch; text-align: center; }
+.calib p { color: var(--muted); font-size: 0.95rem; margin: 0 0 10px; }
+.calib-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.calib .calib-msg { color: var(--ink); margin-top: 10px; min-height: 1.4em; }
+.toggles label.off { opacity: 0.45; cursor: not-allowed; }
+.settings .toggles { margin-top: 10px; }
