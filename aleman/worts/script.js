@@ -179,18 +179,28 @@ KV.ready.then(() => {
     if (ms < 48 * HOUR) return `${Math.round(ms / HOUR)} h`;
     return `${Math.round(ms / DAY)} días`;
   }
-  function upWarn(el, info) {
+  function upWarn(el, info, pre = "") {
     el.hidden = info.n >= UP_MIN;
     if (el.hidden) return;
     let txt = info.n === 0 ? "Ahora ninguna palabra puede subir de nivel"
       : `Ahora solo ${info.n === 1 ? "1 palabra puede" : info.n + " palabras pueden"} subir de nivel`;
+    if (pre) txt = pre + txt[0].toLowerCase() + txt.slice(1);
     if (info.next < Infinity) txt += `; la próxima, dentro de ${fmtWait(info.next - Date.now())}`;
     el.textContent = txt + ".";
   }
+  // Lo que podría subir en cada modo (el mismo reparto de cartas que usa startRound).
+  const UP_MODES = {
+    train: () => upInfo((S.dir === "mix" ? ["esde", "dees"] : [S.dir]), MAX_M),
+    blitz: () => upInfo(["esde", "dees"], MC_CAP),
+    survival: () => upInfo(["esde", "dees"], MAX_M),
+  };
   function renderUpWarns() {
-    upWarn($("train-warn"), upInfo((S.dir === "mix" ? ["esde", "dees"] : [S.dir]), MAX_M));
-    upWarn($("warn-blitz"), upInfo(["esde", "dees"], MC_CAP));
-    upWarn($("warn-survival"), upInfo(["esde", "dees"], MAX_M));
+    upWarn($("train-warn"), UP_MODES.train());
+    ["blitz", "survival"].forEach((m) => upWarn($("warn-" + m), UP_MODES[m]()));
+  }
+  // En resultados: lo que podría subir si juegas otra ronda igual (Repaso → Training, como «Otra ronda»).
+  function renderAgainWarn() {
+    if (R) upWarn($("again-warn"), UP_MODES[R.mode === "review" ? "train" : R.mode](), "Otra ronda: ");
   }
 
   // Elige n cartas: primero hasta newLeft nuevas y las que toca practicar en aprendizaje (niveles
@@ -1035,7 +1045,8 @@ KV.ready.then(() => {
       ml.appendChild(li);
     });
     R.reviewCards = uniq.map((m) => ({ i: m.card.i, dir: m.card.dir }));
-    if (uniq.length) upWarn($("review-warn"), upInfo(null, MAX_M, R.reviewCards));
+    renderAgainWarn();
+    if (uniq.length) upWarn($("review-warn"), upInfo(null, MAX_M, R.reviewCards), "Repasar fallos: ");
     else $("review-warn").hidden = true;
   }
 
@@ -1098,7 +1109,13 @@ KV.ready.then(() => {
   $("btn-quit").addEventListener("click", quitRound);
   $("btn-again").addEventListener("click", () => startRound(R ? (R.mode === "review" ? "train" : R.mode) : "train"));
   // Los plazos vencen con la página abierta: el aviso se recalcula cada medio minuto.
-  setInterval(() => { if ($("screen-home").dataset.active === "true") renderUpWarns(); }, 30000);
+  setInterval(() => {
+    if ($("screen-home").dataset.active === "true") renderUpWarns();
+    if ($("screen-result").dataset.active === "true") {
+      renderAgainWarn();
+      if (R && R.reviewCards && R.reviewCards.length) upWarn($("review-warn"), upInfo(null, MAX_M, R.reviewCards), "Repasar fallos: ");
+    }
+  }, 30000);
   $("btn-review").addEventListener("click", () => R && startRound("review", R.reviewCards));
   $("btn-home").addEventListener("click", () => { R = null; renderHome(); show("home"); });
 
