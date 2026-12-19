@@ -224,6 +224,47 @@ KV.ready.then(() => {
     seenM(c);
   }
 
+  // Aviso cuando un modo apenas puede hacer subir nada: cuántas palabras podrían subir de nivel
+  // ahora mismo con las cartas de ese modo. Cuentan las nuevas (como mucho NEW_CAP por ronda) y
+  // las que ya han cumplido su plazo sin haber llegado al tope del modo (cap: MC_CAP si solo hay
+  // opciones). Una palabra cuenta una vez aunque tenga varias cartas. Con menos de UP_MIN se avisa.
+  const UP_MIN = 3;
+  function upInfo(dirs, cap, cards) {
+    const now = Date.now();
+    const words = new Map(); // i -> { k: 0 no puede, 1 nueva, 2 le toca; at: cuándo podrá }
+    (cards || NOUNS.flatMap((_, i) => dirs.map((dir) => ({ i, dir })))).forEach((c) => {
+      const st = S.mastery[cardKey(c)];
+      const w = words.get(c.i) || { k: 0, at: Infinity };
+      if (!st) w.k = Math.max(w.k, 1);
+      else if (st.m < cap) {
+        const at = (st.s ?? st.t) + GAP[st.m];
+        if (at <= now) w.k = 2; else w.at = Math.min(w.at, at);
+      }
+      words.set(c.i, w);
+    });
+    let due = 0, fresh = 0, next = Infinity;
+    words.forEach((w) => { if (w.k === 2) due++; else if (w.k === 1) fresh++; else next = Math.min(next, w.at); });
+    return { n: due + Math.min(fresh, NEW_CAP), next };
+  }
+  function fmtWait(ms) {
+    if (ms < HOUR) return `${Math.max(1, Math.ceil(ms / MIN))} min`;
+    if (ms < 48 * HOUR) return `${Math.round(ms / HOUR)} h`;
+    return `${Math.round(ms / DAY)} días`;
+  }
+  function upWarn(el, info) {
+    el.hidden = info.n >= UP_MIN;
+    if (el.hidden) return;
+    let txt = info.n === 0 ? "Ahora ninguna palabra puede subir de nivel"
+      : `Ahora solo ${info.n === 1 ? "1 palabra puede" : info.n + " palabras pueden"} subir de nivel`;
+    if (info.next < Infinity) txt += `; la próxima, dentro de ${fmtWait(info.next - Date.now())}`;
+    el.textContent = txt + ".";
+  }
+  function renderUpWarns() {
+    upWarn($("train-warn"), upInfo(trainDirs(), MAX_M));
+    upWarn($("warn-blitz"), upInfo(["genus"], MAX_M));
+    upWarn($("warn-survival"), upInfo(["esde", "dees"], MAX_M));
+  }
+
   // Elige n cartas: primero hasta newLeft nuevas y las que toca practicar en aprendizaje (niveles
   // 0-2), sin pasar entre todas de LEARN_SHARE de la ronda para que las palabras recién añadidas no
   // la acaparen; luego los repasos que tocan (lo más flojo y lo más atrasado antes), luego el resto
@@ -479,6 +520,7 @@ KV.ready.then(() => {
 
   function renderHome() {
     renderTopbar();
+    renderUpWarns();
 
     document.querySelectorAll("#dir-seg button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.dir === S.dir)));
     const dirs = trainDirs();
@@ -1177,6 +1219,8 @@ KV.ready.then(() => {
       ml.appendChild(li);
     });
     R.reviewCards = uniq.map((m) => ({ i: m.card.i, dir: m.card.dir }));
+    if (uniq.length) upWarn($("review-warn"), upInfo(null, MAX_M, R.reviewCards));
+    else $("review-warn").hidden = true;
   }
 
   function quitRound() {
@@ -1240,6 +1284,8 @@ KV.ready.then(() => {
   $("btn-speak").addEventListener("click", () => Q && speak(Q.way ? `${full(Q.noun)}, ${plFull(Q.noun)}` : full(Q.noun), true));
   $("btn-quit").addEventListener("click", quitRound);
   $("btn-again").addEventListener("click", () => startRound(R ? (R.mode === "review" ? "train" : R.mode) : "train"));
+  // Los plazos vencen con la página abierta: el aviso se recalcula cada medio minuto.
+  setInterval(() => { if ($("screen-home").dataset.active === "true") renderUpWarns(); }, 30000);
   $("btn-review").addEventListener("click", () => R && startRound("review", R.reviewCards));
   $("btn-home").addEventListener("click", () => { R = null; renderHome(); show("home"); });
 
