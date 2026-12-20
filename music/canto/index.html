@@ -35,6 +35,14 @@
         <h1 id="menu-title">El piano da la nota.<br><em>Tú la cantas.</em></h1>
         <p class="lead">Suena una nota, un intervalo o la cadencia de una tonalidad. La cantas y ves tu voz como una línea contra la franja de la nota: cuántos cents te quedas corto o te pasas, si la nota se mueve al sostenerla y si entras desde abajo. Con auriculares puedes cantar sobre un dron.</p>
         <p class="mic-line" id="mic-line" aria-live="polite"></p>
+        <div class="mic-pick">
+          <label>Micrófono <select class="mic-select" aria-label="Micrófono"></select></label>
+          <button type="button" class="link-btn" id="mic-test">Probar</button>
+          <span class="meter mic-level" title="Nivel del micrófono"><i></i></span>
+        </div>
+        <p class="hint" id="mic-names-hint">Los nombres de los micrófonos salen cuando le das permiso: pulsa «Probar».</p>
+        <p class="hint">Un micro cerca de la boca (de diadema, o el móvil a 20–30 cm) te deja cantar a volumen de hablar, sin forzar.</p>
+        <p class="voice-care">Canta de pie o sentado erguido, con la pantalla a la altura de los ojos. Si notas picor, ronquera o dolor, para; no practiques con la voz tomada. Bebe agua a sorbos.</p>
       </header>
 
       <div class="menu-grid">
@@ -62,7 +70,7 @@
               <label><input type="radio" name="mode" value="guided"><span>Guiada, 10 min</span></label>
               <label><input type="radio" name="mode" value="free"><span>A mi gusto</span></label>
             </div>
-            <p class="hint" id="guided-hint">Calentamiento con sirenas (1 min), la nota y la memoria (1,5 min), grados e intervalos en una tonalidad (3 min), escalas y arpegios con dron si usas auriculares (2 min) y eco a ciegas (2 min).</p>
+            <p class="hint" id="guided-hint">Calentamiento con sirenas y un 5-4-3-2-1 hacia abajo (1,5 min), la nota y la memoria (1 min), grados e intervalos en una tonalidad (3 min), escalas y arpegios en otra tonalidad, con dron si usas auriculares (2 min), eco a ciegas (2 min) y vuelta a la calma (30 s). Entre bloques, 10 s de pausa.</p>
           </fieldset>
 
           <div id="free-fields">
@@ -74,12 +82,12 @@
                 <label><input type="checkbox" name="ex" value="memoria"><span>Memoria</span></label>
                 <label><input type="checkbox" name="ex" value="grados"><span>Grados</span></label>
                 <label><input type="checkbox" name="ex" value="int"><span>Intervalos</span></label>
-                <label><input type="checkbox" name="ex" value="arm"><span>Armónicos</span></label>
+                <label><input type="checkbox" name="ex" value="arm"><span>Dos a la vez</span></label>
                 <label><input type="checkbox" name="ex" value="escala"><span>Escalas</span></label>
                 <label><input type="checkbox" name="ex" value="arp"><span>Arpegios</span></label>
                 <label><input type="checkbox" name="ex" value="eco"><span>Eco</span></label>
               </div>
-              <p class="hint">Memoria: suena, unos segundos de silencio y la cantas; a veces te pide la tónica sin oírla. Grados: te digo un grado de la tonalidad y lo cantas. Intervalos: cantas la nota de partida y saltas. Armónicos: suenan las dos juntas y cantas la de arriba o la de abajo. Eco: el acorde y una frase de cuatro notas que repites.</p>
+              <p class="hint">Memoria: suena, unos segundos de silencio y la cantas; a veces te pide la tónica sin oírla. Grados: te digo un grado de la tonalidad y lo cantas. Intervalos: cantas la nota de partida y saltas. Dos a la vez: suenan dos notas juntas y cantas la de arriba o la de abajo. Si no marcas el calentamiento, la ronda empieza con una sirena suave. Eco: el acorde y una frase de cuatro notas que repites.</p>
             </fieldset>
             <fieldset>
               <legend>Ronda</legend>
@@ -124,7 +132,12 @@
               <label><input type="checkbox" name="phones"> <span>Uso auriculares: el micro no oye el piano y puedo cantar con dron</span></label>
               <label id="drone-label"><input type="checkbox" name="drone"> <span>Dron de tónica y quinta en grados, escalas y arpegios</span></label>
             </div>
-            <p class="hint">Un tono sostenido es más fácil de igualar que una nota de piano que se apaga. Sin auriculares, el micro deja de escuchar mientras suena el piano.</p>
+            <div class="chips">
+              <label><input type="radio" name="droneVol" value="0.12"><span>Dron suave</span></label>
+              <label><input type="radio" name="droneVol" value="0.2"><span>Dron medio</span></label>
+              <label><input type="radio" name="droneVol" value="0.32"><span>Dron fuerte</span></label>
+            </div>
+            <p class="hint">Un tono sostenido es más fácil de igualar que una nota de piano que se apaga. Sin auriculares, el micro deja de escuchar mientras suena el piano. Con auriculares, deja una oreja destapada: si no te oyes, empujas.</p>
           </fieldset>
 
           <fieldset>
@@ -140,11 +153,11 @@
           <fieldset>
             <legend>Sostener</legend>
             <div class="chips">
-              <label><input type="radio" name="hold" value="0.6"><span>0,6 s</span></label>
-              <label><input type="radio" name="hold" value="0.8"><span>0,8 s</span></label>
-              <label><input type="radio" name="hold" value="1.5"><span>1,5 s</span></label>
+              <label><input type="radio" name="hold" value="0.6"><span>Corto</span></label>
+              <label><input type="radio" name="hold" value="0.8"><span>Normal</span></label>
+              <label><input type="radio" name="hold" value="1.5"><span>Largo</span></label>
             </div>
-            <p class="hint">Una nota se da por cantada cuando la sostienes ese tiempo. Se sigue midiendo mientras la mantengas, hasta 3 s: así se ve si se cae.</p>
+            <p class="hint">Una nota se da por cantada cuando la sostienes ese tiempo: una nota sola o un intervalo, 1 / 1,5 / 2 s; cada nota de una escala, un arpegio o el eco, 0,5 / 0,6 / 0,8 s. Se sigue midiendo mientras la mantengas, hasta 3 s: así se ve si se cae.</p>
           </fieldset>
 
           <fieldset class="toggles">
@@ -192,19 +205,19 @@
             <h2 id="how-title">Qué se mide</h2>
             <dl>
               <dt>Cents</dt>
-              <dd>Un semitono son 100 cents. Por debajo de unos 10 casi nadie oye la diferencia; a partir de 25 suena desafinado. La franja oscura de la gráfica es ±10, la clara ±25.</dd>
+              <dd>Un semitono son 100 cents. Por debajo de unos 10 cuesta oír la diferencia; a partir de 25 suena desafinado. La franja oscura de la gráfica es ±10, la clara ±25.</dd>
               <dt>Afinación (70 %)</dt>
               <dd>El centro de tu voz mientras sostienes la nota, sin el ataque ni el deslizamiento de entrada. 10 cents o menos es un 100; 50 o más, un 0. Los intervalos se miden desde la nota que cantaste al empezar y los grados desde tu tónica, no desde el piano: si das la de partida baja y saltas bien, el intervalo está bien.</dd>
               <dt>Estabilidad (20 %)</dt>
-              <dd>Cuánto se mueve la nota al sostenerla, con la voz suavizada en 0,3 s: ±8 cents es un 100, ±35 un 0. El vibrato regular (de 4 a 8 Hz) no resta: se señala aparte. En notas de más de 1,2 s, también si se cae o se sube.</dd>
+              <dd>Cuánto se mueve la nota al sostenerla, con la voz suavizada (dos medias de 0,2 y 0,25 s): ±8 cents es un 100, ±35 un 0. El vibrato regular (de 4 a 8,5 Hz) casi no resta: el suavizado lo quita y se señala aparte. En notas de más de 1,2 s, también si se cae o se sube.</dd>
               <dt>Entrada (10 %)</dt>
-              <dd>Lo que tardas desde que empiezas a cantar hasta estar en la nota: 0,25 s o menos es un 100, 2 s un 0. Si llegas resbalando desde abajo, te lo señalo.</dd>
+              <dd>Lo que tardas desde que empiezas a cantar hasta estar en la nota: 0,4 s o menos es un 100, 2 s un 0. Sin prisa: mejor un ataque suave que uno de golpe. Si llegas resbalando desde abajo, te lo señalo.</dd>
               <dt>A la primera</dt>
               <dd>Si sostienes otra nota (a más de 50 cents), te lo digo y puedes buscar la buena durante 10 s, pero ya no cuenta como a la primera. La nota global se multiplica por 0,5 + 0,5 × la proporción a la primera.</dd>
               <dt>Con dron</dt>
               <dd>Sobre un dron, una 3ª mayor afinada «pura» queda 14 cents por debajo del piano. Las dos formas cuentan como afinadas.</dd>
               <dt>Octavas</dt>
-              <dd>Do4 es el do central. Con «cualquier octava», la primera nota de cada ejercicio vale en otra octava; las siguientes tienen que seguir en esa, para que una 4ª hacia abajo no pase por una 5ª hacia arriba.</dd>
+              <dd>Do4 es el do central (numeración científica; en algunos conservatorios se llama Do3). Con «cualquier octava», la primera nota de cada ejercicio vale en otra octava; las siguientes tienen que seguir en esa, para que una 4ª hacia abajo no pase por una 5ª hacia arriba.</dd>
             </dl>
           </section>
         </aside>
@@ -230,17 +243,22 @@
           <span class="meter" title="Nivel del micrófono"><i id="level"></i></span>
         </div>
         <p class="blind-note">A ciegas: escúchate. La línea sale al terminar.</p>
+        <p class="veil-note">Búscala de oído. La línea sale cuando la des.</p>
       </div>
-      <p class="level-hint" id="level-hint" hidden>Te oigo flojo: canta a volumen de hablar o acércate al micro.</p>
+      <p class="level-hint" id="level-hint" hidden aria-live="polite">Te oigo flojo: acércate al micro (unos 20–30 cm) o elige otro. No subas la voz.</p>
+      <p class="level-hint" id="bleed-hint" hidden aria-live="polite">El micro oye el dron: bájalo, usa auriculares cerrados o desmarca «Uso auriculares».</p>
+      <div class="mic-pick center"><label>Micrófono <select class="mic-select" aria-label="Micrófono"></select></label></div>
 
       <div class="calib" id="calib" hidden>
-        <p>Para medir tu tesitura, haz una sirena hasta tu nota más grave cómoda, sostenla y pulsa; luego lo mismo con la más aguda. Te dejo dos semitonos de margen por cada lado.</p>
+        <p>Para medir tu tesitura, haz una sirena hasta tu nota más grave cómoda, sostenla y pulsa. Luego lo mismo con la más aguda que salga sin apretar, sin subir el volumen y sin cambiar de registro; si dudas, quédate un tono por debajo. Te dejo dos semitonos de margen abajo y tres arriba.</p>
         <div class="calib-btns">
           <button type="button" class="ghost" id="cal-lo">Esta es mi más grave</button>
           <button type="button" class="ghost" id="cal-hi">Esta es mi más aguda</button>
         </div>
         <p class="calib-msg" id="calib-msg" aria-live="polite"></p>
       </div>
+
+      <p class="voice-care">Si notas picor, ronquera o dolor, para.</p>
 
       <div class="sing-actions">
         <button type="button" class="ghost" id="replay">Otra vez <kbd>Espacio</kbd></button>
@@ -280,8 +298,9 @@
         <div class="chart-scroll"><svg id="x-chart" role="img"></svg></div>
       </section>
 
+      <p class="rest-note" id="x-rest" hidden></p>
       <div class="result-actions">
-        <button type="button" class="start" id="again">Otra ronda <kbd>Enter</kbd></button>
+        <button type="button" class="start" id="again">Otra ronda <kbd id="again-kbd">Enter</kbd></button>
         <button type="button" class="link-btn" id="to-menu">Ajustes <kbd>Esc</kbd></button>
       </div>
     </section>

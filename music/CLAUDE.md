@@ -58,24 +58,27 @@ Known open issues:
 
 ## Canto (`canto/`)
 
-Spanish UI, for the plan's "Afinar el canto" stage. The piano (a small additive Web Audio synth, or a held organ-like tone with `tone: 'organ'`) gives the reference and the user sings into the mic. Everything is in `script.js`, wrapped in `KV.ready.then`. Version 2 followed a review by a singing teacher (vibrato, slides, relative intervals, blind mode, drone).
+Spanish UI, for the plan's "Afinar el canto" stage. The piano (a small additive Web Audio synth, or a held organ-like tone with `tone: 'organ'`) gives the reference and the user sings into the mic. Everything is in `script.js`, wrapped in `KV.ready.then`. Version 2 followed a review by a singing teacher (vibrato, slides, relative intervals, blind mode, drone); version 3 a second round by an acoustician, a singing teacher, a speech therapist and a web engineer (detector, vocal health, mobile lifecycle).
 
-**Session.** `mode: 'guided'` runs `GUIDE` for about 10 min by elapsed time: siren warm-up 1 min, la nota/memoria 1.5, grados/intervalos 3, escalas/arpegios with drone 2, eco blind 2. `mode: 'free'` mixes the ticked exercises for 5/10/20 prompts. With `tonal` the whole round stays in one key (`round.key`) and the first prompt that uses it starts with a I-IV-V-I cadence.
+**Session.** `mode: 'guided'` runs `GUIDE` for 10 min by elapsed time: warm-up 1.5 min, la nota/memoria 1, grados/intervalos 3, escalas/arpegios with drone 2 (in a new key, `newKey`), eco blind 2, cool-down 30 s (`enfriar`, always played, even past the 10 min). Between blocks a 10 s rest (`restBetween`, `REST`) that doesn't eat the next block. `mode: 'free'` mixes the ticked exercises for 5/10/20 prompts; without `calent` ticked it opens with one siren that doesn't count (`round.extra`). With `tonal` the round stays in one key (`round.key`) and the first prompt that uses it starts with a I-IV-V-I cadence in close voice leading over a bass (natural minor uses a minor v).
+
+**Range first.** `settings.ranged` is false until the singer picks a voice preset, touches the range or calibrates; until then Start is disabled (the default Do3–Do4 is a man's range). Old saves get it from voice/history/range. Tonics go anywhere a five-note scale fits; a whole octave only when it stays two semitones under the top (`fullFits`) in ranges of 16+.
 
 **Exercises** (`makePrompt`). Each prompt has targets `{m, k, label}`; `k` groups them for findings:
-- *calent*: a siren that follows a line (`glideAt`, scored only as "% of the time on the line") or a slide into the band; never recorded.
+- *calent*: in turns, a siren that follows a line (`glideAt`, scored only as "% of the time on the line"; the first in the middle third of the range, then wider), a 5-4-3-2-1 down from the middle, and a slide down into a note; never recorded. *enfriar*: a soft hummed glide down from the middle (`glide.once`).
 - *nota*, *memoria*: hear and sing. Memoria waits 3–5 s first; sometimes it asks for the round's tonic without hearing it. Keys `nota`, `mem`, `memt`.
-- *grados*: chord and tonic, then a named degree (`g:kind:deg:s`).
+- *grados*: chord and tonic, then a named degree with its function (dominante, sensible…) (`g:kind:deg:s`). The top of a scale is labelled 1º.
 - *int*: sing the root (`raiz`), then the interval (`i+7`). Interval weights come from history (`intWeight`: misses and cents off).
-- *arm*: both notes together, sing the upper or lower (`a+7` / `a-7`).
+- *arm* ("Dos a la vez"): both notes together, sing the upper or lower (`a+7` / `a-7`).
 - *escala*, *arp*, *eco*: chord and tonic (eco adds a 4-note phrase), sung at the singer's pace; `g:kind:deg:u|d`.
 
-**Pitch.** McLeod on a 2048-sample analyser each animation frame, a 3-frame median, voiced at RMS ≥ 0.01 and clarity ≥ 0.82. Without `phones` the mic is gated while the piano sounds; with `phones` it never is, which is what allows the drone (tonic + fifth, `startDrone`).
+**Pitch.** McLeod on a 2048-sample analyser each animation frame (above 50 kHz: 4096 samples halved to 2048, so basses still fit), a median over the last 70 ms, voiced at clarity ≥ 0.8 and RMS ≥ 4× the tracked noise floor (clamped 0.004–0.01). The peak threshold is 0.93 of the best, not 0.88 (fewer octave-up reads with a weak fundamental); with `pitchHint` (the expected note once its octave is known) a read exactly an octave above it falls back to the double-period peak. Without `phones` the mic is gated while the piano sounds; with `phones` it never is, which is what allows the drone (tonic + fifth, `startDrone`, volume `droneVol`). The drone starts 0.55 s before listening; whatever the mic hears then is leak (`drone.bleed`): a warning shows and frames on the drone's notes at that level are dropped. Single notes under Do3 are doubled an octave up, softly, for phone speakers.
 
 **Detection** (`promptFrame`, time-based windows so refresh rate doesn't matter):
-- The raw pitch is smoothed over 0.3 s (`smoothAt`), which flattens a 4–8 Hz vibrato to a few cents.
+- The raw pitch is smoothed by two moving means, 0.2 s then 0.25 s (`smoothPush`), which let through under 4 % of a 4–8 Hz vibrato.
 - A *stretch* ends on 0.12 s of silence or when the smoothed pitch leaves the median of its last 0.4 s by more than 50 cents.
-- At the hold time it is judged on the smoothed median of its last 60 %: within 50 cents of the target is a hit.
+- At the hold time (`holdFor`: `HOLDS[hold]`, longer for single notes and intervals than for notes of a sequence, `p.seq`) it is judged on the smoothed median of its last 60 %: within 50 cents of the target is a hit. A miss says which way to go; 50–70 cents is "muy alta/baja", not another note.
+- In grados, intervalos (root, then again for the jump), memoria and dos-a-la-vez the trace is hidden until the first try is judged (`veiled`), so the note is found by ear.
 - `anyOct` frees the octave of the first target only; that octave (`p.oct`) then holds for the prompt, so a 4th down can't pass for a 5th up.
 - A hit keeps being measured until the stretch ends or 3 s (`finalize`).
 
@@ -93,7 +96,7 @@ Spanish UI, for the plan's "Afinar el canto" stage. The piano (a small additive 
 **Scores.**
 - afinación: 100 at ≤ 10 cents, 0 at ≥ 50;
 - estabilidad: on the smoothed curve, 100 at SD ≤ 8, 0 at ≥ 35;
-- entrada: first-try notes only, 100 at ≤ 0.25 s, 0 at ≥ 2 s;
+- entrada: first-try notes only, 100 at ≤ 0.4 s, 0 at ≥ 2 s (not faster, to avoid hard attacks);
 - global: (0.7·afin + 0.2·estab + 0.1·entrada) × (0.5 + 0.5·share right at the first try).
 
 `findings` covers:
@@ -104,9 +107,13 @@ Spanish UI, for the plan's "Afinar el canto" stage. The piano (a small additive 
 
 The tips use the teacher's wording (clear vowel at speaking volume, "think it from above", stop with air to spare, listen and look at the graph afterwards).
 
-**Screens.** The trace stores `{t, m, tm}` points and draws the target band per run (`drawTrace`), including the siren path ahead. The free tuner shows note, cents, Hz and vibrato, and calibrates the range: the lowest/highest comfortable held note ±2 semitones (`calibrate`). Voice presets stay under an untrained passaggio; with no preset the default range is Do3–Do4. The menu side aggregates the last 40 rounds per interval (↑/↓) and degree, plus the mean error per week.
+**Screens.** The trace stores `{t, m, tm}` points and draws the target band per run (`drawTrace`), including the siren path ahead. The free tuner shows note, cents, Hz and vibrato, and calibrates the range: the lowest comfortable held note +2 semitones, the highest −3 (`calibrate`). Voice presets stay under an untrained passaggio; with no preset the default range is Do3–Do4. The menu side aggregates the last 40 rounds per interval (↑/↓) and degree, plus the mean error per week.
 
-Saves under the KV key `canto-v1` (`{settings, history}`, settings versioned by `sv`; history capped at 120 rounds with compact items `{k, c, r, f, h}`), which syncs to Firestore (it is in `SYNCED` and `/music/canto/` is in the `SYNC` path test).
+**Voice care.** A fixed line in the menu and while singing (stop on pain or hoarseness, posture, water). Rounds store `dur` (s); past 20 min sung today the result screen says to rest, past 30 Enter no longer starts another round (`restLock`), only a click.
+
+**Mic lifecycle.** `startMic` shares one pending promise (no double streams on a double tap) and `startRound`/`startFree` have a `starting` guard. The mic closes on finishing or stopping a round, on `pagehide` and when the page is hidden, and 20 s after «Probar» in the menu (`idleMic`). A hidden page or an ended track pauses the round (`pauseRound`); «Otra vez» resumes it (`resumeRound`, guided time doesn't run meanwhile). Any tap resumes a stalled AudioContext (iOS leaves it `interrupted`). The chosen input lives in `canto-mic`, a local key that never syncs; a missing device falls back to the default and says so. Enter/Space shortcuts ignore focused links, buttons and fields.
+
+Saves under the KV key `canto-v1` (`{settings, history}`, settings versioned by `sv`; history capped at 120 rounds with compact items `{k, c, r, f, h}`; `load` drops malformed rounds), which syncs to Firestore (it is in `SYNCED` and `/music/canto/` is in the `SYNC` path test). A sync pull that changes `canto-v1` mid-round still reloads the page (kv.js behaviour).
 
 **Tests.** Tested with headless Chrome over CDP. A fake `getUserMedia` returns an oscillator stream that sings the current targets, read from `window.__canto.state()`; that hook only exists on `localhost`. The fake can add an offset, a root offset, vibrato (LFO on detune), scoops, wrong first notes or legato.
 

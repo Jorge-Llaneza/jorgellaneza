@@ -363,8 +363,10 @@ h1 em { color: var(--accent); }
 }
 
 /* ---------- v2: blind mode, calibration, extras ---------- */
-.tracer .blind-note { display: none; }
-.tracer.blind canvas, .tracer.blind .heard, .tracer.blind .cents, .tracer.blind .extra { visibility: hidden; }
+.tracer .blind-note, .tracer .veil-note { display: none; }
+.tracer.blind canvas, .tracer.blind .heard, .tracer.blind .cents, .tracer.blind .extra,
+.tracer.veiled canvas, .tracer.veiled .heard, .tracer.veiled .cents, .tracer.veiled .extra { visibility: hidden; }
+.tracer.veiled:not(.blind) .veil-note,
 .tracer.blind .blind-note {
   position: absolute;
   inset: 0;
@@ -381,9 +383,28 @@ h1 em { color: var(--accent); }
 .extra { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); min-height: 1.2em; }
 .tg.done { border-color: var(--muted); color: var(--muted); }
 .level-hint { text-align: center; color: var(--mid); font-size: 0.92rem; margin: 10px 0 0; }
+.voice-care { color: var(--muted); font-size: 0.85rem; margin: 10px 0 0; max-width: 62ch; }
+.screen#screen-sing .voice-care { text-align: center; margin: 14px auto 0; }
+.rest-note { color: var(--mid); margin: 0 0 14px; max-width: 62ch; }
 .calib { margin: 18px auto 0; max-width: 62ch; text-align: center; }
 .calib p { color: var(--muted); font-size: 0.95rem; margin: 0 0 10px; }
 .calib-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .calib .calib-msg { color: var(--ink); margin-top: 10px; min-height: 1.4em; }
 .toggles label.off { opacity: 0.45; cursor: not-allowed; }
 .settings .toggles { margin-top: 10px; }
+
+/* Microphone picker */
+.mic-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: 0.92rem; color: var(--muted); }
+.mic-pick.center { justify-content: center; margin-top: 14px; }
+.mic-pick label { display: flex; align-items: center; gap: 8px; }
+.mic-select {
+  max-width: min(78vw, 360px);
+  font: 0.9rem var(--sans);
+  padding: 6px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.mic-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mic-pick .meter { margin-top: 0; }

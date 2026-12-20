@@ -25,36 +25,49 @@ KV.ready.then(() => {
     { s: 12, name: 'octava', short: '8J' },
   ];
   const INT = Object.fromEntries(INTERVALS.map((i) => [i.s, i]));
+  // Cadences in close voice leading (I, IV in 2nd inversion, V in 1st, I), over a bass on each root.
+  // Natural minor uses a minor v, so the 7th degree it then asks for isn't contradicted.
   const SCALES = {
-    major: { name: 'mayor', steps: [0, 2, 4, 5, 7, 9, 11, 12], triad: [0, 4, 7], cadence: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7, 12]] },
-    minor: { name: 'menor natural', steps: [0, 2, 3, 5, 7, 8, 10, 12], triad: [0, 3, 7], cadence: [[0, 3, 7], [5, 8, 12], [7, 11, 14], [0, 3, 7, 12]] },
-    harm: { name: 'menor armónica', steps: [0, 2, 3, 5, 7, 8, 11, 12], triad: [0, 3, 7], cadence: [[0, 3, 7], [5, 8, 12], [7, 11, 14], [0, 3, 7, 12]] },
+    major: { name: 'mayor', steps: [0, 2, 4, 5, 7, 9, 11, 12], triad: [0, 4, 7], cadence: [[0, 4, 7], [0, 5, 9], [-1, 2, 7], [0, 4, 7, 12]],
+      fn: ['tónica', 'supertónica', 'mediante', 'subdominante', 'dominante', 'superdominante', 'sensible'] },
+    minor: { name: 'menor natural', steps: [0, 2, 3, 5, 7, 8, 10, 12], triad: [0, 3, 7], cadence: [[0, 3, 7], [0, 5, 8], [-2, 2, 7], [0, 3, 7, 12]],
+      fn: ['tónica', 'supertónica', 'mediante', 'subdominante', 'dominante', 'superdominante', 'subtónica'] },
+    harm: { name: 'menor armónica', steps: [0, 2, 3, 5, 7, 8, 11, 12], triad: [0, 3, 7], cadence: [[0, 3, 7], [0, 5, 8], [-1, 2, 7], [0, 3, 7, 12]],
+      fn: ['tónica', 'supertónica', 'mediante', 'subdominante', 'dominante', 'superdominante', 'sensible'] },
   };
+  const CADENCE_BASS = [0, 5, -5, 0];
   // Just intonation minus equal temperament, in cents, by semitones above the tonic. Only used with
   // the drone, where a singer may lock onto the pure interval: both count as in tune.
   const JUST = [0, 11.7, 3.9, 15.6, -13.7, -2, -9.8, 2, 13.7, -15.6, 17.6, -11.7];
-  const DEGREE = ['1º', '2º', '3º', '4º', '5º', '6º', '7º', '8º'];
+  // The top of a scale is the tonic again: labelled 1º, not 8º.
+  const DEGREE = ['1º', '2º', '3º', '4º', '5º', '6º', '7º', '1º'];
   const EXERCISES = {
     calent: 'Calentamiento',
     nota: 'La nota',
     memoria: 'Memoria',
     grados: 'Grados',
     int: 'Intervalos',
-    arm: 'Armónicos',
+    arm: 'Dos a la vez',
     escala: 'Escalas',
     arp: 'Arpegios',
     eco: 'Eco',
+    enfriar: 'Vuelta a la calma',
   };
-  // The guided 10 minutes, in order.
+  // The guided 10 minutes, in order, with a short rest between blocks (REST) and a cool-down at the end.
   const GUIDE = [
-    { ex: ['calent'], sec: 60, name: 'Calentamiento' },
-    { ex: ['nota', 'memoria'], sec: 90, name: 'La nota' },
+    { ex: ['calent'], sec: 90, name: 'Calentamiento' },
+    { ex: ['nota', 'memoria'], sec: 60, name: 'La nota' },
     { ex: ['grados', 'int'], sec: 180, name: 'Grados e intervalos' },
-    { ex: ['escala', 'arp'], sec: 120, name: 'Escalas y arpegios', drone: true },
+    { ex: ['escala', 'arp'], sec: 120, name: 'Escalas y arpegios', drone: true, newKey: true },
     { ex: ['eco'], sec: 120, name: 'Eco a ciegas', blind: true },
+    { ex: ['enfriar'], sec: 30, name: 'Vuelta a la calma', cool: true },
   ];
   const GUIDE_TOTAL = GUIDE.reduce((a, b) => a + b.sec, 0);
-  // Comfortable middle of each voice, kept under the passaggio of an untrained voice.
+  const REST = 10;
+  // How long a note must be held before it's judged: [single notes and intervals, notes of a sequence].
+  const HOLDS = { 0.6: [1, 0.5], 0.8: [1.5, 0.6], 1.5: [2, 0.8] };
+  // Comfortable middle of each voice. Low and middle voices stay under the passaggio; the soprano
+  // preset touches the first female one (around Mi4–Fa4), which is fine sung lightly.
   const VOICES = {
     bajo: { name: 'Bajo', lo: 40, hi: 59 },
     bar: { name: 'Barítono', lo: 43, hi: 62 },
@@ -88,9 +101,11 @@ KV.ready.then(() => {
     settings: {
       sv: SETTINGS_V, voice: '', lo: 48, hi: 60, mode: 'guided', ex: ['nota', 'grados', 'int'], ints: [2, 4, 7, 12], dir: 'both',
       scales: ['major'], len: 10, hold: 0.8, check: true, anyOct: true, names: 'solfege', tonal: true,
-      phones: false, drone: true, blind: 'auto', tone: 'piano',
+      phones: false, drone: true, droneVol: 0.2, blind: 'auto', tone: 'piano',
+      // false until the singer picks a voice, sets the range or measures it: the default range is a man's.
+      ranged: false,
     },
-    // Rounds: {t, ex, n, score, afin, estab, entrada, first, bias, items: [{k, c, r, f, h}]}
+    // Rounds: {t, dur (s), ex, n, score, afin, estab, entrada, first, bias, items: [{k, c, r, f, h}]}
     history: [],
   };
   const db = load();
@@ -98,14 +113,22 @@ KV.ready.then(() => {
     try {
       const raw = JSON.parse(KV.getItem(STORE_KEY));
       if (raw && typeof raw === 'object') {
-        const s = { ...DEFAULTS.settings, ...raw.settings };
-        if ((raw.settings || {}).sv !== SETTINGS_V) {
+        const rs = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
+        const s = { ...DEFAULTS.settings, ...rs };
+        for (const k of ['ex', 'ints', 'scales']) if (!Array.isArray(s[k])) s[k] = DEFAULTS.settings[k].slice();
+        if (!HOLDS[s.hold]) s.hold = 0.8;
+        if (rs.sv !== SETTINGS_V) {
           // Version 1 had higher ceilings per voice type and fewer exercises.
           if (VOICES[s.voice]) { s.lo = VOICES[s.voice].lo; s.hi = VOICES[s.voice].hi; }
           s.mode = 'guided';
           s.sv = SETTINGS_V;
         }
-        return { settings: s, history: Array.isArray(raw.history) ? raw.history : [] };
+        const history = (Array.isArray(raw.history) ? raw.history : [])
+          .filter((r) => r && typeof r === 'object' && Array.isArray(r.items) && Array.isArray(r.ex))
+          .map((r) => ({ ...r, items: r.items.filter((i) => i && typeof i.k === 'string') }));
+        // Saved before `ranged` existed: whoever already sang or touched the range has chosen it.
+        if (!('ranged' in rs)) s.ranged = !!(s.voice || history.length || s.lo !== 48 || s.hi !== 60);
+        return { settings: s, history };
       }
     } catch (e) { /* missing or corrupt: start fresh */ }
     return JSON.parse(JSON.stringify(DEFAULTS));
@@ -180,6 +203,7 @@ KV.ready.then(() => {
     s.hold = +radio('hold') || 0.8;
     s.blind = radio('blind') || 'auto';
     s.tone = radio('tone') || 'piano';
+    s.droneVol = +radio('droneVol') || 0.2;
     for (const k of ['check', 'anyOct', 'tonal', 'phones', 'drone']) s[k] = f[k].checked;
     s.names = radio('names') || 'solfege';
   }
@@ -187,10 +211,12 @@ KV.ready.then(() => {
     if (e.target.name === 'voice' && VOICES[e.target.value]) {
       form.elements.lo.value = VOICES[e.target.value].lo;
       form.elements.hi.value = VOICES[e.target.value].hi;
+      db.settings.ranged = true;
     }
     if (e.target.name === 'lo' || e.target.name === 'hi') {
       const r = form.querySelector('input[name="voice"]:checked');
       if (r) r.checked = false;
+      db.settings.ranged = true;
     }
     const names = db.settings.names;
     readForm();
@@ -201,15 +227,17 @@ KV.ready.then(() => {
   function renderHints() {
     const s = db.settings;
     const span = s.hi - s.lo;
-    $('range-hint').textContent = `De ${noteName(s.lo)} a ${noteName(s.hi)}: ${span} semitonos. ` +
+    $('range-hint').textContent = `De ${noteName(s.lo)} a ${noteName(s.hi)}: ${span} semitonos (Do4 es el do central). ` +
       (span < 7 ? 'Con tan poco margen casi no caben intervalos; abre un poco el rango.' : span < 12 ? 'Las escalas y arpegios serán de 5 notas: la octava no cabe.' : 'Caben escalas de una octava.') +
-      (s.voice ? '' : ' Si no sabes tu tesitura, mídela con el afinador libre.');
+      (span > 19 ? ' Es tu zona de trabajo, no tu nota más aguda: por encima del paso de registro es fácil apretar.' : '') +
+      (s.voice || s.ranged ? '' : ' Si no sabes tu tesitura, mídela con el afinador libre.');
     const guided = s.mode === 'guided';
     $('free-fields').hidden = guided;
     $('guided-hint').hidden = !guided;
     form.elements.drone.disabled = !s.phones;
     $('drone-label').classList.toggle('off', !s.phones);
     const errs = [];
+    if (!s.ranged) errs.push('Antes de empezar, elige tu voz arriba o mide tu tesitura con el afinador libre.');
     if (!guided) {
       if (!s.ex.length) errs.push('Marca al menos un ejercicio.');
       if (s.ex.includes('int') && !s.ints.length) errs.push('Marca algún intervalo.');
@@ -230,9 +258,12 @@ KV.ready.then(() => {
       const comp = actx.createDynamicsCompressor();
       master.connect(comp).connect(actx.destination);
     }
-    if (actx.state === 'suspended') actx.resume();
+    // iOS leaves it 'interrupted' after a screen lock or a call, not 'suspended'.
+    if (actx.state !== 'running' && actx.state !== 'closed') actx.resume().catch(() => {});
     return actx;
   }
+  // Any tap brings a stalled context back (resume needs a user gesture on iOS).
+  for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => { if (actx && actx.state !== 'running') audio(); }, true);
   // A soft piano: a few slightly stretched partials, each decaying faster the higher it is.
   function pianoNote(m, t, dur, vel = 0.5) {
     const c = audio();
@@ -246,7 +277,8 @@ KV.ready.then(() => {
     const end = t + dur + 0.6;
     for (const [n, a] of parts) {
       const o = c.createOscillator();
-      o.frequency.value = f0 * n * (1 + 0.0004 * n * n);
+      // Stretched partials (B = 0.0002), normalised so the fundamental stays exactly on pitch.
+      o.frequency.value = (f0 * n * (1 + 0.0002 * n * n)) / 1.0002;
       const g = c.createGain();
       const decay = 1.6 / n + 0.25;
       g.gain.setValueAtTime(0, t);
@@ -294,6 +326,11 @@ KV.ready.then(() => {
         const v = (ev.vel || 0.5) / Math.sqrt(ms.length);
         end = Math.max(end, organ ? organNote(m, t0 + ev.at, ev.dur, v * 0.8) : pianoNote(m, t0 + ev.at, ev.dur, v));
       }
+      // A low single note is barely audible on a phone speaker: double it an octave up, softly.
+      if (ms.length === 1 && ms[0] < 48) {
+        const v = (ev.vel || 0.5) * 0.45;
+        end = Math.max(end, organ ? organNote(ms[0] + 12, t0 + ev.at, ev.dur, v * 0.8) : pianoNote(ms[0] + 12, t0 + ev.at, ev.dur, v));
+      }
     }
     if (!db.settings.phones) gateUntil = Math.max(gateUntil, end + 0.15);
     return end;
@@ -304,8 +341,8 @@ KV.ready.then(() => {
     stopDrone();
     const c = audio();
     const g = c.createGain();
-    g.gain.value = 0;
-    g.gain.linearRampToValueAtTime(0.32, c.currentTime + 0.4);
+    g.gain.setValueAtTime(0, c.currentTime);
+    g.gain.linearRampToValueAtTime(db.settings.droneVol || 0.2, c.currentTime + 0.4);
     g.connect(master);
     const oscs = [];
     for (const m of [tonic, tonic + 7]) {
@@ -319,7 +356,9 @@ KV.ready.then(() => {
         oscs.push(o);
       }
     }
-    drone = { g, oscs };
+    // While it fades in, nobody should be singing yet: whatever the mic hears is the drone leaking.
+    drone = { g, oscs, notes: [tonic - 12, tonic, tonic + 7], t0: c.currentTime, bleed: 0 };
+    $('bleed-hint').hidden = true;
   }
   function stopDrone() {
     if (!drone) return;
@@ -332,35 +371,133 @@ KV.ready.then(() => {
   }
 
   // ---------- microphone and pitch ----------
-  const mic = { stream: null, src: null, an: null, buf: null, raf: 0 };
-  const VOICED_RMS = 0.01;
+  const mic = { stream: null, src: null, an: null, buf: null, dec: null, raf: 0, pending: null, idle: 0 };
+  // The voicing threshold follows the room: four times the noise floor, between −48 and −40 dBFS.
+  const VOICED_RMS_MIN = 0.004;
+  const VOICED_RMS_MAX = 0.01;
   const QUIET_RMS = 0.02;
-  const VOICED_CLARITY = 0.82;
+  const VOICED_CLARITY = 0.8;
+  let noiseFloor = 0.002;
   let gateUntil = 0;
   let onFrame = null; // (t, midiFloat | null | undefined when gated, rms) for every analysed frame
-  async function startMic() {
-    if (mic.stream) return true;
+  // The expected pitch (midi), set while a prompt listens: lets the detector settle an octave doubt.
+  let pitchHint = null;
+  // The chosen input. Device ids belong to this browser, so it's kept in a key of its own that
+  // never syncs. Empty: the system default.
+  const MIC_KEY = 'canto-mic';
+  let micId = KV.getItem(MIC_KEY) || '';
+  // One opening at a time: a double tap must not open two streams and two loops.
+  function startMic() {
+    if (mic.stream) return Promise.resolve(true);
+    if (!mic.pending) mic.pending = openMic().finally(() => { mic.pending = null; });
+    return mic.pending;
+  }
+  async function openMic() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       micError('Este navegador no deja usar el micrófono aquí (hace falta HTTPS).');
       return false;
     }
+    const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    // Safari: keep the output on the loudspeaker, not the earpiece, while the mic is open.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) { /* ignore */ }
+    let fellBack = false;
     try {
       const c = audio();
-      mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      mic.src = c.createMediaStreamSource(mic.stream);
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: micId ? { ...base, deviceId: { exact: micId } } : base });
+      } catch (err) {
+        // The saved device is gone (unplugged headset): fall back to the default.
+        if (!micId || !err || !['OverconstrainedError', 'NotFoundError', 'NotReadableError'].includes(err.name)) throw err;
+        fellBack = true;
+        stream = await navigator.mediaDevices.getUserMedia({ audio: base });
+      }
+      mic.stream = stream;
+      mic.src = c.createMediaStreamSource(stream);
       mic.an = c.createAnalyser();
-      mic.an.fftSize = 2048;
+      // At 88.2/96 kHz a 2048-sample window is too short for a bass: take 4096 and halve the rate.
+      const hiRate = c.sampleRate > 50000;
+      mic.an.fftSize = hiRate ? 4096 : 2048;
       mic.buf = new Float32Array(mic.an.fftSize);
+      mic.dec = hiRate ? new Float32Array(2048) : null;
       mic.src.connect(mic.an);
+      quiet.length = 0;
       micLoop();
+      const track = stream.getAudioTracks()[0];
+      if (track) track.addEventListener('ended', () => micLost(track));
       $('mic-line').classList.remove('warn');
-      $('mic-line').textContent = 'Micrófono listo.';
+      $('mic-line').textContent = 'Escuchando: ' + ((track && track.label) || 'micrófono') + '.' +
+        (fellBack ? ' El micrófono que elegiste no está conectado: uso el predeterminado.' : '');
+      refreshMics().catch(() => {});
       return true;
     } catch (err) {
+      if (mic.stream) stopMic();
       micError(err && err.name === 'NotAllowedError'
         ? 'No me has dado permiso para el micrófono. Permítelo en la barra de direcciones y vuelve a empezar.'
         : 'No encuentro micrófono: ' + ((err && err.message) || 'error desconocido'));
       return false;
+    }
+  }
+  function stopMic() {
+    cancelAnimationFrame(mic.raf);
+    clearTimeout(mic.idle);
+    if (mic.src) mic.src.disconnect();
+    if (mic.stream) mic.stream.getTracks().forEach((t) => t.stop());
+    mic.stream = mic.src = mic.an = null;
+    recent.length = 0;
+    quiet.length = 0;
+    for (const el of levels) el.style.width = '0';
+    $('level-hint').hidden = true;
+  }
+  // The track ended on its own: unplugged, or taken by the system.
+  function micLost(track) {
+    if (!mic.stream || !mic.stream.getAudioTracks().includes(track)) return;
+    stopMic();
+    micError('El micrófono se ha desconectado. Conéctalo o elige otro y sigue.');
+    if (current === 'sing') pauseRound('El micrófono se ha desconectado. Pulsa «Otra vez» para seguir.');
+  }
+  // In the menu the mic only stays open for the level meter, a little while after the last test.
+  function idleMic() {
+    clearTimeout(mic.idle);
+    mic.idle = setTimeout(() => { if (current === 'menu') stopMic(); }, 20000);
+  }
+  // Fills every .mic-select with the inputs. Before permission the browser hides their names.
+  async function refreshMics() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+    const track = mic.stream && mic.stream.getAudioTracks()[0];
+    const using = track && track.getSettings ? track.getSettings().deviceId : '';
+    for (const sel of document.querySelectorAll('.mic-select')) {
+      sel.innerHTML = '';
+      const def = document.createElement('option');
+      def.value = '';
+      def.textContent = 'El predeterminado del sistema';
+      sel.appendChild(def);
+      devs.forEach((d, i) => {
+        if (d.deviceId === 'default' || d.deviceId === 'communications') return;
+        const o = document.createElement('option');
+        o.value = d.deviceId;
+        o.textContent = d.label || `Micrófono ${i + 1}`;
+        sel.appendChild(o);
+      });
+      sel.value = micId && [...sel.options].some((o) => o.value === micId) ? micId : '';
+      sel.title = '';
+      if (!micId && using && [...sel.options].some((o) => o.value === using)) sel.title = 'Ahora: ' + (track.label || '');
+    }
+    $('mic-names-hint').hidden = devs.some((d) => d.label);
+  }
+  async function chooseMic(id) {
+    micId = id;
+    try { if (id) KV.setItem(MIC_KEY, id); else KV.removeItem(MIC_KEY); } catch (e) { /* ignore */ }
+    const was = !!mic.stream;
+    if (mic.pending) await mic.pending;
+    stopMic();
+    if (current === 'menu') { if (await startMic()) idleMic(); return; }
+    if (was || current === 'sing') {
+      const ok = await startMic();
+      // Mid-exercise, a new mic starts the exercise over.
+      if (ok && current === 'sing' && round && !round.free && round.prompt && !round.paused) playRef();
+      if (ok && current === 'sing' && round && round.free) onFrame = freeFrame;
     }
   }
   function micError(text) {
@@ -368,22 +505,42 @@ KV.ready.then(() => {
     l.classList.add('warn');
     l.textContent = text;
   }
-  const recent = [];
+  const levels = document.querySelectorAll('#level, .mic-level i');
+  const recent = []; // {t, m}: the last 70 ms of voiced pitches, for a median
+  const MEDIAN_WIN = 0.07;
   const quiet = []; // 1 for each voiced frame that was barely over the threshold
   function micLoop() {
     mic.raf = requestAnimationFrame(micLoop);
+    if (!mic.an) return;
     mic.an.getFloatTimeDomainData(mic.buf);
     const t = actx.currentTime;
-    const r = detectPitch(mic.buf, actx.sampleRate);
-    const lvl = $('level');
-    if (lvl) lvl.style.width = Math.min(100, r.rms * 600) + '%';
+    let buf = mic.buf, sr = actx.sampleRate;
+    if (mic.dec) {
+      for (let i = 0; i < mic.dec.length; i++) mic.dec[i] = (mic.buf[2 * i] + mic.buf[2 * i + 1]) / 2;
+      buf = mic.dec; sr /= 2;
+    }
+    const thr = clamp(noiseFloor * 4, VOICED_RMS_MIN, VOICED_RMS_MAX);
+    const r = detectPitch(buf, sr, thr, pitchHint);
+    // The floor drops at once and rises slowly, so a held note never becomes "noise".
+    noiseFloor = r.rms < noiseFloor ? Math.max(r.rms, 0.0003) : noiseFloor + (r.rms - noiseFloor) * 0.002;
+    // A square-root meter: a speaking voice sits mid-way, there's no bar to fill by pushing.
+    const w = Math.min(100, Math.sqrt(r.rms) * 180) + '%';
+    for (const el of levels) el.style.width = w;
     let m = null;
-    if (t >= gateUntil && r.rms >= VOICED_RMS && r.clarity >= VOICED_CLARITY && r.freq >= 60 && r.freq <= 1400) {
+    if (t >= gateUntil && r.rms >= thr && r.clarity >= VOICED_CLARITY && r.freq >= 60 && r.freq <= 1400) {
       m = 69 + 12 * Math.log2(r.freq / 440);
-      // A median of three frames throws away single-frame octave slips.
-      recent.push(m);
-      if (recent.length > 3) recent.shift();
-      if (recent.length === 3) m = median(recent);
+      // The drone leaking into the mic: its own notes at its own level aren't the singer.
+      if (drone && drone.bleed && r.rms < drone.bleed * 2.5 && drone.notes.some((d) => Math.abs(m - d) < 0.35)) m = null;
+    }
+    if (drone && onFrame == null && t - drone.t0 < 0.5 && t - drone.t0 > 0.15) {
+      drone.bleed = Math.max(drone.bleed, r.rms >= thr && r.clarity >= VOICED_CLARITY ? r.rms : 0);
+      if (drone.bleed) $('bleed-hint').hidden = false;
+    }
+    if (m != null) {
+      // A median over 70 ms throws away short octave slips, at any screen refresh rate.
+      recent.push({ t, m });
+      while (recent.length && t - recent[0].t > MEDIAN_WIN) recent.shift();
+      if (recent.length >= 3) m = median(recent.map((x) => x.m));
       quiet.push(r.rms < QUIET_RMS ? 1 : 0);
       if (quiet.length > 120) quiet.shift();
       $('level-hint').hidden = !(quiet.length > 60 && mean(quiet) > 0.6);
@@ -396,12 +553,12 @@ KV.ready.then(() => {
   // McLeod pitch method: normalised square difference, then the first peak close to the highest one
   // (taking the first rather than the highest is what avoids most octave-down errors).
   const nsdf = new Float32Array(1024);
-  function detectPitch(buf, sr) {
+  function detectPitch(buf, sr, thr, hint) {
     const n = buf.length;
     let rms = 0;
     for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
     rms = Math.sqrt(rms / n);
-    if (rms < VOICED_RMS) return { rms, freq: 0, clarity: 0 };
+    if (rms < thr) return { rms, freq: 0, clarity: 0 };
     const maxLag = Math.min(Math.floor(sr / 55), n >> 1, nsdf.length);
     for (let t = 0; t < maxLag; t++) {
       let ac = 0, e = 0;
@@ -426,7 +583,16 @@ KV.ready.then(() => {
       if (pk > 0 && t < maxLag) { peaks.push(pk); if (pv > best) best = pv; }
     }
     if (!peaks.length) return { rms, freq: 0, clarity: 0 };
-    const chosen = peaks.find((p) => nsdf[p] >= 0.88 * best);
+    // 0.93 rather than the textbook 0.88: with a weak fundamental (a laptop mic, an «i» on a low
+    // note) 0.88 picks the second harmonic and reads an octave up.
+    let chosen = peaks.find((p) => nsdf[p] >= 0.93 * best);
+    // Octave doubt: reading exactly an octave above the expected note while a strong peak at twice
+    // the period lands on it is the weak-fundamental error, not the singer.
+    if (hint != null) {
+      const midi = (lag) => 69 + 12 * Math.log2(sr / lag / 440);
+      const dbl = peaks.find((p) => Math.abs(p - 2 * chosen) <= Math.max(2, chosen * 0.03));
+      if (dbl && nsdf[dbl] >= 0.8 * best && Math.abs(midi(chosen) - hint - 12) < 1.5 && Math.abs(midi(dbl) - hint) < 1.5) chosen = dbl;
+    }
     const a = nsdf[chosen - 1], b = nsdf[chosen], c = nsdf[chosen + 1];
     const den = a - 2 * b + c;
     const shift = den ? (a - c) / (2 * den) : 0;
@@ -434,12 +600,22 @@ KV.ready.then(() => {
   }
 
   // Smoothing and vibrato. All windows are in seconds, not frames, so screen refresh rate doesn't matter.
-  const SMOOTH = 0.3; // a 300 ms mean flattens a 4–8 Hz vibrato to a few cents
-  const smoothAt = (ts, ms, i) => {
+  // Two moving means in a row, 0.20 s then 0.25 s: together they let through under 4 % of a 4–8 Hz
+  // vibrato (one 0.3 s mean let through about a fifth of a 5 Hz one), with about 0.23 s of delay.
+  const SMOOTH1 = 0.2, SMOOTH2 = 0.25;
+  const meanBack = (ts, xs, i, win) => {
     let s = 0, n = 0;
-    for (let j = i; j >= 0 && ts[i] - ts[j] <= SMOOTH; j--) { s += ms[j]; n++; }
+    for (let j = i; j >= 0 && ts[i] - ts[j] <= win; j--) { s += xs[j]; n++; }
     return s / n;
   };
+  // Appends the smoothed value for the last raw point of o = {ts, ms, s1, ss}.
+  function smoothPush(o) {
+    const i = o.ts.length - 1;
+    o.s1.push(meanBack(o.ts, o.ms, i, SMOOTH1));
+    const s = meanBack(o.ts, o.s1, i, SMOOTH2);
+    o.ss.push(s);
+    return s;
+  }
   // Vibrato from what smoothing removed: regular 4–8.5 Hz and at least ±15 cents.
   function vibratoOf(ts, ms, ss) {
     if (ts.length < 20) return null;
@@ -464,9 +640,14 @@ KV.ready.then(() => {
   function randomKey(kind) {
     const s = db.settings;
     kind = kind || pick(s.scales.length ? s.scales : ['major']);
-    const top = span() >= 12 ? 12 : span() >= 7 ? 7 : 0;
+    // Anywhere a five-note scale fits, so the key changes even in a narrow range; whether the
+    // whole octave fits is decided per exercise (fullFits).
+    const top = span() >= 7 ? 7 : 0;
     return { tonic: randInt(s.lo, Math.max(s.lo, s.hi - top)), kind };
   }
+  // The octave fits, keeping the top two semitones out of it when the range has room: whole
+  // scales shouldn't keep landing on the highest note.
+  const fullFits = (k) => k.tonic + 12 <= db.settings.hi - (span() >= 16 ? 2 : 0);
   const keyOf = () => (db.settings.tonal && round.key ? round.key : randomKey());
   const keyName = (k) => `${noteName(k.tonic, false)} ${SCALES[k.kind].name}`;
   const inScale = (k, m) => SCALES[k.kind].steps.slice(0, 7).includes(pc(m - k.tonic));
@@ -475,7 +656,7 @@ KV.ready.then(() => {
   // Chords go up an octave in a bass range: low chords turn to mud on small speakers.
   const lift = (ms) => (Math.min(...ms) < 48 ? ms.map((m) => m + 12) : ms);
   function cadence(k, at = 0) {
-    return SCALES[k.kind].cadence.map((ch, i) => ({ m: lift(ch.map((x) => k.tonic + x)), at: at + i * 0.75, dur: i === 3 ? 1.1 : 0.65, vel: 0.5 }));
+    return SCALES[k.kind].cadence.map((ch, i) => ({ m: lift([k.tonic - 12 + CADENCE_BASS[i], ...ch.map((x) => k.tonic + x)]), at: at + i * 0.75, dur: i === 3 ? 1.1 : 0.65, vel: 0.5 }));
   }
   const chordAndTonic = (k) => [{ m: lift(SCALES[k.kind].triad.map((x) => k.tonic + x)), at: 0, dur: 1.1, vel: 0.55 }, { m: k.tonic, at: 1.25, dur: 1.1, tone: db.settings.tone }];
   const tone = () => db.settings.tone;
@@ -496,6 +677,7 @@ KV.ready.then(() => {
     if ((ex === 'escala' || ex === 'arp' || ex === 'eco') && sp < 7) ex = 'grados';
     if ((ex === 'int' || ex === 'arm') && !s.ints.some((i) => i <= sp)) ex = 'nota';
     if (ex === 'calent') return calentPrompt();
+    if (ex === 'enfriar') return coolPrompt();
     if (ex === 'nota') {
       const k = s.tonal ? keyOf() : null;
       const m = k ? pick(scaleNotes(k)) : randInt(s.lo, s.hi);
@@ -521,7 +703,7 @@ KV.ready.then(() => {
       const notes = scaleNotes(k).filter((m) => pc(m - k.tonic) !== 0);
       const m = pick(notes.length ? notes : scaleNotes(k));
       const d = degOf(k, m);
-      return { ex, title: `Canta el ${DEGREE[d - 1]} grado`, sub: `En ${keyName(k)}; di «${d}» al cantarlo`, ref: chordAndTonic(k), key: k,
+      return { ex, title: `Canta el ${DEGREE[d - 1]} grado (${SCALES[k.kind].fn[d - 1]})`, sub: `En ${keyName(k)}; cántalo con el nombre de la nota`, ref: chordAndTonic(k), key: k,
         targets: [{ m, k: `g:${k.kind}:${d}:s`, label: noteName(m) }], anyOct: s.anyOct, drone: true, usesKey: true };
     }
     if (ex === 'int' || ex === 'arm') {
@@ -549,13 +731,13 @@ KV.ready.then(() => {
       const lo = Math.min(root, m), hi = Math.max(root, m);
       const upper = d > 0;
       const tgt = upper ? hi : lo;
-      return { ex, title: `${cap(INT[iv].name)} armónica`, sub: `Suenan juntas: canta la de ${upper ? 'arriba' : 'abajo'}`,
+      return { ex, title: `${cap(INT[iv].name)}, las dos a la vez`, sub: `Suenan juntas: canta la de ${upper ? 'arriba' : 'abajo'}`,
         ref: [{ m: [lo, hi], at: 0, dur: 1.8, vel: 0.6, tone: tone() }], anyOct: s.anyOct, usesKey: !!k,
         targets: [{ m: tgt, k: 'a' + (upper ? '+' : '-') + iv, label: noteName(tgt) }] };
     }
     const k = keyOf();
     const sc = SCALES[k.kind];
-    const full = sp >= 12 && k.tonic + 12 <= s.hi;
+    const full = fullFits(k);
     let idx;
     if (ex === 'escala') {
       const up = full ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 1, 2, 3, 4];
@@ -580,26 +762,47 @@ KV.ready.then(() => {
     if (ex === 'eco') {
       const phrase = targets.map((t, n) => ({ m: t.m, at: 2.5 + n * 0.6, dur: 0.55 }));
       return { ex, title: 'Repite la frase', sub: `En ${keyName(k)}: el acorde y cuatro notas`, ref: [...chordAndTonic(k), ...phrase], key: k,
-        targets, anyOct: s.anyOct, usesKey: true };
+        targets, anyOct: s.anyOct, usesKey: true, seq: true };
     }
     return { ex, title: `${ex === 'escala' ? 'Escala' : 'Arpegio'} de ${keyName(k)}`,
       sub: `${full ? 'Una octava' : 'Cinco notas'}, sube y baja a tu ritmo; sostén cada nota hasta que se marque`,
-      ref: chordAndTonic(k), key: k, targets, anyOct: s.anyOct, rel: true, drone: true, usesKey: true };
+      ref: chordAndTonic(k), key: k, targets, anyOct: s.anyOct, rel: true, drone: true, usesKey: true, seq: true };
   }
-  // Warm-up: a siren that follows a line up and down the range, or a slide into the band.
+  // Warm-up, in turns: a siren that follows a line (opening out from the middle of the range), a
+  // 5-4-3-2-1 down from the middle, and a slide down into a note. Never recorded.
   function calentPrompt() {
     const s = db.settings;
-    const slide = round.calentN++ % 2 === 1;
-    if (slide) {
-      const m = randInt(s.lo + 2, s.hi);
-      return { ex: 'calent', title: 'Desliza hasta la nota', sub: 'Empieza más grave, sube despacio hasta la franja y quédate', ref: [{ m, at: 0, dur: 1.2, tone: tone() }],
+    const sp = span();
+    const n = round.calentN++;
+    const turn = n % 3;
+    if (turn === 1 && sp >= 7) {
+      const tonic = s.lo + Math.max(0, Math.floor((sp - 7) / 3));
+      const steps = [7, 5, 4, 2, 0];
+      const targets = steps.map((x, i) => ({ m: tonic + x, k: 'cal', label: DEGREE[[4, 3, 2, 1, 0][i]], up: false }));
+      return { ex: 'calent', title: '5-4-3-2-1 hacia abajo', sub: 'En «u» o con los labios vibrando, ligado y suave; sostén cada nota hasta que se marque',
+        ref: targets.map((t, i) => ({ m: t.m, at: i * 0.5, dur: 0.45, tone: tone() })), targets, anyOct: true, noRecord: true, seq: true };
+    }
+    if (turn === 2) {
+      const m = randInt(s.lo, Math.max(s.lo, s.hi - 3));
+      return { ex: 'calent', title: 'Desliza hasta la nota', sub: 'Empieza un poco más aguda, baja despacio hasta la franja y quédate', ref: [{ m, at: 0, dur: 1.2, tone: tone() }],
         targets: [{ m, k: 'cal', label: noteName(m) }], anyOct: true, noRecord: true };
     }
-    const from = s.lo + 1, to = Math.max(from + 3, s.hi - 1);
+    // First siren in the middle third, the second a little wider, then the whole range minus one.
+    const sirens = Math.floor(n / 3);
+    const mid = (s.lo + s.hi) / 2;
+    const half = sirens === 0 ? Math.max(1.5, sp / 6) : sirens === 1 ? Math.max(2, sp / 2 - 2) : Math.max(2, sp / 2 - 1);
+    const from = Math.round(mid - half), to = Math.max(from + 3, Math.round(mid + half));
     return { ex: 'calent', title: 'Sirena: sigue la línea', sub: 'Con los labios vibrando o en «u», sin cortar el sonido', ref: [{ m: from, at: 0, dur: 1, tone: tone() }],
       targets: [], glide: { from, to }, noRecord: true };
   }
-  // The siren: hold 1.5 s, up in 6 s, hold 1 s, down in 6 s.
+  // Cool-down: soft sirens down from the middle on a hum, at speaking volume. Never recorded.
+  function coolPrompt() {
+    const s = db.settings;
+    const from = Math.round((s.lo + s.hi) / 2), to = Math.min(from - 3, s.lo + 1);
+    return { ex: 'enfriar', title: 'Vuelta a la calma', sub: '«Mmm» suave, a volumen de hablar, bajando desde el centro de tu voz', ref: [{ m: from, at: 0, dur: 1, tone: tone() }],
+      targets: [], glide: { from, to, once: true }, noRecord: true };
+  }
+  // The siren: hold 1.5 s, glide in 6 s, hold 1 s, and back in 6 s (unless `once`).
   const GLIDE = [1.5, 6, 1, 6];
   function glideAt(g, dt) {
     const e = (x) => (1 - Math.cos(Math.PI * clamp(x, 0, 1))) / 2;
@@ -607,11 +810,11 @@ KV.ready.then(() => {
     dt -= GLIDE[0];
     if (dt < GLIDE[1]) return g.from + (g.to - g.from) * e(dt / GLIDE[1]);
     dt -= GLIDE[1];
-    if (dt < GLIDE[2]) return g.to;
+    if (dt < GLIDE[2] || g.once) return g.to;
     dt -= GLIDE[2];
     return g.to - (g.to - g.from) * e(dt / GLIDE[3]);
   }
-  const GLIDE_TOTAL = GLIDE.reduce((a, b) => a + b, 0);
+  const glideTotal = (g) => GLIDE[0] + GLIDE[1] + GLIDE[2] + (g.once ? 0 : GLIDE[3]);
 
   // ---------- a round ----------
   const TIMEOUT = 10;
@@ -622,23 +825,37 @@ KV.ready.then(() => {
   const MAX_NOTE = 3;      // a held note is measured up to this long
   let round = null;
   function newRound(free) {
-    round = { prompts: 0, items: [], prompt: null, ti: 0, L: null, timer: 0, free, used: new Set(), key: null, cadenceDone: false,
-      tdrifts: [], calentN: 0, guided: !free && db.settings.mode === 'guided', t0: 0, blindAuto: db.history.length >= 3 };
+    if (round) clearTimeout(round.timer);
+    round = { prompts: 0, extra: 0, items: [], prompt: null, ti: 0, L: null, timer: 0, free, used: new Set(), key: null, cadenceDone: false,
+      tdrifts: [], calentN: 0, guided: !free && db.settings.mode === 'guided', t0: 0, blindAuto: db.history.length >= 3,
+      block: null, cooled: false, paused: false, hiddenAt: 0 };
+    quiet.length = 0;
   }
+  // A second tap while the mic permission is pending must not start a second round.
+  let starting = false;
   async function startRound() {
+    if (starting) return;
     readForm();
     save();
-    if (!(await startMic())) return;
-    newRound(false);
-    round.t0 = actx.currentTime;
-    if (db.settings.tonal) round.key = randomKey();
-    agg = computeAgg();
-    show('sing');
-    $('calib').hidden = true;
-    nextPrompt();
+    if (!db.settings.ranged) { renderHints(); show('menu'); return; }
+    starting = true;
+    try {
+      if (!(await startMic())) { if (current !== 'menu') { renderSide(); show('menu'); } return; }
+      newRound(false);
+      round.t0 = actx.currentTime;
+      if (db.settings.tonal) round.key = randomKey();
+      agg = computeAgg();
+      show('sing');
+      $('calib').hidden = true;
+      nextPrompt();
+    } finally { starting = false; }
   }
   async function startFree() {
-    if (!(await startMic())) return;
+    if (starting) return;
+    starting = true;
+    try {
+      if (!(await startMic())) return;
+    } finally { starting = false; }
     newRound(true);
     show('sing');
     $('s-eyebrow').textContent = 'Afinador libre';
@@ -652,7 +869,7 @@ KV.ready.then(() => {
     $('calib-msg').textContent = '';
     setBlind(false);
     trace.length = 0;
-    free.ts = []; free.ms = []; free.centre = null;
+    clearFree();
     onFrame = freeFrame;
   }
 
@@ -664,14 +881,27 @@ KV.ready.then(() => {
   function nextPrompt() {
     clearTimeout(round.timer);
     stopDrone();
+    pitchHint = null;
     let ex, block = null;
     if (round.guided) {
       block = blockAt();
+      // The cool-down always happens, even if the eco ran past the ten minutes.
+      if (!block && !round.cooled) block = GUIDE[GUIDE.length - 1];
       if (!block) { finishRound(); return; }
+      if (block.cool) round.cooled = true;
+      if (block !== round.block) {
+        const first = !round.block;
+        round.block = block;
+        if (block.newKey && db.settings.tonal) { round.key = randomKey(); round.cadenceDone = false; }
+        // A short rest between blocks, not taken from the next one.
+        if (!first) { restBetween(block); return; }
+      }
       ex = pick(block.ex);
     } else {
-      if (round.prompts >= db.settings.len) { finishRound(); return; }
-      ex = pick(db.settings.ex);
+      if (round.prompts - round.extra >= db.settings.len) { finishRound(); return; }
+      // Without the warm-up ticked, a round still opens with one easy siren in the middle.
+      if (round.prompts === 0 && !db.settings.ex.includes('calent')) { ex = 'calent'; round.extra++; }
+      else ex = pick(db.settings.ex);
     }
     const p = makePrompt(ex);
     if (block && block.blind) p.blind = true;
@@ -693,7 +923,8 @@ KV.ready.then(() => {
       const left = Math.max(0, GUIDE_TOTAL - (actx.currentTime - round.t0));
       $('s-eyebrow').textContent = `Sesión guiada · ${block.name} · quedan ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
     } else {
-      $('s-eyebrow').textContent = `${EXERCISES[p.ex]} · ${round.prompts} de ${db.settings.len}`;
+      const n = round.prompts - round.extra;
+      $('s-eyebrow').textContent = n > 0 ? `${EXERCISES[p.ex]} · ${n} de ${db.settings.len}` : 'Antes de empezar · calentamiento';
     }
     $('s-title').textContent = p.title;
     $('s-sub').textContent = p.sub + (p.blind ? ' · a ciegas: la línea sale al terminar' : '') + (p.droneOn ? ' · con dron' : '');
@@ -702,11 +933,54 @@ KV.ready.then(() => {
     renderTargets();
     playRef();
   }
+  function restBetween(block) {
+    round.prompt = null;
+    round.resting = true;
+    onFrame = null;
+    round.t0 += REST;
+    $('targets').hidden = true;
+    $('s-title').textContent = 'Pausa';
+    $('s-sub').textContent = `Traga, respira y bebe un sorbo de agua. Después: ${block.name.toLowerCase()}.`;
+    status('');
+    drawTrace(null);
+    round.timer = setTimeout(() => { round.resting = false; nextPrompt(); }, REST * 1000);
+  }
+  // Hidden page, lost mic: everything stops, and «Otra vez» (a tap, which iOS needs) picks it up.
+  function pauseRound(text) {
+    if (!round || round.paused) return;
+    clearTimeout(round.timer);
+    onFrame = null;
+    pitchHint = null;
+    stopDrone();
+    round.paused = true;
+    round.hiddenAt = actx ? actx.currentTime : 0;
+    if (round.prompt) {
+      // What the interrupted exercise had recorded goes; it starts over.
+      round.items = round.items.filter((i) => !round.prompt.results.includes(i));
+      round.prompt.results = [];
+    }
+    status(text, true);
+    $('replay').hidden = false;
+  }
+  async function resumeRound() {
+    if (!round || !round.paused) return;
+    audio();
+    if (!(await startMic())) return;
+    round.paused = false;
+    // Guided time doesn't run while paused (the audio clock may or may not have stopped).
+    if (actx) round.t0 += Math.max(0, actx.currentTime - round.hiddenAt);
+    status('');
+    if (round.free) { $('replay').hidden = true; onFrame = freeFrame; return; }
+    if (round.resting || !round.prompt) { round.resting = false; nextPrompt(); return; }
+    playRef();
+  }
   function playRef() {
+    if (round && round.paused) { resumeRound(); return; }
     const p = round.prompt;
     if (!p) return;
     clearTimeout(round.timer);
     onFrame = null;
+    pitchHint = null;
     stopDrone();
     // Starting over: what this prompt had recorded goes.
     round.items = round.items.filter((i) => !p.results.includes(i));
@@ -732,13 +1006,29 @@ KV.ready.then(() => {
   }
   function listen() {
     const p = round.prompt;
+    // The drone comes in half a second early: the mic hears whether it leaks before anyone sings.
+    if (p.droneOn && !drone) {
+      startDrone(p.key.tonic);
+      status('Escucha el dron…');
+      round.timer = setTimeout(listen, 550);
+      return;
+    }
     const t = actx.currentTime;
     round.L = { tStart: t, t0: t, voiceStart: null, lastVoiced: -1, st: null, prevEnd: null, wrong: [], inside: 0, voiced: 0 };
-    if (p.droneOn) startDrone(p.key.tonic);
+    // Where the answer isn't the note just heard, the band stays hidden until the first try is
+    // judged: otherwise it's found with the eyes, sliding into the band.
+    p.veiled = !p.blind && ['grados', 'int', 'memoria', 'arm'].includes(p.ex);
+    $('tracer').classList.toggle('veiled', p.veiled);
     if (p.glide) { status('Sigue la línea'); onFrame = glideFrame; return; }
     statusFor();
     renderTargets();
     onFrame = promptFrame;
+  }
+  function unveil() {
+    const p = round.prompt;
+    if (!p || !p.veiled) return;
+    p.veiled = false;
+    $('tracer').classList.remove('veiled');
   }
   function statusFor() {
     const p = round.prompt;
@@ -754,13 +1044,16 @@ KV.ready.then(() => {
     return 0;
   }
   function newStretch(t) {
-    return { t0: t, ts: [], ms: [], ss: [], judged: null, final: false, centre: null };
+    return { t0: t, ts: [], ms: [], s1: [], ss: [], judged: null, final: false, centre: null };
   }
+  const holdFor = (p) => (HOLDS[db.settings.hold] || HOLDS[0.8])[p.seq ? 1 : 0];
   function promptFrame(t, m) {
     const p = round.prompt;
     const L = round.L;
     const tg = p.targets[round.ti];
     if (!tg) return;
+    // The octave the next frame should be in, once it's known (the first note may be in any octave).
+    pitchHint = round.ti === 0 && p.anyOct && p.oct == null ? null : tg.m + 12 * (p.oct || 0);
     if (m === undefined) { pushTrace(t, null, tg.m); drawLive(tg.m); return; }
     if (t - L.tStart > TIMEOUT && !(L.st && L.st.judged === 'hit')) { closeTarget(null, t); return; }
     if (m == null) {
@@ -777,14 +1070,13 @@ KV.ready.then(() => {
     if (st) {
       st.ts.push(t); st.ms.push(m);
       const i = st.ts.length - 1;
-      const s = smoothAt(st.ts, st.ms, i);
-      st.ss.push(s);
+      const s = smoothPush(st);
       // A jump: the smoothed pitch leaves the median of the last 0.4 s by more than half a semitone.
       if (t - st.t0 > 0.1) {
         const recentS = [];
         for (let j = i; j >= 0 && t - st.ts[j] <= REF_WIN; j--) recentS.push(st.ss[j]);
         if (Math.abs(s - median(recentS)) > BREAK) {
-          st.ts.pop(); st.ms.pop(); st.ss.pop();
+          st.ts.pop(); st.ms.pop(); st.s1.pop(); st.ss.pop();
           endStretch(t);
           if (round.prompt !== p || !p.targets[round.ti]) return;
           st = null;
@@ -794,14 +1086,14 @@ KV.ready.then(() => {
     const tgNow = p.targets[round.ti];
     if (!st) {
       st = L.st = newStretch(t);
-      st.ts.push(t); st.ms.push(m); st.ss.push(m);
+      st.ts.push(t); st.ms.push(m); st.s1.push(m); st.ss.push(m);
     }
     const off = octFor(p, m, tgNow);
     pushTrace(t, m - 12 * off, tgNow.m);
     drawLive(tgNow.m);
-    if (!p.blind) readout(m);
+    if (!p.blind && !p.veiled) readout(m);
     if (st.judged === 'hit' && !st.final && t - st.t0 >= MAX_NOTE) { st.final = true; finalize(st, t); return; }
-    if (st.judged || t - st.t0 < db.settings.hold) return;
+    if (st.judged || t - st.t0 < holdFor(p)) return;
     // Judge on the smoothed pitch over the last 60 % of the stretch, so a slide in doesn't count.
     const from = st.t0 + 0.4 * (t - st.t0);
     const centre = median(st.ss.filter((_, j) => st.ts[j] >= from));
@@ -816,8 +1108,14 @@ KV.ready.then(() => {
       st.judged = 'wrong';
       const sung = Math.round(centre);
       L.wrong.push({ c: d * 100, sung });
-      status(p.blind ? 'Esa no es. Busca otra vez.' : `Eso es ${noteName(sung)}. Busca otra vez.`, true);
+      // The direction to go, not just a note name. Between 50 and 70 cents it's out of tune, not
+      // another note.
+      const low = d < 0;
+      const dir = low ? 'Te quedas bajo: sube' : 'Te pasas: baja';
+      const what = Math.abs(d) < 0.7 ? `${low ? 'Muy baja' : 'Muy alta'}, casi. ${low ? 'Sube' : 'Baja'} un poco.` : p.blind ? `${dir}.` : `${dir} (eso es ${noteName(sung)}).`;
+      status(what + (L.wrong.length >= 2 ? ' Si dudas, pulsa «Otra vez» y escúchala.' : ''), true);
     }
+    unveil();
   }
   function endStretch(t) {
     const L = round.L;
@@ -904,7 +1202,12 @@ KV.ready.then(() => {
         playSeq([{ m: tg.m, at: 0, dur: 0.6, vel: 0.45 }]);
       } else if (!p.blind) status(`${tg.label} ${signed(c)} c`, false, toneOf(c));
       else statusFor();
-      if (!p.blind && res && p.ex === 'int') setTimeout(statusFor, 500);
+      // The jump of an interval is found by ear too: hidden again until it's judged.
+      if (p.ex === 'int' && !p.blind) { p.veiled = true; $('tracer').classList.add('veiled'); }
+      if (!p.blind && res && p.ex === 'int') {
+        const ti = round.ti;
+        setTimeout(() => { if (round && round.prompt === p && round.ti === ti && onFrame === promptFrame) statusFor(); }, 500);
+      }
       return;
     }
     endPrompt(t);
@@ -912,6 +1215,8 @@ KV.ready.then(() => {
   function endPrompt(t) {
     const p = round.prompt;
     onFrame = null;
+    pitchHint = null;
+    unveil();
     stopDrone();
     clearTimeout(round.timer);
     if (p.rel && p.results.length > 2) {
@@ -942,7 +1247,7 @@ KV.ready.then(() => {
     const L = round.L;
     const dt = t - L.t0;
     const tm = glideAt(p.glide, dt);
-    if (dt > GLIDE_TOTAL) {
+    if (dt > glideTotal(p.glide)) {
       onFrame = null;
       const share = L.voiced ? Math.round((L.inside / L.voiced) * 100) : 0;
       status(L.voiced ? `Seguiste la línea el ${share} % del tiempo.` : 'No te oí.', !L.voiced);
@@ -956,18 +1261,21 @@ KV.ready.then(() => {
   }
 
   // Free tuner: nearest note, cents, Hz and vibrato; calibrates the range.
-  const free = { ts: [], ms: [], centre: null, stable: null };
+  const free = { ts: [], ms: [], s1: [], ss: [], centre: null, stable: null };
+  function clearFree() {
+    free.ts = []; free.ms = []; free.s1 = []; free.ss = []; free.centre = null; free.stable = null;
+  }
   function freeFrame(t, m) {
     if (m === undefined) return;
     if (m == null) {
       readout(null);
       pushTrace(t, null, free.centre);
-      if (free.ts.length && t - free.ts[free.ts.length - 1] > 0.3) { free.ts = []; free.ms = []; }
+      if (free.ts.length && t - free.ts[free.ts.length - 1] > 0.3) { free.ts = []; free.ms = []; free.s1 = []; free.ss = []; }
     } else {
       free.ts.push(t); free.ms.push(m);
-      while (t - free.ts[0] > 1.5) { free.ts.shift(); free.ms.shift(); }
-      const ss = free.ms.map((_, i) => smoothAt(free.ts, free.ms, i));
-      const s = ss[ss.length - 1];
+      const s = smoothPush(free);
+      while (t - free.ts[0] > 1.5) { free.ts.shift(); free.ms.shift(); free.s1.shift(); free.ss.shift(); }
+      const ss = free.ss;
       if (free.centre == null || Math.abs(s - free.centre) > 1.6) free.centre = Math.round(s);
       if (t - free.ts[0] > 0.8 && sd(ss.slice(-20)) < 0.25) free.stable = Math.round(median(ss.slice(-20)));
       const vib = vibratoOf(free.ts, free.ms, ss);
@@ -980,18 +1288,25 @@ KV.ready.then(() => {
     const n = free.stable;
     if (n == null) { $('calib-msg').textContent = 'Sostén la nota un momento y vuelve a pulsar.'; return; }
     const s = db.settings;
+    // Two semitones of margin below and three above: the top is where pushing starts.
     if (which === 'lo') s.lo = Math.min(n + 2, s.hi - 5);
-    else s.hi = Math.max(n - 2, s.lo + 5);
+    else s.hi = Math.max(n - 3, s.lo + 5);
     s.voice = '';
+    s.ranged = true;
     save();
     fillForm();
-    $('calib-msg').textContent = `${which === 'lo' ? 'Grave' : 'Aguda'}: ${noteName(n)}. Tu rango queda de ${noteName(s.lo)} a ${noteName(s.hi)} (dos semitonos de margen).`;
+    $('calib-msg').textContent = `${which === 'lo' ? 'Grave' : 'Aguda'}: ${noteName(n)}. Tu rango queda de ${noteName(s.lo)} a ${noteName(s.hi)} (${which === 'lo' ? 'dos' : 'tres'} semitonos de margen).`;
   }
 
   function skipPrompt() {
-    if (!round || round.free || !round.prompt) return;
+    if (!round || round.free) return;
+    if (round.paused) { resumeRound(); return; }
+    if (round.resting) { clearTimeout(round.timer); round.resting = false; nextPrompt(); return; }
+    if (!round.prompt) return;
     clearTimeout(round.timer);
     onFrame = null;
+    pitchHint = null;
+    unveil();
     stopDrone();
     const p = round.prompt;
     if (!p.noRecord) {
@@ -1007,7 +1322,9 @@ KV.ready.then(() => {
   function stopRound() {
     if (round) clearTimeout(round.timer);
     onFrame = null;
+    pitchHint = null;
     stopDrone();
+    stopMic();
     if (round && !round.free && round.items.length) { finishRound(); return; }
     renderSide();
     show('menu');
@@ -1045,7 +1362,7 @@ KV.ready.then(() => {
       const el = document.createElement('span');
       const shown = r && !(p.blind && p.results.length < p.targets.length);
       el.className = 'tg' + (i === round.ti && !r ? ' now' : '') + (shown ? (r.h ? ' ' + toneOf(r.c) : ' miss') : r ? ' done' : '');
-      el.textContent = p.ex === 'eco' && !r ? '?' : tg.label;
+      el.textContent = (p.ex === 'eco' || (p.ex === 'int' && i === 1)) && !r ? '?' : tg.label;
       if (shown && r.h) el.title = signed(r.c) + ' cents';
       box.appendChild(el);
     });
@@ -1152,10 +1469,11 @@ KV.ready.then(() => {
 
   // ---------- scoring ----------
   // Per note: afinación 100 at ≤10 cents off, 0 at ≥50; estabilidad (smoothed, vibrato removed)
-  // 100 at SD ≤8 cents, 0 at ≥35; entrada 100 when the note is reached within 0.25 s, 0 at ≥2 s.
+  // 100 at SD ≤8 cents, 0 at ≥35; entrada 100 when the note is reached within 0.4 s, 0 at ≥2 s
+  // (not faster: rushing the onset invites a hard glottal attack).
   const afinOf = (c) => clamp((50 - Math.abs(c)) / 40, 0, 1) * 100;
   const estabOf = (s) => clamp((35 - s) / 27, 0, 1) * 100;
-  const entradaOf = (t) => clamp((2 - t) / 1.75, 0, 1) * 100;
+  const entradaOf = (t) => clamp((2 - t) / 1.6, 0, 1) * 100;
   function score(items) {
     const hits = items.filter((i) => i.h);
     const afin = hits.length ? mean(hits.map((i) => afinOf(i.c))) : 0;
@@ -1174,7 +1492,7 @@ KV.ready.then(() => {
     if (k === 'mem' || k === 'memt') return 'la nota de memoria';
     if (k === 'raiz') return 'la nota de partida';
     if (k[0] === 'i') return `la ${INT[+k.slice(2)].name} ${k[1] === '+' ? 'ascendente' : 'descendente'}`;
-    if (k[0] === 'a') return `la ${INT[+k.slice(2)].name} armónica (nota de ${k[1] === '+' ? 'arriba' : 'abajo'})`;
+    if (k[0] === 'a') return `la ${INT[+k.slice(2)].name} con las dos a la vez (nota de ${k[1] === '+' ? 'arriba' : 'abajo'})`;
     const [, kind, g, dir] = k.split(':');
     return `el ${DEGREE[g - 1]} grado de la ${SCALES[kind].name}` + (dir === 'u' ? ' subiendo' : dir === 'd' ? ' bajando' : '');
   }
@@ -1240,16 +1558,16 @@ KV.ready.then(() => {
       const scoops = hits.filter((i) => i.sc).length;
       if (scoops / hits.length >= 0.35) out.push({ rank: 3 + (scoops / hits.length) * 4, tone: 'warn',
         text: `Entras desde abajo y subes hasta la nota (${scoops} de ${hits.length}).`,
-        tip: 'Escucha la nota por dentro y empieza directamente en la vocal, ya en la nota. Si usas una «m», que suene en la altura justa desde el principio.' });
+        tip: 'Escucha la nota por dentro y empieza en la vocal ya en la nota, con un ataque suave, como si empezaras con una «h» muy ligera. Si usas una «m», que suene en la altura justa desde el principio.' });
       const fh = hits.filter((i) => i.f);
       const stm = fh.length ? mean(fh.map((i) => i.st)) : 0;
       if (stm > 0.7) out.push({ rank: 2 + stm, tone: 'warn',
         text: `Tardas en dar con la nota: ${fmtS(stm)} de media desde que empiezas a cantar.`,
-        tip: 'Oye la nota por dentro antes de cantar y entra ya en ella, sin buscarla con la voz.' });
+        tip: 'Oye la nota por dentro antes de cantar y entra ya en ella, con un ataque suave y sin buscarla con la voz.' });
     }
     const vibs = hits.filter((i) => i.vib);
     if (vibs.length) out.push({ rank: 0, tone: 'info',
-      text: `Vibrato en ${vibs.length} ${vibs.length === 1 ? 'nota' : 'notas'} (${mean(vibs.map((i) => i.vib.rate)).toFixed(1).replace('.', ',')} Hz, ±${Math.round(mean(vibs.map((i) => i.vib.amp)))} cents): no resta, la afinación se mide en su centro.` });
+      text: `Vibrato en ${vibs.length} ${vibs.length === 1 ? 'nota' : 'notas'} (${mean(vibs.map((i) => i.vib.rate)).toFixed(1).replace('.', ',')} Hz, ±${Math.round(mean(vibs.map((i) => i.vib.amp)))} cents): apenas resta, la afinación se mide en su centro.` });
     const just = hits.filter((i) => i.j).length;
     if (just) out.push({ rank: 0, tone: 'info', text: `Con el dron, ${just} ${just === 1 ? 'nota quedó' : 'notas quedaron'} más cerca de la afinación justa que de la del piano: cuentan como afinadas.` });
     const oct = hits.filter((i) => i.oc).length;
@@ -1264,12 +1582,16 @@ KV.ready.then(() => {
   function finishRound() {
     clearTimeout(round.timer);
     onFrame = null;
+    pitchHint = null;
     stopDrone();
+    const dur = actx ? Math.max(0, Math.round(actx.currentTime - round.t0)) : 0;
+    stopMic();
     const items = round.items;
     if (!items.length) { renderSide(); show('menu'); return; }
     const sc = score(items);
     db.history.push({
       t: Date.now(),
+      dur,
       ex: [...round.used].filter((e) => e !== 'calent'),
       n: items.length,
       score: Math.round(sc.all), afin: Math.round(sc.afin), estab: Math.round(sc.estab), entrada: Math.round(sc.entrada),
@@ -1283,7 +1605,17 @@ KV.ready.then(() => {
   }
 
   function renderResult(items, sc) {
-    $('x-title').textContent = sc.all >= 85 ? 'Muy afinado.' : sc.all >= 65 ? 'Bien, con detalles.' : sc.all >= 40 ? 'A medias.' : 'Hay que limpiarlo.';
+    $('x-title').textContent = sc.all >= 85 ? 'Muy afinado.' : sc.all >= 65 ? 'Bien, con detalles.' : sc.all >= 40 ? 'Base hecha: ahora a pulirla.' : 'Primer paso: ve a por una sola cosa.';
+    // Minutes sung today. Past 20, rest; past 30, «Otra ronda» needs a deliberate click.
+    const today = new Date().toDateString();
+    const mins = db.history.filter((r) => new Date(r.t).toDateString() === today).reduce((a, r) => a + (r.dur || 0), 0) / 60;
+    restLock = mins >= 30;
+    const restEl = $('x-rest');
+    restEl.hidden = mins < 20;
+    restEl.textContent = mins >= 30
+      ? `Llevas ${Math.round(mins)} min cantando hoy. Para aquí: la voz rinde más mañana que forzada hoy.`
+      : `Llevas ${Math.round(mins)} min cantando hoy. Descansa la voz un rato antes de otra ronda.`;
+    $('again-kbd').hidden = restLock;
     const set = (id, v, sub) => {
       const el = $(id);
       el.textContent = Math.round(v);
@@ -1456,15 +1788,27 @@ KV.ready.then(() => {
   }
 
   // ---------- wiring ----------
+  let restLock = false;
   $('start').addEventListener('click', startRound);
+  for (const sel of document.querySelectorAll('.mic-select')) sel.addEventListener('change', () => chooseMic(sel.value));
+  $('mic-test').addEventListener('click', async () => { audio(); if (await startMic()) idleMic(); });
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => refreshMics().catch(() => {}));
   $('free').addEventListener('click', startFree);
-  $('replay').addEventListener('click', () => { if (round && !round.free) playRef(); });
+  $('replay').addEventListener('click', () => { if (round && (round.paused || !round.free)) playRef(); });
   $('skip').addEventListener('click', skipPrompt);
   $('stop').addEventListener('click', stopRound);
   $('cal-lo').addEventListener('click', () => calibrate('lo'));
   $('cal-hi').addEventListener('click', () => calibrate('hi'));
   $('again').addEventListener('click', startRound);
   $('to-menu').addEventListener('click', () => { renderSide(); show('menu'); });
+  // A hidden page (screen lock, another app) pauses the round and lets the mic go; iOS would cut
+  // the mic and freeze the audio clock anyway.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return;
+    if (current === 'sing' && round) pauseRound('En pausa. Pulsa «Otra vez» para seguir.');
+    stopMic();
+  });
+  window.addEventListener('pagehide', () => stopMic());
   $('reset').addEventListener('click', () => {
     if (!confirm('¿Borrar todas tus rondas de canto?')) return;
     db.history = [];
@@ -1472,14 +1816,15 @@ KV.ready.then(() => {
     renderSide();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest && e.target.closest('select, input')) return;
+    // A focused control (the back link, a button, a field) keeps its own Enter and Space.
+    if (e.target.closest && e.target.closest('a, button, select, input, textarea, summary')) return;
     if (current === 'menu' && e.key === 'Enter' && !$('start').disabled) { e.preventDefault(); startRound(); }
     else if (current === 'sing') {
       if (e.key === 'Escape') stopRound();
-      else if (e.key === ' ' || e.key === 'r' || e.key === 'R') { e.preventDefault(); if (!round.free) playRef(); }
+      else if (e.key === ' ' || e.key === 'r' || e.key === 'R') { e.preventDefault(); if (round && (round.paused || !round.free)) playRef(); }
       else if (e.key === 's' || e.key === 'S') skipPrompt();
     } else if (current === 'result') {
-      if (e.key === 'Enter') { e.preventDefault(); startRound(); }
+      if (e.key === 'Enter' && !restLock) { e.preventDefault(); startRound(); }
       else if (e.key === 'Escape') { renderSide(); show('menu'); }
     }
   });
@@ -1493,4 +1838,5 @@ KV.ready.then(() => {
 
   fillForm();
   renderSide();
+  refreshMics();
 });
