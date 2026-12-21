@@ -734,4 +734,8 @@ const VERBOS = [
     ok: ["llover"],
     near: { schneien: "schneien es nevar. Aquí se busca llover.", nieseln: "nieseln es lloviznar. Aquí se busca llover." },
     note: "Impersonal, siempre con es: Es regnet; Gestern hat es geregnet; Es fängt an zu regnen; Es regnet in Strömen = llueve a cántaros. Der Regen = la lluvia (im Regen); der Regenschirm = el paraguas; der Regenbogen = el arcoíris; regnerisch = lluvioso. ≠ schneien, hageln (granizar)." },
+  { de: "kämmen", aux: "hat", pp: "gekämmt", es: "peinar", hint: "con peine; el pelo a un niño",
+    ok: ["peinar", "peinarse"],
+    near: { bürsten: "bürsten es cepillar (con cepillo). Aquí se busca peinar con peine.", frisieren: "frisieren es peinar en el sentido de arreglar el pelo, hacer un peinado. Aquí se busca pasar el peine." },
+    note: "Regular: ich kämme, er kämmt; hat gekämmt. Sich kämmen = peinarse (Ich kämme mich); con objeto el reflexivo va en Dat.: Ich kämme mir die Haare. A otra persona: Sie kämmt dem Kind die Haare. Der Kamm / die Kämme = el peine. ≈ bürsten (die Bürste), frisieren (die Frisur, der Friseur)." },
 ];

@@ -780,4 +780,12 @@ const WORTS = [
     ok: ["algún día", "en algún momento", "alguna vez", "un día", "tarde o temprano"],
     near: { irgendwo: "irgendwo es en algún sitio. Aquí se busca algún día.", manchmal: "manchmal es a veces. Aquí se busca algún día, en algún momento.", nie: "nie es nunca: lo contrario." },
     note: "Ich fahre irgendwann nach Japan; Irgendwann hat er angerufen (verbo en 2ª posición); Irgendwann mal! = ¡algún día! Irgend- + interrogativo: irgendwo, irgendwie, irgendwer, irgendwas, irgendein. ≠ nie / niemals = nunca. ≈ eines Tages." },
+  { de: "gestern", es: "ayer", hint: "el día anterior a hoy",
+    ok: ["ayer"],
+    near: { vorgestern: "vorgestern es anteayer. Aquí se busca ayer.", morgen: "morgen es mañana: lo contrario.", heute: "heute es hoy." },
+    note: "Gestern war ich im Kino (verbo justo después); Ich habe gestern viel gearbeitet. Gestern Abend = ayer por la noche; gestern Morgen / früh = ayer por la mañana (parte del día con mayúscula); seit gestern; bis gestern. Vorgestern → gestern → heute → morgen → übermorgen. Gestrig: die gestrige Zeitung. Ich bin doch nicht von gestern! = no me he caído de un guindo." },
+  { de: "froh", es: "contento, aliviado; feliz (en felicitaciones)", hint: "me alegro de que estés aquí; … Navidad",
+    ok: ["contento", "aliviado", "feliz", "alegre"],
+    near: { fröhlich: "fröhlich es alegre de carácter o de ambiente. Aquí se busca contento por algo concreto.", glücklich: "glücklich es feliz en sentido profundo. Aquí se busca contento, aliviado por algo.", zufrieden: "zufrieden es satisfecho. Aquí se busca contento, aliviado." },
+    note: "Ich bin froh, dass du da bist = me alegro de que estés aquí; Ich bin froh, wieder zu Hause zu sein; froh sein über + Akk. Felicitaciones: Frohe Weihnachten!, Frohe Ostern!, Frohes neues Jahr! Froher, am frohsten. ≈ erleichtert; ≈ fröhlich (carácter), glücklich (más profundo), zufrieden (satisfecho); ≠ traurig." },
 ];
