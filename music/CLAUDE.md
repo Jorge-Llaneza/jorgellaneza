@@ -1,14 +1,15 @@
 # music/
 
-Piano and voice practice under one hub: two piano drills, a singing drill and a practice timer. Plain HTML/CSS/JS, no build step; see the root `CLAUDE.md` for repo-wide rules (no shared code except `kv.js`, every page links back, push to `master` = deploy).
+Piano and voice practice under one hub: two piano drills, a polyrhythm trainer, a singing drill and a practice timer. Plain HTML/CSS/JS, no build step; see the root `CLAUDE.md` for repo-wide rules (no shared code except `kv.js`, every page links back, push to `master` = deploy).
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Hub, in English: links to the four apps plus the `/` back link. No saved state, no manifest. Inline styles; paper/ink palette with each app's colour (Notes blue `#24518a`, Escalas red `#a3312a`, Canto wine `#7a2e5c`, Sesión green `#2e6a55`), a staff of five hairlines behind the heading, dark mode. |
+| `index.html` | Hub, in English: links to the five apps plus the `/` back link. No saved state, no manifest. Inline styles; paper/ink palette with each app's colour (Notes blue `#24518a`, Escalas red `#a3312a`, Polirritmos vermilion `#b8400f`, Canto wine `#7a2e5c`, Sesión green `#2e6a55`), a staff of five hairlines behind the heading, dark mode. |
 | `notes/` | **Notes**, English-language sight-reading trainer. |
 | `escalas/` | **Escalas**, Spanish-language MIDI scale trainer. |
+| `polirritmos/` | **Polirritmos**, Spanish-language polyrhythm trainer (keys, touch or MIDI). |
 | `canto/` | **Canto**, Spanish-language singing-in-tune trainer (microphone). |
 | `session/` | **Sesión**, Spanish-language practice timer that runs the daily plan stage by stage. |
 
@@ -116,6 +117,23 @@ The tips use the teacher's wording (clear vowel at speaking volume, "think it fr
 Saves under the KV key `canto-v1` (`{settings, history}`, settings versioned by `sv`; history capped at 120 rounds with compact items `{k, c, r, f, h}`; `load` drops malformed rounds), which syncs to Firestore (it is in `SYNCED` and `/music/canto/` is in the `SYNC` path test). A sync pull that changes `canto-v1` mid-round still reloads the page (kv.js behaviour).
 
 **Tests.** Tested with headless Chrome over CDP. A fake `getUserMedia` returns an oscillator stream that sings the current targets, read from `window.__canto.state()`; that hook only exists on `localhost`. The fake can add an offset, a root offset, vibrato (LFO on detune), scoops, wrong first notes or legato.
+
+## Polirritmos (`polirritmos/`)
+
+Spanish UI. Its only goal is learning polyrhythms by playing them: the right hand, the left (the pulse) and sometimes the foot. Two inks (right vermilion/circle, left blue/square, foot olive/diamond) that darken where they overlap.
+
+- `engine.js` (`window.PR`, no DOM): ids, geometry, tap matching and scoring.
+  - Ids: `3:2` (right:left), `4:3:2` (plus foot), `3:2+1` (right moved one grid step), `g2+2+3|2` (both hands on one subdivision, in groups), `~8` (right hand's pattern starts 8 steps in). Changing an id loses its saved progress.
+  - `matcher` pairs taps as they arrive and, in cycles without a guide (`free`), follows the player's drift. `analyse` takes out a constant offset (≤ 50 ms, each hand weighing the same) and slow drift, then scores against `tolerance` (45 % of the closest gap, 34–90 ms).
+  - Passing takes 80 points **and** the shape: no hit that is always off or lost, shared hits within 40 ms. Without that, a squashed 4:3 passed on points. `squash` and `even` name those two mistakes.
+- `data.js`: `ROUTE` (families in learning order), `TEMPO` (start and goal in pulses/min; `parse` caps the goal where the closest gap gets under 80 ms), `LAB_TRY`. `say` is a phrase with one syllable per hit of the combined rhythm. `mirror` marks entries that are another one with the hands swapped; they get fewer exercises.
+- `script.js`: screens by hash (`#/i/<id>`, `#/t/<id>/<step>`, `#/lab`, `#/oido`, `#/ajustes`), audio, input, storage.
+  - Steps (`STEPS`, `stepsFor`): whole rhythm with one finger, each hand, both with guide, changing into it from equal hands (`cambio`) or from the pulse (`entra`), without the guide (`solo`), hands swapped (`inv`); with a foot, `solo3`/`pie`/`pieiz`/`pieder`/`tres`.
+  - `record` / `nextTask`: finishing every step puts a rhythm in spaced review (`DAYS`); "aprendido" (`solid`) needs a guide-less pass on two different days. Reviews raise the tempo on a pass and lower it on a fail, alternate with the new rhythm, and at most `NEW_PER_DAY` new ones start per day; after that the main button is "Terminar por hoy". "Más lento" never goes under 85 % of the starting tempo, because long gaps are harder to place.
+  - Timing: hits are booked ahead on the audio clock; taps are mapped to it with `getOutputTimestamp` (`heard`, a median; `NaN` until the clock has been read). Headphone/screen delay is measured in Ajustes or taken off from the result screen and kept per input under the local key `polirritmos-lat`.
+  - `window.__poli` (localhost only) plays takes by itself: `goPlay(id, step); begin(); auto(e => seconds of error, or null to skip)`.
+
+Saves under the KV key `polirritmos-v1` (`{settings, items, log, ear}`). It does **not** sync: adding it to `SYNCED` before the Firestore rules accept the key would make every commit that includes it fail, and with it the sync of the other apps. Publish the rules first, then `kv.js` (all copies).
 
 ## Sesión (`session/`)
 

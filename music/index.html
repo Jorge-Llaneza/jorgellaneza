@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Music · piano and voice practice</title>
-  <meta name="description" content="Piano and voice practice: Notes, for sight-reading on treble, bass and grand staff; Escalas, which measures on a MIDI keyboard how even your scales are note by note; Canto, which measures in cents how in tune you sing; and Sesión, a timer for the daily practice hour.">
+  <meta name="description" content="Piano and voice practice: Notes, for sight-reading on treble, bass and grand staff; Escalas, which measures on a MIDI keyboard how even your scales are note by note; Polirritmos, for playing one rhythm in each hand; Canto, which measures in cents how in tune you sing; and Sesión, a timer for the daily practice hour.">
   <meta name="theme-color" content="#f2eee5" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -30,6 +30,7 @@
       --scales: #a3312a;
       --session: #2e6a55;
       --canto: #7a2e5c;
+      --poly: #b8400f;
       --hover: rgba(27, 26, 24, 0.04);
     }
     @media (prefers-color-scheme: dark) {
@@ -42,6 +43,7 @@
         --scales: #e0675c;
         --session: #7cc4a6;
         --canto: #d98bb8;
+        --poly: #ff9166;
         --hover: rgba(236, 232, 223, 0.05);
       }
     }
@@ -123,6 +125,7 @@
     .scales .name { color: var(--scales); }
     .session .name { color: var(--session); }
     .canto .name { color: var(--canto); }
+    .poly .name { color: var(--poly); }
     .desc { display: block; margin-top: 8px; color: var(--muted); max-width: 58ch; }
     .meta {
       display: block;
@@ -158,7 +161,7 @@
     <header>
       <h1>Music<em>.</em></h1>
     </header>
-    <p class="intro">Two piano drills, one for the voice, and the timer that holds the practice hour together. One drill trains your eyes on the staff, one your fingers on the keys, one your ear through your own singing.</p>
+    <p class="intro">Two piano drills, one for rhythm, one for the voice, and the timer that holds the practice hour together. They train your eyes on the staff, your fingers on the keys, each hand against the other, and your ear through your own singing.</p>
 
     <main>
       <ul class="apps">
@@ -180,6 +183,17 @@
               <span class="name">Escalas</span>
               <span class="desc">It names a scale, a tempo and a hand; you play it and see each note&rsquo;s velocity, how far it fell from the click and how long it overlapped the next. Major, minor, chromatic and contrary motion, legato or staccato, with one thing to work on after every take.</span>
               <span class="meta">Scales &middot; Spanish</span>
+            </div>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li>
+          <a class="app poly" href="polirritmos/">
+            <img src="polirritmos/favicon.svg" alt="">
+            <div>
+              <span class="name">Polirritmos</span>
+              <span class="desc">Three against two up to thirteen against eight, claves, 7/8 over a straight beat, and three voices with the foot. You tap one hand while it plays the other, then both, then both with the guide gone, and it names the hit that lands late and by how many milliseconds.</span>
+              <span class="meta">Polyrhythms &middot; Spanish</span>
             </div>
             <span class="arrow" aria-hidden="true">&rarr;</span>
           </a>
@@ -207,7 +221,7 @@
           </a>
         </li>
       </ul>
-      <p class="note">Escalas needs a MIDI keyboard and Chrome, Edge, Opera or Firefox (Safari has no Web MIDI); Canto needs a microphone, and headphones help. All four follow your progress across devices once you sign in on <a href="/">jorgellaneza.es</a>.</p>
+      <p class="note">Escalas needs a MIDI keyboard and Chrome, Edge, Opera or Firefox (Safari has no Web MIDI); Canto needs a microphone, and headphones help. Polirritmos works with taps, keys or MIDI, and keeps its progress on this device. The other four follow you across devices once you sign in on <a href="/">jorgellaneza.es</a>.</p>
     </main>
   </div>
 </body>
