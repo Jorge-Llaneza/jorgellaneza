@@ -1,0 +1,39 @@
+@import '#lib/home-link.css';
+
+html, body { margin: 0; height: 100%; background: #05030a; overflow: hidden; color: #fff;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+canvas { display: block; }
+#title { position: fixed; top: max(58px, calc(env(safe-area-inset-top) + 48px)); left: 16px; font-weight: 800; letter-spacing: .08em;
+  font-size: 15px; text-transform: uppercase; text-shadow: 0 0 12px #ff2a3c; pointer-events: none; }
+#title small { display: block; font-weight: 500; letter-spacing: .02em; text-transform: none;
+  opacity: .7; font-size: 12px; margin-top: 2px; text-shadow: none; }
+#caption { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+  width: min(92vw, 560px); text-align: center; pointer-events: none; }
+#case { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+#state { font-size: clamp(17px, 3.4vw, 24px); font-weight: 800; margin-top: 4px;
+  transition: color .25s, text-shadow .25s; text-wrap: balance; }
+#state.bad { color: #ff5a7a; text-shadow: 0 0 18px rgba(255, 40, 90, .8); }
+#state.ok { color: #6dffb0; text-shadow: 0 0 18px rgba(40, 255, 150, .7); }
+#play { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); white-space: nowrap;
+  font: inherit; font-size: 18px; font-weight: 800; color: #fff; cursor: pointer;
+  padding: 16px 28px; border-radius: 999px; border: 2px solid #ff2a3c;
+  background: rgba(20, 5, 30, .8); box-shadow: 0 0 30px rgba(255, 42, 60, .6); }
+#play:hover { background: rgba(60, 10, 70, .9); }
+#toggle { position: fixed; top: 12px; right: 14px; font: inherit; font-size: 13px; font-weight: 700;
+  color: #fff; cursor: pointer; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .4); background: rgba(10, 5, 20, .6); }
+/* vuelta a jorgellaneza.es, siempre visible */
+.home-link {
+  z-index: 30;
+  font-size: 12.5px;
+  letter-spacing: .03em;
+  line-height: 1;
+  color: rgba(255, 255, 255, .7);
+  background: rgba(10, 4, 8, .6);
+  border: 1px solid rgba(255, 255, 255, .16);
+  transition: color .15s, border-color .15s;
+}
+.home-link:hover { color: #fff; border-color: #fff; }
+.home-link:focus-visible, #play:focus-visible, #toggle:focus-visible { outline: 2px solid #6dffb0; outline-offset: 2px; }
+#err { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 24px; text-align: center; }

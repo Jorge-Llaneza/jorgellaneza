@@ -1,3 +1,8 @@
+node_modules/
+.svelte-kit/
+build/
+tests/.legacy/
+test-results/
 .claude/
 .claude/skills/aleman-tutor/
 .claude/skills/aleman-sync/

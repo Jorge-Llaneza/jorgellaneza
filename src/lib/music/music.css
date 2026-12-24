@@ -1,0 +1,11 @@
+/* Lo que tienen igual notes, escalas, canto y session. */
+
+@import '../home-link.css';
+
+* { box-sizing: border-box; }
+.screen { display: none; }
+.screen[data-active="true"] { display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips input { position: absolute; opacity: 0; pointer-events: none; }
+.chips input:checked + span { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }

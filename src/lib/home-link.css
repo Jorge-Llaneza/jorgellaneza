@@ -1,0 +1,15 @@
+/* The fixed "← …" pill. Each app adds its own font, colours and focus ring. */
+.home-link {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.78rem;
+  text-decoration: none;
+  border-radius: 999px;
+}

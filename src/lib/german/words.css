@@ -1,0 +1,331 @@
+/* Verbos y worts: el cartel de carretera y lo que cuelga de él. */
+@import './vocab.css';
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--asphalt);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+.player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: default;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 9px 3px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+}
+#streak-chip.lit { color: #ff8a3d; }
+.icon-btn svg text { font-family: var(--display); font-size: 7px; font-weight: 800; fill: var(--asphalt); stroke: none; }
+h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(4.2rem, 17vw, 8.5rem);
+  line-height: 0.85;
+  letter-spacing: -0.01em;
+}
+h2 {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.6rem;
+  letter-spacing: 0.01em;
+}
+.lead b { color: var(--text); font-weight: 600; }
+
+/* ---------- launch ---------- */
+.seg button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.03em;
+  padding: 7px 16px;
+  border-radius: 7px;
+  text-align: left;
+  white-space: nowrap;
+}
+.go-main { font-family: var(--display); font-weight: 800; font-size: clamp(2.2rem, 7vw, 3.2rem); line-height: 1; }
+.go-sub { font-size: 0.92rem; font-weight: 500; opacity: 0.8; }
+.btn-go.small .go-main { font-size: 1.7rem; }
+.mode-name { font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1; }
+.mode-rec {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 3px 10px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- route ---------- */
+.route::before {
+  content: "";
+  position: absolute;
+  left: 6px; right: 6px; top: 6px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--surface-2) 0 10px, transparent 10px 16px);
+}
+.route li { position: relative; width: 14px; height: 14px; }
+.route .dot {
+  display: block;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--asphalt);
+  border: 2px solid var(--surface-2);
+  position: relative;
+}
+.route li:first-child .city { left: 0; transform: none; }
+.route li:last-child .city { left: auto; right: 0; transform: none; }
+.route li:first-child .city,
+.route li:last-child .city,
+.route li.here .city { display: block; }
+.route li { z-index: 1; }
+.collection {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.tile {
+  position: relative;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 10px 11px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tile-de { font-family: var(--display); font-weight: 700; font-size: 1.2rem; line-height: 1.1; overflow-wrap: anywhere; }
+.tile-tr { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- achievements ---------- */
+.ach-badge {
+  width: 34px; height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1rem;
+  transform: rotate(45deg) scale(0.78);
+}
+.ach-badge span { transform: rotate(-45deg); }
+.ach-name { font-family: var(--display); font-weight: 700; font-size: 1.1rem; line-height: 1.1; }
+.hud-mode { font-family: var(--display); font-weight: 700; font-size: 1.2rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.hud-status { font-family: var(--display); font-weight: 700; font-size: 1.35rem; font-variant-numeric: tabular-nums; justify-self: center; }
+.hearts svg { width: 22px; height: 22px; fill: var(--stop); }
+@keyframes heartbreak { 30% { transform: scale(1.4); } 100% { transform: scale(1); } }
+.hud-score b { font-family: var(--display); font-size: 1.5rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.combo b { color: var(--text); font-size: 1.25rem; }
+.combo span {
+  display: inline-block;
+  margin-left: 4px;
+  background: var(--stop);
+  color: #fff;
+  padding: 0 7px;
+  border-radius: 4px;
+}
+.sign-dir {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 0.9rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.sign-word {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(2.6rem, 11vw, 5rem);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.sign-hint { font-size: 1rem; font-weight: 500; opacity: 0.75; min-height: 1.5em; }
+.sign.good { animation: good 0.4s; }
+.sign.bad { animation: shake 0.4s; }
+@keyframes good { 35% { transform: scale(1.035); } }
+.sign::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+}
+.sign.good::after { background: var(--go); animation: flash 0.5s; }
+.sign.bad::after { background: var(--stop); animation: flash 0.5s; }
+
+/* Sello «Repaso · 21 Tage» en la esquina de la pregunta: la carta toca en el repaso de 21 días */
+.rev-stamp {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  padding: 5px 9px 4px;
+  border: 4px double currentColor;
+  border-radius: 10px;
+  color: currentColor;
+  font-family: var(--display);
+  line-height: 1;
+  text-transform: uppercase;
+  transform: rotate(-11deg);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.rev-stamp small { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em; }
+.rev-stamp b { margin: 1px 0; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
+.rev-stamp span { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.2em; }
+@media (max-width: 640px) {
+  .rev-stamp { right: 18px; bottom: 16px; padding: 4px 6px 3px; border-width: 3px; }
+  .rev-stamp b { font-size: 1.3rem; }
+  .rev-stamp small, .rev-stamp span { font-size: 0.55rem; }
+}
+
+/* Instadominar: botón pequeño en la esquina de la pregunta (tecla 9) */
+.insta {
+  position: absolute;
+  top: 19px;   /* dentro del filete interior de la señal (13 px) */
+  right: 19px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.5;
+}
+.insta svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 520px) {
+  .insta { padding: 6px; }
+  .insta-txt { display: none; }
+}
+@keyframes flash { 0% { opacity: 0.45; } 100% { opacity: 0; } }
+.float {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 2.2rem;
+  color: var(--go);
+  text-shadow: 0 2px 0 var(--asphalt), 0 0 12px rgba(0, 0, 0, 0.6);
+  animation: rise 1s ease-out forwards;
+  white-space: nowrap;
+}
+.choice {
+  position: relative;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-bottom-width: 4px;
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 16px 16px 14px 40px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.45rem;
+  line-height: 1.1;
+  transition: background-color 0.12s, transform 0.08s;
+  overflow-wrap: anywhere;
+}
+#answer-input {
+  width: 100%;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.9rem;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+}
+#answer-input::placeholder { color: #6a7076; font-weight: 500; }
+.btn-ghost {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  border-radius: 9px;
+  padding: 11px 16px;
+  font-weight: 600;
+}
+.btn-ghost small { color: var(--muted); font-weight: 500; margin-left: 2px; }
+.btn-check {
+  margin-left: auto;
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 22px;
+  background: var(--text);
+  color: var(--asphalt);
+  font-weight: 700;
+}
+.feedback.meh { border-left-color: #ff8a3d; }
+.fb-head strong { font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1; color: var(--go); }
+.speak svg { width: 20px; height: 20px; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.fb-de { font-family: var(--display); font-size: 1.45rem; line-height: 1.2; }
+.fb-de b { font-weight: 800; }
+.fb-tr { color: var(--text); }
+.btn-next {
+  margin-top: 14px;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  padding: 13px;
+  background: var(--text);
+  color: var(--asphalt);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.4rem;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- result ---------- */
+.res-title { font-size: clamp(3.2rem, 13vw, 6.4rem); }
+.stats dt { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.stats dd { margin: 2px 0 0; font-family: var(--display); font-weight: 800; font-size: 2.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+@keyframes swing { 0% { transform: rotate(-12deg) translateY(-20px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.mistakes { list-style: none; margin: 10px 0 0; padding: 0; }
+.mistakes .m-main b { font-weight: 800; }
+.toast-icon span { transform: rotate(-45deg); }
+.toast b { display: block; font-family: var(--display); font-size: 1.2rem; line-height: 1.1; }
+.toast small { color: #4a4f55; font-size: 0.85rem; }

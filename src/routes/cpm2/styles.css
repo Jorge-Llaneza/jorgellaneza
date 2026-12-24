@@ -1,0 +1,23 @@
+@import '#lib/study/cpm/cpm.css';
+
+:root{
+  --bg:#f5f6fa; --surface:#ffffff; --surface2:#eaedf5; --text:#171c2c; --muted:#565f75; --border:#d6dbe7;
+  --accent:#3b5bdb; --accent-ink:#ffffff; --accent-soft:#e1e7ff; --mark:#f2b705; --ok:#1d8a4c; --ok-soft:#dcf3e5; --ko:#c43c3c; --ko-soft:#fbe3e3;
+  --warn:#a86400; --warn-soft:#fdf0d8; --code:#eef0f6;
+  --td:#7048e8; --ti:#0c8599; --tj:#1c7ed6; --th:#e8590c; --tk:#c2255c; --tc:#5c940d;
+  --head:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10131b; --surface:#191d28; --surface2:#222737; --text:#e6e9f2; --muted:#9aa2b8; --border:#2d3346;
+    --accent:#7d95ff; --accent-ink:#10131b; --accent-soft:#232c52; --mark:#ffd43b; --ok:#4cc38a; --ok-soft:#163327; --ko:#ff7a7a; --ko-soft:#3c1d1f;
+    --warn:#f0b04c; --warn-soft:#382b12; --code:#141824;
+    --td:#9775fa; --ti:#3bc9db; --tj:#4dabf7; --th:#ff922b; --tk:#f06595; --tc:#a9e34b;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10131b; --surface:#191d28; --surface2:#222737; --text:#e6e9f2; --muted:#9aa2b8; --border:#2d3346;
+  --accent:#7d95ff; --accent-ink:#10131b; --accent-soft:#232c52; --mark:#ffd43b; --ok:#4cc38a; --ok-soft:#163327; --ko:#ff7a7a; --ko-soft:#3c1d1f;
+  --warn:#f0b04c; --warn-soft:#382b12; --code:#141824;
+  --td:#9775fa; --ti:#3bc9db; --tj:#4dabf7; --th:#ff922b; --tk:#f06595; --tc:#a9e34b;
+}

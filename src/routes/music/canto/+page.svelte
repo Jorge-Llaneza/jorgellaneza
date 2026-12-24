@@ -1,0 +1,35 @@
+<script>
+  import Head from '#lib/components/Head.svelte';
+  import HomeLink from '#lib/components/HomeLink.svelte';
+  import Styles from '#lib/components/Styles.svelte';
+  import { onReady } from '#lib/ready.js';
+  import Menu from './Menu.svelte';
+  import Result from './Result.svelte';
+  import Sing from './Sing.svelte';
+  import { Singer } from './singer.svelte.js';
+  import css from './styles.css?inline';
+
+  const app = new Singer();
+  onReady(() => app.start());
+</script>
+
+<Head
+  title="Canto · ¿la estás dando?"
+  description="Suena una nota, un intervalo o una escala en el piano, la cantas al micrófono y te dice cuántos cents te desvías, si la nota se mueve al sostenerla y si entras desde abajo."
+  cover
+  themeColor={{"light":"#f3eee6","dark":"#161314"}}
+  installable
+  fonts="Instrument+Serif:ital@0;1|IBM+Plex+Mono:wght@400;600|IBM+Plex+Sans:wght@400;600"
+  og={{"title":"Canto · ¿la estás dando?","description":"El piano da la nota, tú la cantas y ves la línea de tu voz contra la franja de ±10 cents.","url":"https://jorgellaneza.es/music/canto/"}}
+  twitter={{"description":"Notas, intervalos y escalas cantadas, medidas en cents."}}
+/>
+<Styles {css} />
+<svelte:document onkeydown={app.onkeydown} onvisibilitychange={app.onvisibilitychange} onpointerdowncapture={app.sound.wake} onkeydowncapture={app.sound.wake} />
+<svelte:window onpagehide={() => app.mic.stop()} onresize={() => app.stage?.trace.redraw()} />
+
+<HomeLink href="/music/" label="Music" title="Volver a Music" />
+<main class="app">
+  {#if app.stage}{#key app.stage}<Sing {app} />{/key}{:else if app.result}<Result {app} />{:else}<Menu {app} />{/if}
+</main>
+
+<noscript><p class="noscript">Esta app funciona con JavaScript. Actívalo para cantar.</p></noscript>

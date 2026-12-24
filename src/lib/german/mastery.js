@@ -1,0 +1,110 @@
+import { shuffle } from '#lib/random.js';
+
+// Repaso espaciado. Cada carta guarda m (nivel 0-5), s (cuándo cambió de nivel por última vez)
+// y t (cuándo se vio por última vez). Para subir desde el nivel m hay que acertar cuando ya han
+// pasado GAP[m] desde s; antes el acierto puntúa pero no sube, porque acertar cinco veces en
+// una tarde no prueba que se recuerde. GAP[m] es también el plazo tras el que toca repasarla.
+export const MAX_M = 5;           // aciertos para dominar una carta
+export const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+export const GAP = [0, 0, 10 * MIN, 20 * HOUR, 68 * HOUR, 21 * DAY]; // 20 h y 68 h: margen para jugar a otra hora
+export const NEW_CAP = 4;         // cartas nuevas como mucho por ronda
+const LEARN_LVL = 3;              // por debajo de este nivel la carta está en aprendizaje
+const LEARN_SHARE = 0.5;          // las que están en aprendizaje ocupan como mucho esta parte de la ronda
+
+const isDue = (st, now) => now - (st.s ?? st.t) >= GAP[st.m];
+
+/**
+ * Dominio de las cartas de un juego.
+ * - `store()`: el objeto { clave: { m, s, t } } del progreso guardado.
+ * - `key(carta)`: su clave en ese objeto.
+ * - `item(carta)`: lo que no puede repetirse en una ronda (la palabra, aunque tenga varias cartas).
+ * - `freshRank(carta)`: orden de las nuevas, de menor a mayor; sin él salen al azar.
+ */
+export function createMastery({ store, key, item, freshRank }) {
+  const state = (c) => store()[key(c)];
+  const getM = (c) => { const st = state(c); return st ? st.m : 0; };
+  function setM(c, m) {
+    const now = Date.now();
+    const hit = state(c)?.hit;
+    store()[key(c)] = { m: Math.max(0, Math.min(MAX_M, m)), s: now, t: now, ...(hit && { hit: 1 }) };
+  }
+  // Se ha visto sin acierto limpio: no cambia el nivel ni el plazo.
+  function seenM(c) { const st = state(c); if (st) st.t = Date.now(); else setM(c, 0); }
+  // Acierto limpio: sube un nivel si ya tocaba (cap: hasta dónde puede subir este tipo de pregunta).
+  function creditM(c, cap = MAX_M) {
+    const st = state(c);
+    if (!st || isDue(st, Date.now())) {
+      const m = st ? st.m : 0;
+      if (m < cap) return setM(c, m + 1);
+      if (m === MAX_M && cap === MAX_M) return setM(c, m); // repaso del nivel máximo: el plazo empieza de nuevo
+    }
+    seenM(c);
+  }
+  /** Está en el nivel máximo y ya le toca el repaso periódico. */
+  function isRevision(c) { const st = state(c); return !!(st && st.m === MAX_M && isDue(st, Date.now())); }
+
+  // Elige n cartas: primero hasta newLeft nuevas y las que toca practicar en aprendizaje (niveles
+  // 0-2), sin pasar entre todas de LEARN_SHARE de la ronda para que las palabras recién añadidas no
+  // la acaparen; luego los repasos que tocan (lo más flojo y lo más atrasado antes), luego el resto
+  // (lo que hace más que no ves) y, si aún faltan, más de aprendizaje y más nuevas.
+  function pickCards(cards, n, avoid = [], newLeft = NEW_CAP) {
+    const now = Date.now();
+    const fresh = [], learn = [], due = [], rest = [];
+    cards.forEach((c) => {
+      const st = state(c);
+      if (!st) { fresh.push({ c, k: freshRank ? -freshRank(c) : Math.random() }); return; }
+      let list = rest, w;
+      if (isDue(st, now)) {
+        list = st.m < LEARN_LVL ? learn : due;
+        const late = GAP[st.m] ? Math.min(4, (now - (st.s ?? st.t)) / GAP[st.m]) : 4;
+        w = (MAX_M + 1 - st.m) ** 2 * late;
+      } else {
+        w = (MAX_M + 1 - st.m) * (1 + Math.min((now - st.t) / HOUR, 48));
+      }
+      list.push({ c, k: Math.random() ** (1 / w) });
+    });
+    const used = new Set(avoid);
+    const out = [];
+    const take = (list, max) => {
+      for (const { c } of list) {
+        if (out.length >= max) break;
+        if (used.has(item(c))) continue;
+        used.add(item(c));
+        out.push(c);
+      }
+    };
+    [fresh, learn, due, rest].forEach((l) => l.sort((a, b) => b.k - a.k));
+    // Con una sola carta (Blitz, Überleben) el tope se aplica como probabilidad.
+    const learnMax = n > 1 ? Math.round(n * LEARN_SHARE) : (Math.random() < LEARN_SHARE ? 1 : 0);
+    take(fresh, Math.min(n, newLeft));
+    take(learn, learnMax);
+    take(due, n);
+    take(rest, n);
+    take(learn, n);
+    take(fresh, n);
+    return shuffle(out);
+  }
+
+  // Cuántas palabras podrían subir de nivel ahora mismo con estas cartas. Cuentan las nuevas (como
+  // mucho NEW_CAP por ronda) y las que ya han cumplido su plazo sin haber llegado al tope del modo
+  // (cap). Una palabra cuenta una vez aunque tenga varias cartas. `next`: cuándo podrá la siguiente.
+  function upInfo(cards, cap) {
+    const now = Date.now();
+    const words = new Map(); // palabra -> { k: 0 no puede, 1 nueva, 2 le toca; at: cuándo podrá }
+    cards.forEach((c) => {
+      const st = state(c);
+      const w = words.get(item(c)) || { k: 0, at: Infinity };
+      if (!st) w.k = Math.max(w.k, 1);
+      else if (st.m < cap) {
+        const at = (st.s ?? st.t) + GAP[st.m];
+        if (at <= now) w.k = 2; else w.at = Math.min(w.at, at);
+      }
+      words.set(item(c), w);
+    });
+    let due = 0, fresh = 0, next = Infinity;
+    words.forEach((w) => { if (w.k === 2) due++; else if (w.k === 1) fresh++; else next = Math.min(next, w.at); });
+    return { n: due + Math.min(fresh, NEW_CAP), next };
+  }
+
+  return { state, getM, setM, seenM, creditM, isRevision, pickCards, upInfo };
+}

@@ -1,0 +1,83 @@
+/* Escalas y canto: ajustes, resultado e historial. */
+@import './music.css';
+
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+kbd {
+  font-family: var(--mono);
+  font-size: 0.72em;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.7;
+  margin-left: 6px;
+}
+.app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: max(64px, calc(env(safe-area-inset-top) + 54px)) 24px max(32px, env(safe-area-inset-bottom));
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 12px;
+}
+
+/* ---------- menu ---------- */
+.masthead { margin-bottom: 36px; }
+h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(2.8rem, 8.5vw, 5.8rem);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+h1 em { color: var(--accent); }
+.lead { max-width: 62ch; color: var(--muted); font-size: 1.05rem; margin: 18px 0 0; }
+.menu-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+}
+.settings fieldset { border: 0; padding: 0; margin: 0 0 22px; }
+.settings legend {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.chips label { position: relative; }
+.chips span:hover { border-color: var(--muted); }
+.start:focus-visible, .ghost:focus-visible, .link-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ghost:hover { border-color: var(--ink); }
+.link-btn:hover { color: var(--ink); }
+.side h2 { font-family: var(--display); font-weight: 400; font-size: 1.9rem; line-height: 1.1; margin: 0 0 8px; }
+.side h3 { font-size: 0.92rem; margin: 20px 0 6px; }
+.recent li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; padding: 5px 0; border-bottom: 1px dashed var(--line); align-items: baseline; }
+.recent li.empty { display: block; color: var(--muted); border: 0; }
+.recent time { color: var(--muted); font-family: var(--mono); font-size: 0.78rem; }
+.how dl { margin: 0; }
+.how dd { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+
+/* ---------- play ---------- */
+.prompt { text-align: center; margin-top: 8px; }
+.score-main { display: flex; flex-direction: column; }
+.home-link:hover { color: var(--ink); border-color: var(--ink); }
+.home-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.focus.good { border-left-color: var(--hi); }
+.more { margin-top: 8px; max-width: 78ch; }

@@ -1,0 +1,79 @@
+@import '../home-link.css';
+
+/* Lo que tienen igual dni y dniletter. */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100vh; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.5;
+  display: flex;
+  justify-content: center;
+  padding: 64px 16px 56px;
+}
+.scene { width: 100%; max-width: 560px; }
+.screen { display: none; flex-direction: column; }
+.screen[data-active="true"] { display: flex; }
+kbd {
+  font-family: var(--mono);
+  font-size: 0.72em;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  padding: 0 5px;
+  color: var(--muted);
+}
+
+/* ---------- intro ---------- */
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--stamp);
+  font-weight: 600;
+}
+.btn {
+  background: var(--ink);
+  color: var(--bg);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  padding: 12px 20px;
+  font-weight: 600;
+}
+.link:hover { color: var(--stamp); }
+.numbers div + div { padding-left: 12px; border-left: 1px solid var(--line); }
+.slot.ok { color: var(--ok); border-color: var(--ok); }
+.slot.bad { color: var(--stamp); border-color: var(--stamp); }
+.keys {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+}
+.key {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  padding: 10px 0;
+  font-weight: 600;
+  font-size: 1.05rem;
+  touch-action: manipulation;
+}
+.hint { text-align: center; font-size: 0.75rem; color: var(--muted); margin: 18px 0 0; }
+
+/* Back to jorgellaneza.es: fixed so it's reachable from every screen. */
+.home-link {
+  font-family: var(--mono);
+  letter-spacing: 0.03em;
+  line-height: 1;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: color 0.15s, border-color 0.15s;
+}
+.home-link:hover { color: var(--ink); border-color: var(--ink); }
+.home-link:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }

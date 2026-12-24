@@ -1,0 +1,37 @@
+<script>
+  import Head from '#lib/components/Head.svelte';
+  import HomeLink from '#lib/components/HomeLink.svelte';
+  import Styles from '#lib/components/Styles.svelte';
+  import { onReady } from '#lib/ready.js';
+  import Menu from './Menu.svelte';
+  import Play from './Play.svelte';
+  import Result from './Result.svelte';
+  import Tooltip from './Tooltip.svelte';
+  import { Practice } from './practice.svelte.js';
+  import css from './styles.css?inline';
+
+  const app = new Practice();
+  onReady(() => app.start());
+</script>
+
+<Head
+  title="Escalas · ¿suenan parejas?"
+  description="Te pide una escala (mayor, menor o cromática) y un tempo, la tocas en un teclado MIDI y mide lo pareja que sale: intensidad nota a nota, ritmo contra el clic y articulación."
+  cover
+  themeColor={{"light":"#f2efe8","dark":"#141517"}}
+  installable
+  fonts="Atkinson+Hyperlegible:wght@400;700|Instrument+Serif:ital@0;1|JetBrains+Mono:wght@400;600"
+  og={{"title":"Escalas · ¿suenan parejas?","description":"Toca la escala que te pide en un teclado MIDI y mira, nota a nota, qué dedo pega más fuerte, dónde se corre el ritmo y dónde se rompe el legato.","url":"https://jorgellaneza.es/music/escalas/"}}
+  twitter={{"description":"Escalas en teclado MIDI: intensidad, ritmo y articulación nota a nota."}}
+/>
+<Styles {css} />
+<svelte:document onkeydown={app.onkeydown} onvisibilitychange={app.onvisibilitychange} />
+<svelte:window onscroll={app.hideTip} />
+
+<HomeLink href="/music/" label="Music" title="Volver a Music" />
+<main class="app">
+  {#if app.result}<Result {app} />{:else if app.take}{#key app.take}<Play {app} />{/key}{:else}<Menu {app} />{/if}
+</main>
+{#if app.tip}<Tooltip tip={app.tip} />{/if}
+
+<noscript><p class="noscript">Esta app funciona con JavaScript. Actívalo para tocar.</p></noscript>
