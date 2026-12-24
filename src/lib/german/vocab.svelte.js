@@ -24,10 +24,10 @@ function fmtWait(ms) {
   return `${Math.round(ms / DAY)} días`;
 }
 /** Aviso cuando un modo apenas puede hacer subir nada (ver upInfo); "" si no hace falta. */
-function upWarn(info, pre = "") {
+function upWarn(info, pre = "", [one, many] = ["palabra", "palabras"]) {
   if (info.n >= UP_MIN) return "";
-  let txt = info.n === 0 ? "Ahora ninguna palabra puede subir de nivel"
-    : `Ahora solo ${info.n === 1 ? "1 palabra puede" : info.n + " palabras pueden"} subir de nivel`;
+  let txt = info.n === 0 ? `Ahora ninguna ${one} puede subir de nivel`
+    : `Ahora solo ${info.n === 1 ? `1 ${one} puede` : `${info.n} ${many} pueden`} subir de nivel`;
   if (pre) txt = pre + txt[0].toLowerCase() + txt.slice(1);
   if (info.next < Infinity) txt += `; la próxima, dentro de ${fmtWait(info.next - Date.now())}`;
   return txt + ".";
@@ -55,6 +55,8 @@ class VocabQuestion extends Question {
  * - words, dirs (sentidos de la colección), mixDirs, dirShort, dirName, masteredText, pace (ms de espera en
  *   Blitz tras acierto y fallo), marksAnswered? (la pantalla lleva la clase .answered durante la corrección),
  *   plainKeysOnly? (las teclas de las opciones no valen con Ctrl, Alt o Meta).
+ * - startDir? (sentido de partida), cardKey? (clave de la carta), cardItem? y freshRank? (ver createMastery),
+ *   unit? ([singular, plural] de lo que sube de nivel; por defecto, palabras).
  * - modes: { blitz: { dirs, cap }, survival: { dirs }, … }; los que llevan `drill` son de cartas fijas.
  *
  * Cada juego define, como métodos: full(word), label(word, dir), confusable(a, b, dir), check(texto, Q),
@@ -72,9 +74,9 @@ export class VocabGame extends Game {
       survival: { start: 20, min: 7, step: 0.5 },
       cardKey: (c) => c.i + ":" + c.dir,
       ...spec,
-      prefs: { dir: "esde" },
+      prefs: { dir: spec.startDir || "esde" },
       choice: "dir",
-      cards: { key: spec.cardKey || ((c) => c.i + ":" + c.dir), item: (c) => c.i },
+      cards: { key: spec.cardKey || ((c) => c.i + ":" + c.dir), item: spec.cardItem || ((c) => c.i), freshRank: spec.freshRank },
     });
   }
 
@@ -102,15 +104,15 @@ export class VocabGame extends Game {
   // ---------------------------------------------------------------- portada
   upOf(mode) { return this.upInfo(this.allCards(this.dirsOf(mode)), this.spec.modes[mode]?.cap || MAX_M); }
   /** Avisos de pocas subidas de la portada, por modo. */
-  warns = $derived((this.now, Object.fromEntries(["train", ...Object.keys(this.spec.modes)].map((m) => [m, upWarn(this.upOf(m))]))));
+  warns = $derived((this.now, Object.fromEntries(["train", ...Object.keys(this.spec.modes)].map((m) => [m, upWarn(this.upOf(m), "", this.spec.unit)]))));
   /** Lo que podría subir si juegas otra ronda igual (Repaso → Training, como «Otra ronda») o repasas los fallos. */
   resultWarns = $derived.by(() => {
     void this.now;
     if (!this.result) return {};
     const { R, reviewCards } = this.result;
     return {
-      again: upWarn(this.upOf(R.mode === "review" ? "train" : R.mode), "Otra ronda: "),
-      review: reviewCards.length ? upWarn(this.upInfo(reviewCards, MAX_M), "Repasar fallos: ") : "",
+      again: upWarn(this.upOf(R.mode === "review" ? "train" : R.mode), "Otra ronda: ", this.spec.unit),
+      review: reviewCards.length ? upWarn(this.upInfo(reviewCards, MAX_M), "Repasar fallos: ", this.spec.unit) : "",
     };
   });
   trainText = $derived.by(() => {

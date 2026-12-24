@@ -5,7 +5,7 @@
   import WordsApp from '#lib/german/components/WordsApp.svelte';
   import { restart } from '#lib/restart.js';
   import { VERBOS } from './data.js';
-  import { VerbsGame, perfect } from './game.svelte.js';
+  import { PERF_TOTAL, VerbsGame, perfect } from './game.svelte.js';
   import css from './styles.css?inline';
 
   const n = VERBOS.length;
@@ -38,7 +38,7 @@
   {#snippet modes()}
     <ModeButton {game} mode="blitz" name="Blitz" warn={game.warns.blitz}>60 segundos, cuatro opciones, ambos sentidos. Solo cuenta la velocidad.</ModeButton>
     <ModeButton {game} mode="survival" name="Überleben" warn={game.warns.survival}>Tres vidas, todo escrito. El reloj se acorta con cada acierto.</ModeButton>
-    <ModeButton {game} mode="perf" name="Perfekt" record="{game.perfDone}/{n}" warn={game.warns.perf}>Elige <i>hat</i> o <i>ist</i> y escribe el participio.</ModeButton>
+    <ModeButton {game} mode="perf" name="Perfekt" record="{game.perfDone}/{PERF_TOTAL}" warn={game.warns.perf}>Elige <i>hat</i> o <i>ist</i> y escribe el participio. Los irregulares básicos están en Konjugation.</ModeButton>
   {/snippet}
 
   {#snippet legend()}<i class="lg esde"></i>ES→DE <i class="lg dees"></i>DE→ES <i class="lg perf"></i>Perfekt{/snippet}

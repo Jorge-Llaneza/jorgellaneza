@@ -4,10 +4,17 @@ import { foldDe, isTypo, missesUmlaut } from '#lib/german/text.js';
 import { MC_CAP } from '#lib/german/vocab.svelte.js';
 import { WordsGame } from '#lib/german/words.js';
 import { b } from '#lib/rich.js';
+import { VERBS } from '../konjugation/data.js';
 import { VERBOS } from './data.js';
 
 /** «hat gegangen» */
 export const perfect = (v) => `${v.aux} ${v.pp}`;
+
+// Los participios que ya pregunta konjugation/ no salen en el modo Perfekt. Se compara también el participio:
+// schaffen es allí «crear» (geschaffen) y aquí «conseguir» (geschafft).
+const ELSEWHERE = new Set(VERBS.map((v) => `${v.de} ${v.pp}`));
+const asksPerf = (v) => !ELSEWHERE.has(`${v.de} ${v.pp}`);
+export const PERF_TOTAL = VERBOS.filter(asksPerf).length;
 
 function checkPerf(aux, input, verb) {
   const a = foldDe(input);
@@ -23,7 +30,7 @@ function checkPerf(aux, input, verb) {
 
 /**
  * Los verbos añaden a los juegos de palabras un tercer sentido, `perf`: elegir hat o ist y escribir el
- * participio. Tiene su propio modo y no entra en Mixto.
+ * participio. Tiene su propio modo, sin los irregulares de konjugation/, y no entra en Mixto.
  */
 export class VerbsGame extends WordsGame {
   aux = $state(null);      // auxiliar elegido
@@ -69,7 +76,10 @@ export class VerbsGame extends WordsGame {
     });
   }
 
-  perfDone = $derived(VERBOS.filter((_, i) => this.getM({ i, dir: "perf" }) >= MAX_M).length);
+  perfDone = $derived(VERBOS.filter((v, i) => asksPerf(v) && this.getM({ i, dir: "perf" }) >= MAX_M).length);
+
+  hasCard(i, dir) { return dir !== "perf" || asksPerf(VERBOS[i]); }
+  allCards(dirs) { return super.allCards(dirs).filter((c) => this.hasCard(c.i, c.dir)); }
 
   typeOf(card) { return card.dir === "perf" ? "perf" : null; }
   prepare() { this.pickAux(null); }

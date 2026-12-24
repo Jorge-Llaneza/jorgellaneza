@@ -1,21 +1,22 @@
 # aleman/
 
-Spanish-language German trainer for the user, who is a Spanish speaker learning German. It has one hub page, three vocabulary games and one declension game (`endungen`). Everything visible to the player is in Spanish, with German used for the game's own labels (Training, Weiter, Richtig!…). SvelteKit pages; see the root `CLAUDE.md` for the layout and repo-wide rules. The four games share their engine, components and styles in `src/lib/german/`.
+Spanish-language German trainer for the user, who is a Spanish speaker learning German. It has one hub page, three vocabulary games, one declension game (`endungen`) and one conjugation game (`konjugation`). Everything visible to the player is in Spanish, with German used for the game's own labels (Training, Weiter, Richtig!…). SvelteKit pages; see the root `CLAUDE.md` for the layout and repo-wide rules. The five games share their engine, components and styles in `src/lib/german/`.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `+page.svelte` | Hub: links to the four games plus the `/` back link. No saved state. |
+| `+page.svelte` | Hub: links to the five games plus the `/` back link. No saved state. |
 | `sustantivos/` | Nouns (`SUSTANTIVOS`). Theme: harbour ticket, route of North/Baltic Sea ports (`PORTS`, Emden → Rügen). Card directions: `esde`, `dees`, `genus` (der/die/das), `plural`. |
-| `verbos/` | Verbs (`VERBOS`). Theme: yellow Autobahn sign, route Aachen → Berlin (`CITIES`). Directions: `esde`, `dees`, `perf` (hat/ist + Partizip II, its own mode). |
+| `verbos/` | Verbs (`VERBOS`). Theme: yellow Autobahn sign, route Aachen → Berlin (`CITIES`). Directions: `esde`, `dees`, `perf` (hat/ist + Partizip II, its own mode; skips the verbs whose participle `konjugation/` already asks, whose saved `perf` levels stay untouched). |
 | `worts/` | Everything else: adverbs, prepositions, conjunctions, adjectives (`WORTS`). Forked from `verbos` and re-themed: Alpine red/green, route Basel → Wien. Directions: `esde`, `dees`. |
 | `endungen/` | Declension of adjectives and possessives (not vocabulary; see its own section below). Theme: Berlin U-Bahn blue station sign, line U2 Pankow → Ruhleben (`STATIONS`). |
+| `konjugation/` | Irregular verbs by family (`VERBS`, `FAMILIES`; own section below). Theme: split-flap station board, the only light one; route Kiel → Zürich. |
 
 Each game has `+page.svelte`, `styles.css` (its theme), `game.js` or `game.svelte.js` (its data, texts and special cards, as the `spec` of the shared class) and `data.js` here, and its icons and manifest in `static/aleman/<game>/`. What they share is in `src/lib/german/`, so a change to common behaviour is made once:
 
-- `game.svelte.js`: `Game`, the base of the four: saved progress (`S`), the round (`R`), the live question (`Q`), clock, lives, combos, levels, streak, daily goal and result. State only: components paint it.
-- `vocab.svelte.js`: `VocabGame`, what the three vocabulary games add; `words.js`: `WordsGame`, what verbos and worts add (typed and multiple-choice cards).
+- `game.svelte.js`: `Game`, the base of the five: saved progress (`S`), the round (`R`), the live question (`Q`), clock, lives, combos, levels, streak, daily goal and result. State only: components paint it.
+- `vocab.svelte.js`: `VocabGame`, what the three vocabulary games and `konjugation` add; `words.js`: `WordsGame`, what verbos and worts add (typed and multiple-choice cards).
 - `progress.js`, `mastery.js`: levels, streak, card picking and mastery, also used by `endungen`.
 - `text.js` (comparing answers), `effects.js`, `sound.js`, `components/` (`GameApp` > `VocabApp` > `WordsApp`: top bar, HUD, cards, result screen), and `game.css` < `vocab.css` < `words.css`.
 
@@ -57,6 +58,17 @@ Not a vocabulary game: it shares the look of the game loop (XP, stations, streak
 - **Gaps:** a question has 1–3 gaps (`type: "word"`: full article/possessive, 4–6 options; `type: "end"`: stem shown plus ending chips). The answer is checked once every gap is filled. In Training the article gap only appears once the adjective cell is at level `DET_LVL` (2); below `SCAFFOLD_LVL` (2) the case and gender tags are shown, and above that "Tipp" reveals them for half points and no credit.
 - **Modes:** Training (12, by focus `adj`/`pos`/`mix`), Repaso, Blitz (60 s, adjective ending only), Überleben (3 lives, full phrase, no hints) and Raster (all 16 cells of one table against the clock, +5 s per mistake; best time and medal per table in `S.raster`; gold ≤ 1:00 with no mistakes).
 - **Keyboard:** `1`–`6` pick an option, Backspace goes back to the previous gap, `T` = Tipp, Enter continues, Escape quits.
+
+## `konjugation/` (irregular verbs)
+
+`ConjugationGame` extends `VocabGame`, but the page puts the shared components together itself instead of using `VocabApp`. Saves under KV key `konjugation-v1`, which does **not** sync: adding it to `SYNCED` before the Firestore rules accept it would make every commit that includes it fail, and with it the sync of the other games. Publish the rules first, then `src/lib/kv.js`.
+
+- **Cards** are a verb and a tense, `fahren:prat` (`pres`, `prat`, `pp`), each with its own mastery. There is a `pres` card only when the present is irregular (`pres` not null). Keyed by infinitive, so `VERBS` can be reordered, but don't rename a `de`.
+- **Verbs** (`data.js`) come from `Verbos.md`; a verb that is only there with a prefix (mitnehmen) is here as its base (nehmen). Each has a sentence per card, with the form in braces (`pp`: auxiliary and participle). `both` = the other auxiliary is right too when there is no sentence.
+- **Families** (`FAMILIES`) open in order: the next one when every open form has been seen and two thirds are at level 2 (`openNext`, at the end of a round), or any of them by practising it (mode `fam`). Training, Blitz and Überleben only use open ones (`S.open`).
+- **Questions:** choose up to level 2, then type, and from level 4 (`SENTENCE_LVL`) fill in the sentence. The wrong options are made by `decoys` (`forms.js`): the regularised form, other persons, other vowels. A wrong vowel, umlaut or ending is always a mistake; only a consonant slip counts as a typo (`checkForm`).
+- `sie` is never asked, because it can be singular or plural.
+- **Tests:** `npm test -- konjugation`. It checks the data (sentences against forms, options) and plays rounds; run it after touching `data.js`.
 
 ## Checking changes
 

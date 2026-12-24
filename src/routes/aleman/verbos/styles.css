@@ -151,6 +151,7 @@
 .meter.esde i.on { background: var(--sign-yellow); }
 .meter.dees i.on { background: var(--autobahn-hi); }
 .meter.perf i.on { background: #fff; }
+.meter.none { display: none; }
 
 /* ---------- achievements ---------- */
 .ach.got .ach-badge { background: var(--sign-yellow); color: var(--sign-ink); }
