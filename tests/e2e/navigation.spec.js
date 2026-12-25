@@ -1,9 +1,8 @@
 // The site as one app: going from page to page without reloading, and leaving nothing running behind.
 import { test, expect } from '@playwright/test';
-import { APPS } from './apps.js';
-import { NEW } from './util.js';
+import { NEW, PAGES as ALL } from './site.js';
 
-const PAGES = Object.keys(APPS).filter((p) => !APPS[p].moved && p !== '/404.html' && p !== '/');
+const PAGES = ALL.filter((p) => p !== '/');
 
 /** Counts what a page can leave running: listeners on window and document, timers, frames, sound and microphone. */
 function watch() {
@@ -36,7 +35,6 @@ const look = () => {
 const go = (page, to) => page.evaluate((href) => { const a = document.createElement('a'); a.href = href; document.body.append(a); a.click(); a.remove(); }, to);
 
 for (const path of PAGES) test('leaving ' + path + ' and coming back', async ({ browser }) => {
-	test.setTimeout(60_000);
 	const context = await browser.newContext({ permissions: ['microphone'] });
 	await context.route((u) => u.origin !== NEW, (r) => (r.request().url().includes('three.js/r128') ? r.fulfill({ path: 'node_modules/three/build/three.min.js', contentType: 'text/javascript' }) : r.abort()));
 	await context.addInitScript(watch);

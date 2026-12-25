@@ -68,10 +68,10 @@ Not a vocabulary game: it shares the look of the game loop (XP, stations, streak
 - **Families** (`FAMILIES`) open in order: the next one when every open form has been seen and two thirds are at level 2 (`openNext`, at the end of a round), or any of them by practising it (mode `fam`). Training, Blitz and Überleben only use open ones (`S.open`).
 - **Questions:** choose up to level 2, then type, and from level 4 (`SENTENCE_LVL`) fill in the sentence. The wrong options are made by `decoys` (`forms.js`): the regularised form, other persons, other vowels. A wrong vowel, umlaut or ending is always a mistake; only a consonant slip counts as a typo (`checkForm`).
 - `sie` is never asked, because it can be singular or plural.
-- **Tests:** `npm test -- konjugation`. It checks the data (sentences against forms, options) and plays rounds; run it after touching `data.js`.
+- **Tests:** `npm test` checks the data (sentences against forms, options); run it after touching `data.js`. `npm run test:e2e -- konjugation` plays rounds.
 
 ## Checking changes
 
 - `npm run dev` and open `http://localhost:5173/aleman/`. localhost is a different origin, so it starts with empty progress and never touches the user's real data.
-- `npm run build && npm test -- -g aleman` compares with the site before SvelteKit. The parity and data tests fail by design once words are added or behaviour changes.
+- `npm test` checks every word list (required fields, repeated words, that each entry accepts its own answers); `npm run build && npm run test:e2e -- -g aleman` plays the games.
 - Each game has `.kbd-hint` (hidden on touch devices) and responsive rules at 640 px and below. In `worts` there are also height-based rules. Check new UI at phone width.

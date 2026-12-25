@@ -10,10 +10,11 @@ A collection of small sites served from GitHub Pages at the personal domain `jor
 src/routes/<path>/   one directory per page: +page.svelte, its components, *.svelte.js (state), data, styles.css
 src/lib/             what more than one app uses, imported as #lib/...
 static/              served as is: icons, manifests, CNAME, images and the whole of teaching/
-tests/               parity tests against the site as it was before SvelteKit (commit 3d06071)
+tests/unit/          logic, data and sync, without a browser (Vitest)
+tests/e2e/           the built site in Chrome (Playwright)
 ```
 
-`npm install` once, then `npm run dev` (live reload), `npm run build` (writes `build/`), `npm run preview`, `npm test`.
+`npm install` once, then `npm run dev` (live reload), `npm run build` (writes `build/`), `npm run preview`, `npm test` (unit tests), `npm run check` (everything that runs before publishing).
 
 How an app is written:
 
@@ -69,8 +70,18 @@ There is one `src/lib/kv.js` (`import KV from '#lib/kv.js'`; `null` while preren
 
 ## Tests
 
-`npm run build` first, then `npm test` (Playwright with the installed Chrome). The first run unpacks the old site into `tests/.legacy`. Most tests open both sites and compare them: `behaviour.spec.js` plays each app at random with the same seed, clock and saved data and requires the same visible page, focus, sounds and saved data after every step; the `was` lists in `apps.js` are the few intended differences (`SEEDS`, `STEPS` and `WORKERS` set how much); `pages.spec.js` compares computed styles, positions, metadata and files; `storage.spec.js` covers sign-in, sync (fake Firestore) and backups; `data.spec.js` the words and questions; `navigation.spec.js` goes from page to page without reloading and checks that nothing is left running; `undefined-names.spec.js` looks for names used without importing them. The comparisons prove the migration: once an app changes on purpose, its comparison fails by design, so drop that app from the parity tests (or turn its case into an ordinary test).
+| Command | What | Time |
+|---|---|---|
+| `npm test` (`npm run test:watch`) | `tests/unit`: logic, generators, words and questions, `kv.js` and its sync | seconds |
+| `npm run build && npm run test:e2e` | `tests/e2e`: the built site in the installed Chrome, muted and offline | about 4 minutes |
+| `npm run check` | both, as GitHub does before publishing | |
+| `npm run test:coverage` | unit tests and what they cover (`coverage/`) | |
+
+- **Unit tests** go with every change in logic or data. Generated exercises are solved again from their text, not from the generator's code; word lists and question banks are checked entry by entry, so new words are covered without writing anything.
+- **Browser tests** share `tests/e2e/site.js`: its `test` fails if a page throws or complains in the console, and `PAGES` comes from `build/`, so a new page is in `smoke`, `a11y` and `navigation` from the start. Give a new app a journey of its own in `play.spec.js`. Until its saved data has arrived an app doesn't answer clicks: use `until()`. `sync.spec.js` signs in against `tests/fake-firestore.js`.
+- **Accessibility:** `KNOWN` in `a11y.spec.js` lists the problems that were already there. Take lines out as they are fixed; don't add any.
+- Not covered: Firefox and Safari, a real Google sign-in, a real MIDI keyboard or microphone, and the inside of `teaching/`.
 
 ## Deployment
 
-Pushing to `master` deploys: `.github/workflows/pages.yml` builds the site and publishes `build/` on GitHub Pages (Settings > Pages > Source must be "GitHub Actions"). The tests do not run there.
+Pushing to `master` deploys: `.github/workflows/pages.yml` builds the site and publishes `build/` on GitHub Pages (Settings > Pages > Source must be "GitHub Actions"). It runs the unit and browser tests first, and publishes only if they pass. Pull requests are tested and not published.

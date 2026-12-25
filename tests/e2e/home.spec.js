@@ -1,7 +1,8 @@
-// The front page: every tile is on the first screen, without scrolling.
-import { test, expect } from '@playwright/test';
-import { NEW } from './util.js';
-import { SITES } from '../src/routes/sites.js';
+// The front page: every tile is on the first screen, without scrolling. It's measured with its own fonts,
+// so this is the only test that goes to the network (Google Fonts).
+import { expect, test } from '@playwright/test';
+import { NEW } from './site.js';
+import { SITES } from '../../src/routes/sites.js';
 
 for (const [width, height] of [[1366, 650], [1920, 950], [820, 1100], [390, 700], [360, 640]]) {
 	test(`tiles fit in ${width}x${height}`, async ({ page }) => {
@@ -9,6 +10,7 @@ for (const [width, height] of [[1366, 650], [1920, 950], [820, 1100], [390, 700]
 		const errors = []; page.on('pageerror', (e) => errors.push(e.message));
 		await page.goto(NEW + '/');
 		await expect(page.locator('#sync-in')).toBeVisible();
+		await expect.poll(() => page.evaluate(async () => (await document.fonts.ready, [...document.fonts].some((f) => f.family.includes('Anton') && f.status === 'loaded')))).toBe(true);
 		const tiles = page.locator('.tile');
 		await expect(tiles).toHaveCount(SITES.length);
 		const seen = await tiles.evaluateAll((all) => all.map((a) => ({ href: a.getAttribute('href'), bottom: a.getBoundingClientRect().bottom, cut: a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1 })));

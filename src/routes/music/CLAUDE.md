@@ -179,5 +179,5 @@ Saves under the KV key `music-session-v1` (`{plan, settings, history, run}`), wh
 
 ## Checking changes
 
-- `npm run dev` and open `http://localhost:5173/music/`. localhost is a different origin, so it starts with empty data and never touches the real data. `npm test -- -g music` compares with the old site.
+- `npm run dev` and open `http://localhost:5173/music/`. localhost is a different origin, so it starts with empty data and never touches the real data. `npm test -- music` checks the logic; `npm run build && npm run test:e2e -- -g music` opens and plays the apps.
 - Escalas was tested with headless Chrome over CDP (`--remote-debugging-port`, `--autoplay-policy=no-user-gesture-required`), injecting a fake `navigator.requestMIDIAccess` that plays generated takes timed against the booked clicks. New headless can't go narrower than about 500 px; use `Emulation.setDeviceMetricsOverride` for phone width.
