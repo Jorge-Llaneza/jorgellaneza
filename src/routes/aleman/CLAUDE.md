@@ -61,7 +61,7 @@ Not a vocabulary game: it shares the look of the game loop (XP, stations, streak
 
 ## `konjugation/` (irregular verbs)
 
-`ConjugationGame` extends `VocabGame`, but the page puts the shared components together itself instead of using `VocabApp`. Saves under KV key `konjugation-v1`, which does **not** sync: adding it to `SYNCED` before the Firestore rules accept it would make every commit that includes it fail, and with it the sync of the other games. Publish the rules first, then `src/lib/kv.js`.
+`ConjugationGame` extends `VocabGame`, but the page puts the shared components together itself instead of using `VocabApp`. Saves under KV key `konjugation-v1`, which is in `SYNCED` and in the Firestore rules, so it syncs like the other games.
 
 - **Cards** are a verb and a tense, `fahren:prat` (`pres`, `prat`, `pp`), each with its own mastery. There is a `pres` card only when the present is irregular (`pres` not null). Keyed by infinitive, so `VERBS` can be reordered, but don't rename a `de`.
 - **Verbs** (`data.js`) come from `Verbos.md`; a verb that is only there with a prefix (mitnehmen) is here as its base (nehmen). Each has a sentence per card, with the form in braces (`pp`: auxiliary and participle). `both` = the other auxiliary is right too when there is no sentence.

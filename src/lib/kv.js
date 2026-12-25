@@ -1,7 +1,7 @@
 // Key-value storage on IndexedDB with a localStorage-shaped synchronous API.
 // Every site on jorgellaneza.es shares one database ("jorgellaneza", store "kv"),
 // so the root page can export/import everything. teaching/ (in static/, outside the app) keeps
-// its own copy: if FIREBASE, the rules or the storage format change here, change it there too.
+// its own copy: if FIREBASE or the storage format change here, change it there too (it never syncs, so SYNCED can differ).
 //
 // Usage: wait for KV.enter() (onReady in ready.js), then KV.getItem / setItem / removeItem as with localStorage.
 // Reads come from an in-memory copy loaded at startup; writes go to IndexedDB in the background.
@@ -24,37 +24,15 @@ function createKV() {
 
   // Firebase project for sync: Project settings > General > Your apps > Web app. These values
   // are public by design; the Firestore rules let any signed-in Google account sync, keep each
-  // user to their own documents, and only accept the keys in SYNCED (keep both lists in step):
-  //
-  //   rules_version = '2';
-  //   service cloud.firestore {
-  //     match /databases/{database}/documents {
-  //       function allowed() {
-  //         return request.auth != null && request.auth.token.email_verified == true;
-  //       }
-  //       function syncedKey(key) {
-  //         return key in ['substantive-v1', 'verben-v1', 'woerter-v1', 'notes-trainer.v1', 'com-logica-v1', 'cpm-parcial2-v1', 'cpm-final-v1', 'endungen-v1', 'music-session-v1', 'escalas-v1', 'canto-v1'];
-  //       }
-  //       match /users/{uid}/kv/{key} {
-  //         allow read: if allowed() && request.auth.uid == uid;
-  //         allow write: if allowed() && request.auth.uid == uid && syncedKey(key)
-  //           && request.resource.data.keys().hasOnly(['k', 'v', 't', 's'])
-  //           && request.resource.data.k == key
-  //           && (request.resource.data.v == null
-  //               || (request.resource.data.v is string && request.resource.data.v.size() <= 1000000))
-  //           && request.resource.data.t is int
-  //           && request.resource.data.s == request.time
-  //           // Older than what is stored: another device wrote later, so kv.js pulls instead.
-  //           && (resource == null || request.resource.data.t > resource.data.t);
-  //       }
-  //     }
-  //   }
+  // user to their own documents, and only accept the keys in SYNCED (keep both lists in step);
+  // those rules are in firestore.rules at the repo root. Publish them before adding a key here:
+  // npx firebase-tools deploy --only firestore:rules
   //
   // While apiKey is empty, sync is off and nothing in this file touches the network.
   const FIREBASE = { apiKey: "AIzaSyDpQA26QJJOfMqTAPtrivbm38pTa9hC3Tk", authDomain: "jorgellaneza-es.firebaseapp.com", projectId: "jorgellaneza-es", appId: "1:1001258307299:web:d59456e2cf54275d9cbfd6" };
   const SDK = "https://www.gstatic.com/firebasejs/13.2.0/";
-  // Only these keys go to Firestore: aleman/sustantivos, aleman/verbos, aleman/worts, aleman/endungen, music/notes, music/escalas, music/session, music/canto, com, cpm2 and cpmfinal.
-  const SYNCED = new Set(["substantive-v1", "verben-v1", "woerter-v1", "notes-trainer.v1", "com-logica-v1", "cpm-parcial2-v1", "cpm-final-v1", "endungen-v1", "music-session-v1", "escalas-v1", "canto-v1"]);
+  // Only these keys go to Firestore: aleman/sustantivos, aleman/verbos, aleman/worts, aleman/endungen, aleman/konjugation, music/notes, music/escalas, music/session, music/canto, com, cpm2 and cpmfinal.
+  const SYNCED = new Set(["substantive-v1", "verben-v1", "woerter-v1", "notes-trainer.v1", "com-logica-v1", "cpm-parcial2-v1", "cpm-final-v1", "endungen-v1", "music-session-v1", "escalas-v1", "canto-v1", "konjugation-v1"]);
   // Only those apps sync, plus the root page, which has the sign-in and the backup buttons.
   // Asked each time: the visitor moves between apps without loading the page again.
   const syncs = () => !!FIREBASE.apiKey && /^\/(index\.html)?$|^\/(aleman|music\/notes|music\/escalas|music\/session|music\/canto|com|cpm2|cpmfinal)\//.test(location.pathname);

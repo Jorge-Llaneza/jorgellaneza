@@ -48,7 +48,8 @@ test('Perfekt in Verben leaves out the participles asked here', async ({ browser
 	const page = await browser.newPage();
 	await page.goto(NEW + '/aleman/verbos/');
 	await expect(page.locator('.mode[data-mode=perf] .mode-rec')).toHaveText(`0/${asked.length}`);
-	await page.click('.mode[data-mode=perf]');
+	// Until its data has arrived the game doesn't answer to clicks.
+	await expect(async () => { await page.click('.mode[data-mode=perf]', { timeout: 1000 }); await page.waitForSelector('.sign-word', { timeout: 1000 }); }).toPass({ timeout: 30_000 });
 	for (let n = 0; n < 12; n++) {
 		const es = await page.innerText('.sign-word');
 		expect(asked.some((v) => v.es === es || v.de === es), es).toBe(true);
@@ -103,8 +104,12 @@ async function play(page) {
 
 test('practising a closed family opens it, and it is saved', async ({ browser }) => {
 	const page = await open(browser);
-	await page.click('.fams summary >> nth=3');
-	await page.click('details[open] .btn-fam');
+	const family = page.locator('.fams details').nth(3);
+	await expect(async () => {
+		if (!(await family.locator('.btn-fam').isVisible())) await family.locator('summary').click({ timeout: 1000 });
+		await family.locator('.btn-fam').click({ timeout: 1000 });
+		await page.waitForSelector('.flaps', { timeout: 1000 });
+	}).toPass({ timeout: 30_000 });
 	expect([...await play(page)]).toEqual(['choose']);
 	await page.click('.btn-ghost:text("Volver a la estación")');
 	await page.reload();

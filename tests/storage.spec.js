@@ -152,3 +152,26 @@ both('download a backup, load it back, refuse a wrong file', {}, async ({ page, 
 	await load('good.json', JSON.stringify({ ...saved, data: { 'verben-v1': '{"xp":7}' } }), 'Loaded 1');
 	see(messages);
 });
+
+// The rest is only in this site: the old one doesn't have Konjugation.
+test('every synced key is accepted by the Firestore rules', () => {
+	const keys = (file, list) => [...fs.readFileSync(file, 'utf8').match(list)[1].matchAll(/["']([^"']+)["']/g)].map((m) => m[1]).sort();
+	expect(keys('src/lib/kv.js', /SYNCED = new Set\(\[(.+?)\]\)/)).toEqual(keys('firestore.rules', /return key in \[(.+?)\];/));
+});
+
+test('konjugation progress goes up and comes down on another device', async ({ browser }) => {
+	const fake = firestore(), saved = JSON.stringify({ xp: 70 });
+	const device = async (data) => {
+		const context = await browser.newContext();
+		await context.route((u) => u.origin !== NEW, (r) => fake.route(r));
+		await context.addInitScript((d) => { if (!localStorage.__t) { localStorage.__t = 1; for (const k in d) localStorage.setItem(k, d[k]); } }, data);
+		const page = await context.newPage();
+		await page.goto(NEW + '/');
+		await signIn(page, 'Signed in');
+		return page;
+	};
+	await device({ 'konjugation-v1': saved });
+	await expect.poll(() => fake.docs['konjugation-v1']?.v.stringValue).toBe(saved);
+	const other = await device({});
+	await expect.poll(() => databases(other).then((d) => d.jorgellaneza['konjugation-v1'])).toBe(saved);
+});

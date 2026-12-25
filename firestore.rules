@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function syncedKey(key) {
+      return key in ['substantive-v1', 'verben-v1', 'woerter-v1', 'notes-trainer.v1', 'com-logica-v1', 'cpm-parcial2-v1', 'cpm-final-v1', 'endungen-v1', 'music-session-v1', 'escalas-v1', 'canto-v1', 'konjugation-v1'];
+    }
+    match /users/{uid}/kv/{key} {
+      allow read: if allowed() && request.auth.uid == uid;
+      allow write: if allowed() && request.auth.uid == uid && syncedKey(key)
+        && request.resource.data.keys().hasOnly(['k', 'v', 't', 's'])
+        && request.resource.data.k == key
+        && (request.resource.data.v == null
+            || (request.resource.data.v is string && request.resource.data.v.size() <= 1000000))
+        && request.resource.data.t is int
+        && request.resource.data.s == request.time
+        // Older than what is stored: another device wrote later, so kv.js pulls instead.
+        && (resource == null || request.resource.data.t > resource.data.t);
+    }
+  }
+}
