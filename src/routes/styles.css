@@ -4,8 +4,8 @@
   --text: #ebebeb;
   --muted: #c4c7ca;
   --accent: #5a87e1;
-  --line: #9dbbf5;
-  --accent-2: #1ea05f;
+  --icon-line: #f2f2f2;
+  --icon-fill: #ffb000; /* told from the line by lightness, not by hue: it works for colour-blind people */
   --accent-2-hi: #3fd08a;
   --dock: 62px; /* the row of buttons at the foot of the first screen */
 }
@@ -54,18 +54,21 @@ header p { margin: 14px 0 0; color: var(--muted); font-size: 1.06rem; }
   aspect-ratio: 1;
   margin: -4px 0 0 -10px;
   fill: none;
-  stroke: var(--line);
+  stroke: var(--icon-line);
   stroke-width: 3.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.tile .fill { fill: var(--accent-2); }
+/* A gap in the tile's own colour keeps the filled shapes apart from the lines. */
+.tile .fill { fill: var(--icon-fill); stroke: var(--surface); }
+.tile .ink { stroke: var(--surface); }
 .tile h2 { font-size: clamp(1.9rem, 2.4vw, 2.7rem); line-height: 1.1; }
 .tile p { margin: 7px 0 0; color: #d3d6d9; font-size: 1.06rem; line-height: 1.35; }
 .tile:hover, .tile:focus-visible { background: var(--accent); color: #14181f; }
 .tile:hover p, .tile:focus-visible p { color: #14181f; }
 .tile:hover svg, .tile:focus-visible svg { stroke: #14181f; }
-.tile:hover .fill, .tile:focus-visible .fill { fill: #ebebeb; }
+.tile:hover .fill, .tile:focus-visible .fill { fill: #fff; stroke: var(--accent); }
+.tile:hover .ink, .tile:focus-visible .ink { stroke: #14181f; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* The two sections dissolve into the dock, so that their buttons share the row and their texts go under it. */
