@@ -64,6 +64,6 @@ export default {
   'COM · Logic': 'COM · Lógica',
   'Proofs with holes in them, on purpose.': 'Demostraciones con agujeros, a propósito.',
   'Race a MIPS64 pipeline, run Dijkstra by hand.': 'Compite con un cauce MIPS64 y haz Dijkstra a mano.',
-  'Perreo duro for the Infofiesta.': 'Perreo duro para la Infofiesta.',
-  'The studio behind La Compiladita and Súbeme el Voltaje.': 'El estudio de La Compiladita y Súbeme el Voltaje.'
+  'Perreo duro for the Infofiesta.': 'Perreo duro en la infofiesta.',
+  'The studio behind La Compiladita and Súbeme el Voltaje.': 'El estudio detrás de La Compiladita y Súbeme el Voltaje.'
 };
