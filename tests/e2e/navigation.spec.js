@@ -41,7 +41,8 @@ for (const path of PAGES) test('leaving ' + path + ' and coming back', async ({ 
 	const page = await context.newPage(), errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	page.on('dialog', (d) => d.accept());
-	const ready = async (p) => { await expect.poll(() => page.evaluate(() => location.pathname)).toBe(p); await page.waitForTimeout(500); };
+	// GitHub's machines draw avldance without a graphics card: an answer from its page can take many seconds.
+	const ready = async (p) => { await expect.poll(() => page.evaluate(() => location.pathname), { timeout: 45_000 }).toBe(p); await page.waitForTimeout(500); };
 
 	await page.goto(NEW + path); await page.waitForSelector('#svelte-announcer', { state: 'attached' }); await ready(path);
 	const fresh = await page.evaluate(look);
