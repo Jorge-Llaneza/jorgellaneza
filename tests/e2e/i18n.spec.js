@@ -38,10 +38,13 @@ for (const url of TRANSLATED) test(`${url} in both languages`, async ({ page }) 
 	expect(errors).toEqual([]);
 });
 
-test('the button on the front page changes the language of every app, and it lasts', async ({ page }) => {
+test('the switch on the front page changes the language of every app, and it lasts', async ({ page }) => {
 	await open(page, '/', 'en');
-	await page.locator('.lang-switch').click();
+	const spanish = page.getByRole('switch', { name: 'Español' });
+	await expect(spanish).not.toBeChecked();
+	await spanish.click();
 	await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+	await expect(spanish).toBeChecked();
 	for (const url of ['/', '/com/', '/music/notes/']) { await page.goto(NEW + url); await expect(page.locator('html')).toHaveAttribute('lang', 'es'); }
 });
 
