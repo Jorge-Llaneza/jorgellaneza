@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { account } from '#lib/account.js';
   import KV from '#lib/kv.js';
+  import DockIcon from './DockIcon.svelte';
   import { tr } from './i18n.js';
 
   const copied = $derived(!['off', 'signedout', 'denied'].includes(account.state));
@@ -62,8 +63,8 @@
     </p>
   </div>
   <div class="actions">
-    <button type="button" id="data-download" onclick={download}>{tr('Download data')}</button>
-    <button type="button" id="data-load" onclick={() => input.click()}>{tr('Load data')}</button>
+    <button type="button" id="data-download" onclick={download}><DockIcon name="download" /><span class="label">{tr('Download data')}</span></button>
+    <button type="button" id="data-load" onclick={() => input.click()}><DockIcon name="load" /><span class="label">{tr('Load data')}</span></button>
     <input type="file" id="data-file" accept="application/json,.json" hidden bind:this={input} onchange={load}>
   </div>
   <p class={['status', status.kind]} id="data-status" role="status">{status.text}</p>

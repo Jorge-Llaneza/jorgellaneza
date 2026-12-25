@@ -1,6 +1,7 @@
 <script>
   import { account } from '#lib/account.js';
   import { localeOf } from '#lib/lang.js';
+  import DockIcon from './DockIcon.svelte';
   import { tr } from './i18n.js';
 
   const time = (t) => new Date(t).toLocaleTimeString(localeOf('en'), { hour: '2-digit', minute: '2-digit' });
@@ -55,8 +56,8 @@
       {/if}
     </div>
     <div class="actions">
-      {#if signedIn}<button type="button" id="sync-out" class="ghost" disabled={busy} onclick={signOut}>{tr('Sign out')}</button>
-      {:else}<button type="button" id="sync-in" disabled={busy} onclick={signIn}>{tr('Sign in with Google')}</button>{/if}
+      {#if signedIn}<button type="button" id="sync-out" disabled={busy} onclick={signOut}><DockIcon name="out" /><span>{tr('Sign out')}</span></button>
+      {:else}<button type="button" id="sync-in" class="gsi" disabled={busy} onclick={signIn}><DockIcon name="google" /><span>{tr('Sign in with Google')}</span></button>{/if}
     </div>
     <p class={['status', status.kind]} id="sync-status" role="status">{status.text}</p>
   </section>

@@ -6,6 +6,7 @@
   import { onReady } from '#lib/ready.js';
   import Account from './Account.svelte';
   import Backup from './Backup.svelte';
+  import DockIcon from './DockIcon.svelte';
   import { SITES } from './sites.js';
   import css from './styles.css?inline';
   import { tr } from './i18n.js';
@@ -21,7 +22,7 @@
   icon="/favicon.svg"
   appTitle={tr('Llaneza\'s playground')}
   installable
-  fonts="Anton|Archivo:wght@400;600"
+  fonts="Anton|Archivo:wght@400;600|Roboto:wght@500"
   og={{"title":tr('Llaneza’s playground'),"description":tr('Static sites hung off jorgellaneza.es. Do not take most of them seriously.'),"url":"https://jorgellaneza.es/"}}
   twitter={{}}
 />
@@ -49,7 +50,7 @@
     <div class="dock">
       <Account />
       <Backup />
-      <a class="github" href="https://github.com/Jorge-Llaneza">{tr('My GitHub')}</a>
+      <a class="github" href="https://github.com/Jorge-Llaneza"><DockIcon name="github" /><span class="label">{tr('My GitHub')}</span></a>
     </div>
 
     <footer>

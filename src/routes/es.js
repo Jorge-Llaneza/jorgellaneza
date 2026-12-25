@@ -30,7 +30,7 @@ export default {
   'your Google account': 'tu cuenta de Google',
   'The German games, Notes and COM follow you to every device you sign in on. {progress}': 'Los juegos de alemán, Notas y COM te siguen a cada dispositivo en el que inicies sesión. {progress}',
   'Sign out': 'Cerrar sesión',
-  'Sign in with Google': 'Entrar con Google',
+  'Sign in with Google': 'Iniciar sesión con Google',
   ' entry': ' entrada',
   ' entries': ' entradas',
   'Nothing saved in this browser yet. Use one of the study tools first.': 'Todavía no hay nada guardado en este navegador. Usa antes alguna de las herramientas de estudio.',
