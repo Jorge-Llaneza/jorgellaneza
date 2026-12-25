@@ -3,7 +3,6 @@
   --surface: #383d43;
   --text: #ebebeb;
   --muted: #c4c7ca;
-  --accent: #5a87e1;
   --icon-line: #f2f2f2;
   --icon-fill: #ffb000; /* told from the line by lightness, not by hue: it works for colour-blind people */
   --accent-2-hi: #3fd08a;
@@ -63,12 +62,18 @@ header p { margin: 14px 0 0; color: var(--muted); font-size: 1.06rem; }
 .tile .fill { fill: var(--icon-fill); stroke: var(--surface); }
 .tile .ink { stroke: var(--surface); }
 .tile h2 { font-size: clamp(1.9rem, 2.4vw, 2.7rem); line-height: 1.1; }
-.tile p { margin: 7px 0 0; color: #d3d6d9; font-size: 1.06rem; line-height: 1.35; }
-.tile:hover, .tile:focus-visible { background: var(--accent); color: #14181f; }
-.tile:hover p, .tile:focus-visible p { color: #14181f; }
-.tile:hover svg, .tile:focus-visible svg { stroke: #14181f; }
-.tile:hover .fill, .tile:focus-visible .fill { fill: #fff; stroke: var(--accent); }
-.tile:hover .ink, .tile:focus-visible .ink { stroke: #14181f; }
+.tile p { margin: 11px 0 0; color: #d3d6d9; font-size: 1.06rem; line-height: 1.35; }
+/* The tile or button under the pointer or the keyboard: an amber line grows under its name. */
+.mark {
+  padding-bottom: 3px;
+  background: linear-gradient(var(--icon-fill), var(--icon-fill)) 0 100% / 0 3px no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 0.2s;
+}
+.tile:is(:hover, :focus-visible) .mark { background-size: 100% 3px; }
+:is(.dock button, .github):is(:hover, :focus-visible) .label { background-size: 100% 2px; }
+@media (prefers-reduced-motion: reduce) { .mark, .dock .label { transition: none; } }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* The two sections dissolve into the dock, so that their buttons share the row and their texts go under it. */
@@ -102,9 +107,7 @@ header p { margin: 14px 0 0; color: var(--muted); font-size: 1.06rem; }
 }
 .dock svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--icon-fill); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .dock svg.solid { fill: var(--icon-fill); stroke: none; }
-.dock button:hover, .github:hover { background: var(--accent); color: #14181f; }
-.dock button:hover svg, .github:hover svg { stroke: #14181f; }
-.dock .github:hover svg { fill: #14181f; stroke: none; }
+.dock .label { padding-bottom: 3px; background: linear-gradient(var(--icon-fill), var(--icon-fill)) 0 100% / 0 2px no-repeat; transition: background-size 0.2s; }
 .dock button:disabled { opacity: 0.5; cursor: default; }
 /* Google's own button, as its brand guidelines draw it: don't restyle it. */
 .dock .gsi { background: #fff; border: 1px solid #747775; color: #1f1f1f; font: 500 14px/20px "Roboto", arial, sans-serif; letter-spacing: 0.25px; }

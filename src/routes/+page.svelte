@@ -39,7 +39,7 @@
         <a class="tile" {href}>
           <svg viewBox="0 0 64 64" aria-hidden="true">{@html icon}</svg>
           <div>
-            <h2>{name}</h2>
+            <h2><span class="mark">{name}</span></h2>
             <p>{desc}</p>
           </div>
         </a>
