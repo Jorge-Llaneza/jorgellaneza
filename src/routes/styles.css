@@ -38,6 +38,7 @@ h1 { font-size: clamp(2.1rem, 4.6vw, 5rem); line-height: 1.02; }
 header p { margin: 14px 0 0; color: var(--muted); font-size: 1.06rem; }
 
 .tile {
+  min-width: 0; overflow-wrap: anywhere; /* until its font arrives, a long name must not widen the page */
   display: flex;
   flex-direction: column;
   justify-content: space-between;

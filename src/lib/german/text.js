@@ -17,7 +17,8 @@ export const missesUmlaut = (input, word) => /[äöüß]/.test(word) && stripDe(
 export function plainEs(s) {
   return s.toLowerCase().replace(/ñ/g, "n~").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/n~/g, "ñ");
 }
-export const foldEs = (s) => plainEs(s).replace(/[^a-zñ]/g, "");
+/** Solo letras y cifras: hay respuestas como «112» (Notruf). */
+export const foldEs = (s) => plainEs(s).replace(/[^a-zñ0-9]/g, "");
 
 export function lev(a, b) {
   if (!a.length) return b.length;

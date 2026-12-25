@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Polirritmos · una mano no sabe lo que hace la otra</title>
+  <meta name="description" content="Aprende polirritmos tocándolos: del tres contra dos al trece contra ocho, claves, polimetrías y tres voces. Cada mano por separado, las dos juntas y sin guía, con los milisegundos que se va cada golpe.">
+  <meta name="theme-color" content="#efebe0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131516" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Polirritmos">
+  <meta property="og:description" content="Del tres contra dos al trece contra ocho, primero una mano, luego la otra, luego las dos y sin guía.">
+  <meta property="og:url" content="https://jorgellaneza.es/music/polirritmos/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Polirritmos">
+  <meta name="twitter:description" content="Del tres contra dos al trece contra ocho, tocando con las dos manos.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="home-link" href="/music/" title="Volver a Music"><span aria-hidden="true">&larr;</span> Music</a>
+  <noscript><p style="padding:80px 24px">Esta página necesita JavaScript para sonar y para medir tus golpes.</p></noscript>
+  <main class="app">
+
+    <!-- MENÚ -->
+    <section class="screen" id="screen-menu">
+      <h1 tabindex="-1">Poli&shy;rritmos</h1>
+      <p class="lead">Dos ritmos a la vez, uno en cada mano. Escuchas, tocas una mano, tocas la otra, las juntas y al final te quitan la guía. Cada toma dice qué golpe se te va y cuántos milisegundos.</p>
+      <div class="next" id="next"></div>
+      <div id="route"></div>
+      <div class="extras">
+        <a class="extra" href="#/lab"><strong>Laboratorio</strong><span>Monta el tuyo: cualquier división hasta 16, con tercera voz, desplazado o por grupos (2+2+3 contra 2).</span></a>
+        <a class="extra" href="#/oido"><strong>De oído</strong><span>Suena un polirritmo y dices cuál es. Diez preguntas.</span></a>
+        <a class="extra" href="#/ajustes"><strong>Ajustes</strong><span>Sonido, teclado MIDI y retardo de los auriculares. <em id="lat-note"></em></span></a>
+      </div>
+    </section>
+
+    <!-- UN POLIRRITMO -->
+    <section class="screen" id="screen-item">
+      <p class="crumb"><a href="#/">Ruta</a></p>
+      <header class="item-head">
+        <h2 tabindex="-1"><span class="ratio" id="item-ratio"></span> <span class="item-name" id="item-name"></span></h2>
+        <p id="item-where"></p>
+      </header>
+      <div class="item-grid">
+        <div class="listen">
+          <svg id="ring" class="ring" viewBox="0 0 300 300" role="img"></svg>
+          <div class="transport">
+            <div class="two"><button class="btn primary" id="listen-btn" type="button">Escuchar</button><button class="btn" id="item-go" type="button"></button></div>
+            <p class="hint" id="words"><b>Vuelta</b>: lo que tarda el dibujo en repetirse. <b>Pulso</b>: los golpes regulares de la izquierda, los que marcarías con el pie. <b>Meta</b>: el tempo que quieres alcanzar.</p>
+            <div class="tempo">
+              <button type="button" class="step" id="tempo-down" aria-label="Más lento">&minus;</button>
+              <label><input type="range" id="tempo" aria-label="Tempo, en pulsos por minuto" min="20" max="300"><span id="tempo-text"></span></label>
+              <button type="button" class="step" id="tempo-up" aria-label="Más rápido">+</button>
+            </div>
+            <div class="toggles" id="mutes" role="group" aria-label="Qué suena"></div>
+            <fieldset class="chips lead-set"><legend>Siente como pulso</legend><div id="lead"></div></fieldset>
+          </div>
+        </div>
+        <div class="study">
+          <h3>Cómo encajan</h3>
+          <div class="lanes-wrap"><svg id="item-lanes" class="lanes" role="img"></svg></div>
+          <div id="explain"></div>
+          <h3>Ejercicios</h3>
+          <ol class="steps" id="steps"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOCAR -->
+    <section class="screen" id="screen-play">
+      <header class="play-head">
+        <div>
+          <p class="play-title" role="heading" aria-level="2" tabindex="-1"><span class="ratio" id="play-ratio"></span> <span id="play-step"></span></p>
+          <p class="play-help" id="play-help"></p>
+        </div>
+        <button class="btn" id="play-stop" type="button">Salir <kbd>Esc</kbd></button>
+      </header>
+      <div class="lanes-wrap big"><svg id="play-lanes" class="lanes" role="img"></svg>
+        <div class="count" id="count" aria-hidden="true"></div>
+      </div>
+      <div class="strip">
+      <p class="phase" id="phase" role="status"></p>
+      <div class="play-go" id="play-go">
+        <button class="btn primary" id="go" type="button">Empezar <kbd>Enter</kbd></button>
+        <div class="tempo">
+          <button type="button" class="step" id="ptempo-down" aria-label="Más lento">&minus;</button>
+          <span id="ptempo-text" aria-live="polite"></span>
+          <button type="button" class="step" id="ptempo-up" aria-label="Más rápido">+</button>
+        </div>
+      </div>
+      </div>
+      <div class="pads" id="pads"></div>
+    </section>
+
+    <!-- RESULTADO -->
+    <section class="screen" id="screen-result">
+      <header class="play-head">
+        <p class="play-title"><span class="ratio" id="res-ratio"></span> <span id="res-step"></span></p>
+        <a class="btn" id="res-item" href="#/">Ver ejercicios</a>
+      </header>
+      <div class="res-top">
+        <p class="score" id="res-score"></p>
+        <div>
+          <p class="verdict" id="res-verdict" role="heading" aria-level="2" tabindex="-1"></p>
+          <p class="res-line" id="res-line"></p>
+        </div>
+      </div>
+      <div class="res-actions" id="res-actions"></div>
+      <ul class="findings" id="findings"></ul>
+      <h3>Dónde ha caído cada golpe</h3>
+      <div class="lanes-wrap"><svg id="res-lanes" class="lanes" role="img"></svg></div>
+      <p class="legend">Todas las vueltas, una encima de otra. La figura hueca es el sitio exacto; cada raya, un golpe tuyo, y en rojo los que se salen del margen. A la izquierda de la figura, antes de tiempo; a la derecha, tarde. El círculo de puntos señala lo primero que hay que arreglar.</p>
+    </section>
+
+    <!-- LABORATORIO -->
+    <section class="screen" id="screen-lab">
+      <p class="crumb"><a href="#/">Ruta</a></p>
+      <h2 tabindex="-1">Laboratorio</h2>
+      <div class="lab-grid">
+        <form id="lab-form">
+          <fieldset class="chips">
+            <legend>Cómo se construye</legend>
+            <label><input type="radio" name="mode" value="ratio" checked><span>Dividir la vuelta</span></label>
+            <label><input type="radio" name="mode" value="group"><span>Agrupar corcheas</span></label>
+          </fieldset>
+          <div id="lab-ratio">
+            <div class="stepper" data-k="a"></div>
+            <div class="stepper" data-k="b"></div>
+            <div class="stepper" data-k="c"></div>
+            <div class="stepper" data-k="off"></div>
+          </div>
+          <div id="lab-group" hidden>
+            <label class="field">Grupos de la derecha <input type="text" id="lab-R" value="2+2+3" inputmode="text" autocomplete="off"></label>
+            <label class="field">Grupos de la izquierda (pulso) <input type="text" id="lab-L" value="2" autocomplete="off"></label>
+            <p class="hint">Cada número son corcheas hasta el golpe siguiente. Las dos manos repiten su grupo hasta volver a coincidir.</p>
+          </div>
+          <p class="lab-msg" id="lab-msg" role="status"></p>
+          <button class="btn primary" type="submit" id="lab-open">Practicarlo</button>
+          <button class="btn" type="button" id="lab-dice">Uno al azar</button>
+        </form>
+        <svg id="lab-glyph" class="ring" viewBox="0 0 300 300" role="img"></svg>
+      </div>
+      <h3>Para probar</h3>
+      <ul class="try" id="lab-try"></ul>
+      <h3>Los que has montado</h3>
+      <div id="lab-mine"></div>
+    </section>
+
+    <!-- OÍDO -->
+    <section class="screen" id="screen-ear">
+      <p class="crumb"><a href="#/">Ruta</a></p>
+      <h2 tabindex="-1">De oído</h2>
+      <p class="lead" id="ear-lead">Suena un polirritmo en bucle. Escucha una voz, cuéntala, y después la otra.</p>
+      <div id="ear-body"></div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section class="screen" id="screen-settings">
+      <p class="crumb"><a href="#/">Ruta</a></p>
+      <h2 tabindex="-1">Ajustes</h2>
+      <form id="settings-form" class="settings">
+        <fieldset class="chips">
+          <legend>Sonido</legend>
+          <label><input type="radio" name="tone" value="perc"><span>Percusión</span></label>
+          <label><input type="radio" name="tone" value="notes"><span>Notas</span></label>
+        </fieldset>
+        <label class="check"><input type="checkbox" name="echo"> Oír mis golpes (desmárcalo si tu teclado ya suena)</label>
+        <label class="check"><input type="checkbox" name="pan"> Cada mano por su lado de los auriculares</label>
+        <label class="check"><input type="checkbox" name="sub"> Subdivisión de fondo en los ejercicios con guía</label>
+        <label class="field">Volumen <input type="range" name="vol" min="0" max="100"></label>
+      </form>
+      <h3>Teclado MIDI</h3>
+      <p id="midi-status"></p>
+      <button class="btn" type="button" id="midi-btn">Conectar</button>
+      <button class="btn" type="button" id="split-btn" hidden></button>
+      <h3>Retardo</h3>
+      <p>Los auriculares Bluetooth y algunas pantallas llegan tarde. Toca a la vez que suenan 16 clics y la app descuenta el retraso. Se guarda solo en este dispositivo.</p>
+      <p id="lat-status" role="status"></p>
+      <div class="res-actions">
+        <button class="btn primary" type="button" id="lat-btn">Medir el retardo</button>
+        <button class="btn" type="button" id="lat-reset">Volver a cero</button>
+      </div>
+      <button class="pad" type="button" id="lat-pad" hidden>Toca aquí o pulsa cualquier tecla</button>
+    </section>
+  </main>
+
+  <script src="kv.js"></script>
+  <script src="engine.js"></script>
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

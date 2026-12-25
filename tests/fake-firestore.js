@@ -1,0 +1,55 @@
+// Google's sign-in and a Firestore with what kv.js uses of them: no test touches the network.
+export const DATA = {
+	'verben-v1': JSON.stringify({ xp: 40 }),
+	'com-logica-v1': JSON.stringify({ seen: 3 }),
+	'dni-letter-stats': JSON.stringify({ a: 1 }) // never synced
+};
+const APP = `export const initializeApp = (o, name) => ({ o, name });`;
+const AUTH = `export const inMemoryPersistence = {}, browserPopupRedirectResolver = {};
+export const initializeAuth = () => ({});
+export class GoogleAuthProvider {}
+export async function signInWithPopup() {
+	if (window.name === 'closed') throw Object.assign(new Error('closed'), { code: 'auth/popup-closed-by-user' });
+	if (window.name === 'blocked') throw Object.assign(new Error('blocked'), { code: 'auth/popup-blocked' });
+	return { user: { uid: 'u1', email: 'test@example.com', refreshToken: 'r1', getIdTokenResult: async () => ({ token: 'id1', expirationTime: new Date(Date.now() + 3600e3).toISOString() }) } };
+}`;
+
+/** A Firestore with what kv.js uses of it. */
+export function firestore({ docs = {}, refuse = false } = {}) {
+	const s = () => new Date().toISOString();
+	const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+	return {
+		docs,
+		async route(r) {
+			const q = r.request(), url = q.url();
+			const json = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
+			if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+			if (url.includes('firebase-app.js')) return r.fulfill({ headers: cors, contentType: 'text/javascript', body: APP });
+			if (url.includes('firebase-auth.js')) return r.fulfill({ headers: cors, contentType: 'text/javascript', body: AUTH });
+			if (url.includes('securetoken')) return json(200, { id_token: 'id2', refresh_token: 'r2', expires_in: '3600' });
+			if (!url.includes('firestore.googleapis.com')) return r.abort();
+			const body = q.postDataJSON(), auth = q.headers().authorization;
+			if (url.endsWith(':runQuery')) {
+				if (refuse) return json(403, { error: { message: 'denied' } });
+				return json(200, [...Object.values(docs).map((fields) => ({ document: { fields }, readTime: s() })), { readTime: s() }]);
+			}
+			for (const w of body.writes) {
+				const f = w.update.fields, k = f.k.stringValue;
+				docs[k] = { ...f, s: { timestampValue: s() } };
+			}
+			return json(200, {});
+		}
+	};
+}
+
+export const databases = (page) => page.evaluate(async () => {
+	const req = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+	const out = {};
+	for (const [name, store] of [['jorgellaneza', 'kv'], ['jorgellaneza-sync', 'meta']]) {
+		const db = await req(indexedDB.open(name, 1));
+		const s = db.transaction(store).objectStore(store), [k, v] = await Promise.all([req(s.getAllKeys()), req(s.getAll())]);
+		out[name] = Object.fromEntries(k.map((x, i) => [x, x === 'since' ? 'time' : x === 'auth' ? { ...v[i], exp: 0 } : x.startsWith('t:') ? { pending: v[i].d } : v[i]]));
+		db.close();
+	}
+	return out;
+});
