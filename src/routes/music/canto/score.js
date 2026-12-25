@@ -1,6 +1,7 @@
 // The marks of a round, what to work on, and the averages of the last ones.
 import { clamp, mean, median } from '#lib/math.js';
 import { DEGREE, INT, SCALES, cap, fixed1, signed } from './theory.js';
+import { tr } from './i18n.js';
 
 const fmtS = (s) => fixed1(s) + ' s';
 
@@ -25,13 +26,13 @@ export function score(items) {
 export const band = (v) => (v >= 80 ? 'hi' : v >= 55 ? 'mid' : 'lo');
 
 function keyLabel(k) {
-  if (k === 'nota') return 'la nota sola';
-  if (k === 'mem' || k === 'memt') return 'la nota de memoria';
-  if (k === 'raiz') return 'la nota de partida';
-  if (k[0] === 'i') return `la ${INT[+k.slice(2)].name} ${k[1] === '+' ? 'ascendente' : 'descendente'}`;
-  if (k[0] === 'a') return `la ${INT[+k.slice(2)].name} con las dos a la vez (nota de ${k[1] === '+' ? 'arriba' : 'abajo'})`;
+  if (k === 'nota') return tr('la nota sola');
+  if (k === 'mem' || k === 'memt') return tr('la nota de memoria');
+  if (k === 'raiz') return tr('la nota de partida');
+  if (k[0] === 'i') return tr('la {name} {a}', { name: INT[+k.slice(2)].name, a: k[1] === '+' ? tr('ascendente') : tr('descendente') });
+  if (k[0] === 'a') return tr('la {name} con las dos a la vez (nota de {a})', { name: INT[+k.slice(2)].name, a: k[1] === '+' ? tr('arriba') : tr('abajo') });
   const [, kind, g, dir] = k.split(':');
-  return `el ${DEGREE[g - 1]} grado de la ${SCALES[kind].name}` + (dir === 'u' ? ' subiendo' : dir === 'd' ? ' bajando' : '');
+  return tr('el {a} grado de la {name}', { a: DEGREE[g - 1], name: SCALES[kind].name }) + (dir === 'u' ? tr(' subiendo') : dir === 'd' ? tr(' bajando') : '');
 }
 
 /** By kind of note, over the last 40 rounds: n sung, f right first time, rs the cents off. */
@@ -54,10 +55,10 @@ export function findings(items, sc, { drifts, noteName }) {
   if (hits.length >= 5 && Math.abs(sc.bias) >= 12) {
     const low = sc.bias < 0;
     out.push({ rank: 3 + Math.abs(sc.bias) / 5, tone: 'warn',
-      text: `En general cantas ${low ? 'bajo' : 'alto'}: ${signed(sc.bias)} cents de mediana.`,
+      text: tr('En general cantas {a}: {b} cents de mediana.', { a: low ? tr('bajo') : tr('alto'), b: signed(sc.bias) }),
       tip: low
-        ? 'Usa una vocal clara («i» o «e»), a volumen cómodo de hablar y con el aire constante. Piensa la nota «desde arriba»: haz una sirena que baje desde una nota más aguda y aterrice en ella.'
-        : 'Canta a volumen cómodo de hablar, sin apretar la garganta: empujar para dar volumen sube la nota. Piensa la nota desde abajo y pósate en ella.' });
+        ? tr('Usa una vocal clara («i» o «e»), a volumen cómodo de hablar y con el aire constante. Piensa la nota «desde arriba»: haz una sirena que baje desde una nota más aguda y aterrice en ella.')
+        : tr('Canta a volumen cómodo de hablar, sin apretar la garganta: empujar para dar volumen sube la nota. Piensa la nota desde abajo y pósate en ella.') });
   }
   // By interval, harmonic interval or scale degree, on the relative error r.
   const groups = {};
@@ -69,61 +70,61 @@ export function findings(items, sc, { drifts, noteName }) {
     const relative = k[0] === 'g' && !k.endsWith(':s');
     if (Math.abs(m) >= 15 && Math.abs(m - (relative ? 0 : sc.bias)) >= 15) {
       out.push({ rank: 5 + Math.abs(m) / 10, tone: 'warn',
-        text: `${cap(keyLabel(k))} te sale ${k[0] === 'g' ? (m < 0 ? 'bajo' : 'alto') : m < 0 ? 'baja' : 'alta'}: ${signed(m)} cents (${rs.length} veces)` + (k[0] === 'i' ? ', medida desde la nota que cantaste al empezar.' : k[0] === 'g' && k.endsWith(':s') ? '.' : k[0] === 'g' ? ', respecto a la tónica que cantaste.' : '.'),
+        text: tr('{a} te sale {b}: {c} cents ({length} veces)', { a: cap(keyLabel(k)), b: k[0] === 'g' ? (m < 0 ? tr('bajo') : tr('alto')) : m < 0 ? tr('baja') : tr('alta'), c: signed(m), length: rs.length }) + (k[0] === 'i' ? tr(', medida desde la nota que cantaste al empezar.') : k[0] === 'g' && k.endsWith(':s') ? '.' : k[0] === 'g' ? tr(', respecto a la tónica que cantaste.') : '.'),
         tip: k[0] === 'i'
-          ? 'Canta el intervalo despacio pasando por las notas de en medio (do-re-mi para una 3ª), luego salta directo; compara al final con el piano.'
+          ? tr('Canta el intervalo despacio pasando por las notas de en medio (do-re-mi para una 3ª), luego salta directo; compara al final con el piano.')
           : k[0] === 'a'
-            ? 'Toca las dos notas juntas, tararea en voz muy baja la que te piden y luego cántala.'
-            : 'Canta la escala parándote en ese grado: sostenlo cuatro tiempos con la tónica sonando (dron) o pensada, y sigue.' });
+            ? tr('Toca las dos notas juntas, tararea en voz muy baja la que te piden y luego cántala.')
+            : tr('Canta la escala parándote en ese grado: sostenlo cuatro tiempos con la tónica sonando (dron) o pensada, y sigue.') });
     }
   }
   if (drifts.length) {
     const d = mean(drifts);
     if (Math.abs(d) >= 15) out.push({ rank: 5 + Math.abs(d) / 10, tone: 'warn',
-      text: `En las escalas y arpegios acabas ${signed(d)} cents ${d < 0 ? 'por debajo' : 'por encima'} de la tónica con la que empezaste: la tonalidad se te ${d < 0 ? 'cae' : 'sube'}.`,
-      tip: 'Canta la escala con el dron de tónica (con auriculares) y fíjate en que la última nota coincida con la primera.' });
+      text: tr('En las escalas y arpegios acabas {a} cents {b} de la tónica con la que empezaste: la tonalidad se te {c}.', { a: signed(d), b: d < 0 ? tr('por debajo') : tr('por encima'), c: d < 0 ? tr('cae') : tr('sube') }),
+      tip: tr('Canta la escala con el dron de tónica (con auriculares) y fíjate en que la última nota coincida con la primera.') });
   }
   const wrong = items.filter((i) => !i.f);
   if (wrong.length) {
-    const named = wrong.filter((i) => i.wn != null).slice(0, 4).map((i) => `${noteName(i.wn)} por ${noteName(i.target)}`);
+    const named = wrong.filter((i) => i.wn != null).slice(0, 4).map((i) => tr('{a} por {b}', { a: noteName(i.wn), b: noteName(i.target) }));
     out.push({ rank: 4 + (wrong.length / items.length) * 6, tone: 'warn',
-      text: `${wrong.length} de ${items.length} no ${wrong.length === 1 ? 'salió' : 'salieron'} a la primera` + (named.length ? `: ${named.join(', ')}.` : '.'),
-      tip: 'Antes de cantar, oye la nota por dentro un segundo. Si dudas, tararéala en voz muy baja, casi sin sonido, y luego dala.' });
+      text: tr('{length} de {a} no {b} a la primera', { length: wrong.length, a: items.length, b: wrong.length === 1 ? tr('salió') : tr('salieron') }) + (named.length ? `: ${named.join(', ')}.` : '.'),
+      tip: tr('Antes de cantar, oye la nota por dentro un segundo. Si dudas, tararéala en voz muy baja, casi sin sonido, y luego dala.') });
   }
   if (hits.length >= 3) {
     const msd = mean(hits.map((i) => i.sd));
     if (msd > 12) out.push({ rank: 2 + msd / 6, tone: 'warn',
-      text: `La nota se mueve mientras la sostienes: ±${Math.round(msd)} cents de media, sin contar el vibrato.`,
-      tip: 'Sostén cada nota cuatro tiempos cómodos con el aire constante, escuchándote; mira la gráfica solo después.' });
+      text: tr('La nota se mueve mientras la sostienes: ±{a} cents de media, sin contar el vibrato.', { a: Math.round(msd) }),
+      tip: tr('Sostén cada nota cuatro tiempos cómodos con el aire constante, escuchándote; mira la gráfica solo después.') });
     const drs = hits.map((i) => i.dr).filter((x) => x != null);
     if (drs.length >= 3) {
       const dr = mean(drs);
       if (Math.abs(dr) > 8) out.push({ rank: 2 + Math.abs(dr) / 6, tone: 'warn',
-        text: `Las notas largas se te ${dr < 0 ? 'caen' : 'suben'} al sostenerlas (${signed(dr)} cents del principio al final).`,
+        text: tr('Las notas largas se te {a} al sostenerlas ({b} cents del principio al final).', { a: dr < 0 ? tr('caen') : tr('suben'), b: signed(dr) }),
         tip: dr < 0
-          ? 'Sostén cuatro tiempos cómodos y corta con aire de sobra; en el último tiempo piensa la nota un poco más arriba, sin empujar.'
-          : 'No empujes más según sostienes: deja el volumen igual hasta cortar.' });
+          ? tr('Sostén cuatro tiempos cómodos y corta con aire de sobra; en el último tiempo piensa la nota un poco más arriba, sin empujar.')
+          : tr('No empujes más según sostienes: deja el volumen igual hasta cortar.') });
     }
     const scoops = hits.filter((i) => i.sc).length;
     if (scoops / hits.length >= 0.35) out.push({ rank: 3 + (scoops / hits.length) * 4, tone: 'warn',
-      text: `Entras desde abajo y subes hasta la nota (${scoops} de ${hits.length}).`,
-      tip: 'Escucha la nota por dentro y empieza en la vocal ya en la nota, con un ataque suave, como si empezaras con una «h» muy ligera. Si usas una «m», que suene en la altura justa desde el principio.' });
+      text: tr('Entras desde abajo y subes hasta la nota ({scoops} de {length}).', { scoops, length: hits.length }),
+      tip: tr('Escucha la nota por dentro y empieza en la vocal ya en la nota, con un ataque suave, como si empezaras con una «h» muy ligera. Si usas una «m», que suene en la altura justa desde el principio.') });
     const fh = hits.filter((i) => i.f);
     const stm = fh.length ? mean(fh.map((i) => i.st)) : 0;
     if (stm > 0.7) out.push({ rank: 2 + stm, tone: 'warn',
-      text: `Tardas en dar con la nota: ${fmtS(stm)} de media desde que empiezas a cantar.`,
-      tip: 'Oye la nota por dentro antes de cantar y entra ya en ella, con un ataque suave y sin buscarla con la voz.' });
+      text: tr('Tardas en dar con la nota: {a} de media desde que empiezas a cantar.', { a: fmtS(stm) }),
+      tip: tr('Oye la nota por dentro antes de cantar y entra ya en ella, con un ataque suave y sin buscarla con la voz.') });
   }
   const vibs = hits.filter((i) => i.vib);
   if (vibs.length) out.push({ rank: 0, tone: 'info',
-    text: `Vibrato en ${vibs.length} ${vibs.length === 1 ? 'nota' : 'notas'} (${fixed1(mean(vibs.map((i) => i.vib.rate)))} Hz, ±${Math.round(mean(vibs.map((i) => i.vib.amp)))} cents): apenas resta, la afinación se mide en su centro.` });
+    text: tr('Vibrato en {length} {a} ({b} Hz, ±{c} cents): apenas resta, la afinación se mide en su centro.', { length: vibs.length, a: vibs.length === 1 ? tr('nota') : tr('notas'), b: fixed1(mean(vibs.map((i) => i.vib.rate))), c: Math.round(mean(vibs.map((i) => i.vib.amp))) }) });
   const just = hits.filter((i) => i.j).length;
-  if (just) out.push({ rank: 0, tone: 'info', text: `Con el dron, ${just} ${just === 1 ? 'nota quedó' : 'notas quedaron'} más cerca de la afinación justa que de la del piano: cuentan como afinadas.` });
+  if (just) out.push({ rank: 0, tone: 'info', text: tr('Con el dron, {just} {a} más cerca de la afinación justa que de la del piano: cuentan como afinadas.', { just, a: just === 1 ? tr('nota quedó') : tr('notas quedaron') }) });
   const oct = hits.filter((i) => i.oc).length;
-  if (oct) out.push({ rank: 0, tone: 'info', text: `${oct} ${oct === 1 ? 'nota la cantaste' : 'notas las cantaste'} en otra octava; cuentan igual.` });
+  if (oct) out.push({ rank: 0, tone: 'info', text: tr('{oct} {a} en otra octava; cuentan igual.', { oct, a: oct === 1 ? tr('nota la cantaste') : tr('notas las cantaste') }) });
   if (!out.some((f) => f.tone === 'warn')) {
-    out.push({ rank: 1, tone: 'good', text: `Afinada: ${signed(sc.bias)} cents de mediana y todas a la primera.`,
-      tip: 'Sube la dificultad: intervalos más grandes, la memoria, o quita «tocar lo correcto» y canta a ciegas.' });
+    out.push({ rank: 1, tone: 'good', text: tr('Afinada: {a} cents de mediana y todas a la primera.', { a: signed(sc.bias) }),
+      tip: tr('Sube la dificultad: intervalos más grandes, la memoria, o quita «tocar lo correcto» y canta a ciegas.') });
   }
   return out.sort((a, b) => b.rank - a.rank);
 }

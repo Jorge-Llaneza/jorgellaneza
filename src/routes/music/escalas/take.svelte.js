@@ -1,4 +1,5 @@
 import { ctxToPerf } from './sound.js';
+import { tr } from './i18n.js';
 
 export const COUNT_IN = 4;
 
@@ -69,11 +70,11 @@ export class Take {
       this.phase = 'count';
       this.beatOn = COUNT_IN + b;
       // Before the first click there's nothing to count yet.
-      this.status = { text: this.beatOn >= 0 ? `${this.beatOn + 1}…` : 'Atento…' };
+      this.status = { text: this.beatOn >= 0 ? `${this.beatOn + 1}…` : tr('Atento…') };
     } else {
       if (this.phase === 'count') {
         this.phase = 'play';
-        this.status = { text: always ? 'Toca.' : 'Toca. El clic ya no suena: sigue tú.' };
+        this.status = { text: always ? tr('Toca.') : tr('Toca. El clic ya no suena: sigue tú.') };
       }
       this.beatOn = always ? b % 4 : -1;
       if (this.checkEnd(now)) return;
@@ -86,7 +87,7 @@ export class Take {
     if (!played.length) {
       if (now <= t0 + 10 * beat) return false;
       const { midi } = this.app;
-      this.reset({ warn: true, text: midi.warn ? midi.text : 'No ha llegado ninguna nota. ¿Seguro que el teclado está conectado a este ordenador? Prueba otra vez.' });
+      this.reset({ warn: true, text: midi.warn ? midi.text : tr('No ha llegado ninguna nota. ¿Seguro que el teclado está conectado a este ordenador? Prueba otra vez.') });
       return true;
     }
     const last = played[played.length - 1], silence = now - last.on;
@@ -101,7 +102,7 @@ export class Take {
   }
   finish() {
     if (this.phase === 'ready' || this.phase === 'done') return;
-    if (this.played.length < 3) { this.reset({ text: 'Muy pocas notas para medir nada. Otra vez cuando quieras.' }); return; }
+    if (this.played.length < 3) { this.reset({ text: tr('Muy pocas notas para medir nada. Otra vez cuando quieras.') }); return; }
     this.stop();
     this.phase = 'done';
     this.app.finish(this);

@@ -2,6 +2,8 @@ import { mod } from '#lib/math.js';
 import { describeError } from './explain.js';
 import { fastFor, late, learn, learnWeight, motionWeight } from './memory.js';
 import { complete, groupsFor, inKey, keyOf, variants } from './theory.js';
+import { decimal } from '#lib/lang.js';
+import { tr } from './i18n.js';
 
 const PREVIEW = 5;
 const SET_LENGTH = 40;
@@ -58,7 +60,7 @@ export class Round {
     this.refill();
   }
   start() {
-    if (this.pulse) this.say('Play each note before the next click.');
+    if (this.pulse) this.say(tr('Play each note before the next click.'));
     else this.beginNote();
     this.tick();
   }
@@ -145,7 +147,7 @@ export class Round {
     this.unlocked.push(...fresh);
     // Let the new notes appear soon, but after the notes already visible.
     fresh.forEach((it, i) => this.schedule(inKey(it, s.key), this.pushed + i * 2 + Math.floor(Math.random() * 2)));
-    this.toast = 'New: ' + fresh.map((it) => trainer.nameOf(it.d, 0, true)).join('  ');
+    this.toast = tr('New: ') + fresh.map((it) => trainer.nameOf(it.d, 0, true)).join('  ');
     this.toasting = true;
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => { this.toasting = false; }, 2600);
@@ -201,7 +203,7 @@ export class Round {
   onBeat(b) {
     this.trainer.click(b % 4 === 0);
     if (b < COUNT_IN) {
-      this.say(`Starts in ${COUNT_IN - b}`);
+      this.say(tr('Starts in {a}', { a: COUNT_IN - b }));
       this.beatMark++;
     } else if (b === COUNT_IN) {
       this.countIn = false;
@@ -219,9 +221,9 @@ export class Round {
     pn.miss++;
     late(this.trainer.stat(target.key), this.s.input);
     this.streak = 0;
-    this.countError('late', `${want}: too late`);
+    this.countError('late', tr('{want}: too late', { want }));
     this.scheduleRetry(target);
-    this.say(`Too late: that was ${want}.`, 'bad');
+    this.say(tr('Too late: that was {want}.', { want }), 'bad');
   }
   noteLog(it) { return (this.perNote[it.key] ??= { it, n: 0, miss: 0, times: [] }); }
   countError(type, confusion) {
@@ -254,13 +256,13 @@ export class Round {
       if (firstTry) {
         this.streak = 0;
         pn.miss++;
-        this.countError(err.type, `${want} read as ${err.gotName}`);
+        this.countError(err.type, tr('{want} read as {gotName}', { want, gotName: err.gotName }));
         this.scheduleRetry(target);
       }
       this.firstTry = false;
       // With a pulse there is no stopping to fix it: the right answer is shown and the click moves on.
       if (this.pulse) this.resolved = true;
-      this.say(err.text + (this.pulse ? '' : ` Play ${want} to go on.`), 'bad');
+      this.say(err.text + (this.pulse ? '' : tr(' Play {want} to go on.', { want })), 'bad');
       this.hint = target.midi;
       this.mark = 'bad';
       this.beatMark = 0;
@@ -275,9 +277,9 @@ export class Round {
         pn.times.push(ms);
       }
       this.last = { ms, fast: ms <= fast };
-      this.say(`${want}  ${(ms / 1000).toFixed(2)} s${ms > fast ? '  (aim for under ' + (fast / 1000).toFixed(1) + ' s)' : ''}`, ms <= fast ? 'ok' : 'slow');
+      this.say(`${want}  ${decimal((ms / 1000).toFixed(2), 'en')} s${ms > fast ? tr('  (aim for under ') + decimal((fast / 1000).toFixed(1), 'en') + ' s)' : ''}`, ms <= fast ? 'ok' : 'slow');
     } else {
-      this.say(`${want}. It comes back in a moment.`, 'slow');
+      this.say(tr('{want}. It comes back in a moment.', { want }), 'slow');
     }
     if (this.pulse) {
       // The next note comes on the click, not now.
@@ -293,7 +295,7 @@ export class Round {
 
   // ---------- the end ----------
   summary() {
-    const { trainer, s } = this, seconds = (ms) => (ms / 1000).toFixed(2) + ' s';
+    const { trainer, s } = this, seconds = (ms) => decimal((ms / 1000).toFixed(2), 'en') + ' s';
     const minutes = (s.session === 'sprint' ? SPRINT_MS : performance.now() - this.startAt) / 60000;
     const sorted = this.times.slice().sort((a, b) => a - b);
     const byCount = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
@@ -310,7 +312,7 @@ export class Round {
         .sort((a, b) => b.t - a.t)
         .slice(0, 6)
         .map(({ it, t, miss }) => ({
-          text: `${trainer.nameOf(it.d, it.acc, true)}${s.clef === 'g' ? (it.clef === 't' ? ' (treble)' : ' (bass)') : ''}  ${t === Infinity ? 'never right' : seconds(t)}`,
+          text: `${trainer.nameOf(it.d, it.acc, true)}${s.clef === 'g' ? (it.clef === 't' ? tr(' (treble)') : tr(' (bass)')) : ''}  ${t === Infinity ? tr('never right') : seconds(t)}`,
           miss,
         })),
       unlocked: this.unlocked.map((it) => trainer.nameOf(it.d, 0, true)),

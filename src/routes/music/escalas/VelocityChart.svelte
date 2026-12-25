@@ -3,13 +3,14 @@
   import { spell } from './analysis.js';
   import Chart from './Chart.svelte';
   import { signed } from './spec.js';
+  import { tr } from './i18n.js';
 
   let { app } = $props();
   const { res, steps, spec } = app.result, { names } = app.settings;
   const { nh, exp, vel } = res;
   const top = 14, plot = 170;
   const name = (pitch) => spell(spec.key, pitch, names);
-  const handName = (h) => (h === 'l' ? 'MI' : 'MD');
+  const handName = (h) => (h === 'l' ? tr('MI') : tr('MD'));
   const having = (st) => exp.filter((e) => e.st === st);
 
   const vs = exp.filter((e) => e.v != null).map((e) => e.v);
@@ -34,17 +35,17 @@
 
   const tipFor = (s) => exp.filter((e) => e.s === s).map((e) => {
     const nm = name(e.pitch), who = nh > 1 ? handName(e.hand) + ' · ' : '';
-    if (e.st === 'missed') return `${who}${nm} (dedo ${e.finger}): no llegó`;
-    if (e.st === 'wrong') return `${who}${name(e.played)} en vez de ${nm} · velocity ${e.v}`;
-    return `${who}${nm} ${e.dir === 'up' ? '↑' : '↓'} · dedo ${e.finger} · velocity ${e.v} (${signed(e.r)} sobre la media)`;
+    if (e.st === 'missed') return tr('{who}{nm} (dedo {finger}): no llegó', { who, nm, finger: e.finger });
+    if (e.st === 'wrong') return tr('{who}{a} en vez de {nm} · velocity {v}', { who, a: name(e.played), nm, v: e.v });
+    return tr('{who}{nm} {a} · dedo {finger} · velocity {v} ({b} sobre la media)', { who, nm, a: e.dir === 'up' ? '↑' : '↓', finger: e.finger, v: e.v, b: signed(e.r) });
   }).join('\n');
   const note = vel
-    ? `Cada punto es una nota (velocity 0–127). La franja marca la intensidad típica de cada mano ± su desviación; cuanto más estrecha y más dentro caen los puntos, más pareja. Los números de abajo son los dedos; el pulgar va en negrita.${res.wrong ? ' × es una nota falsa' : ''}${res.wrong && res.extra ? ';' : res.wrong ? '.' : ''}${res.extra ? ' + es una nota de más, entre las dos en que cayó.' : ''}`
-    : 'Sin notas suficientes para dibujar la intensidad.';
+    ? tr('Cada punto es una nota (velocity 0–127). La franja marca la intensidad típica de cada mano ± su desviación; cuanto más estrecha y más dentro caen los puntos, más pareja. Los números de abajo son los dedos; el pulgar va en negrita.{a}{b}{c}', { a: res.wrong ? tr(' × es una nota falsa') : '', b: res.wrong && res.extra ? ';' : res.wrong ? '.' : '', c: res.extra ? tr(' + es una nota de más, entre las dos en que cayó.') : '' })
+    : tr('Sin notas suficientes para dibujar la intensidad.');
 </script>
 
 <section class="chart-block">
-  <h3>Intensidad nota a nota</h3>
+  <h3>{tr('Intensidad nota a nota')}</h3>
   <p class="chart-note">{note}</p>
   <Chart {app} height={230 + 12 * nh} {top} {plot} {y} {ticks} fingers hitHeight={plot + 20} {tipFor}>
     {#snippet children({ x, col, left, right })}

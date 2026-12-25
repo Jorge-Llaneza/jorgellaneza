@@ -2,6 +2,8 @@
 // so a take can be re-analysed (or tested) without a keyboard.
 
 import { clamp, mean, median, mod, sd, sum } from '#lib/math.js';
+import { decimal } from '#lib/lang.js';
+import { tr } from './i18n.js';
 
 const NAT = [0, 2, 4, 5, 7, 9, 11];
 const SOL = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
@@ -48,10 +50,10 @@ const KEY = Object.fromEntries(KEYS.concat(MINORS).map((k) => [k.id, k]));
 const MINOR_OF = { C: 'Cm', G: 'Gm', D: 'Dm', A: 'Am', E: 'Em', B: 'Bm', Fs: 'Fsm', Db: 'Csm', Ab: 'Gsm', Eb: 'Ebm', Bb: 'Bbm', F: 'Fm' };
 const MELODIC_OK = new Set(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
 const KINDS = {
-  major: { name: 'mayor', short: 'May' },
-  harm: { name: 'menor armónica', short: 'm arm' },
-  mel: { name: 'menor melódica', short: 'm mel' },
-  chrom: { name: 'cromática', short: 'Crom' },
+  major: { name: tr('mayor'), short: tr('May') },
+  harm: { name: tr('menor armónica'), short: tr('m arm') },
+  mel: { name: tr('menor melódica'), short: tr('m mel') },
+  chrom: { name: tr('cromática'), short: tr('Crom') },
 };
 // The key id a kind uses for a tonic given as a major id (chromatic keeps the major id: it's just where it starts).
 const keyFor = (kind, id) => (kind === 'harm' || kind === 'mel' ? MINOR_OF[id] : id);
@@ -69,13 +71,13 @@ const DEG_MAJOR = { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 };
 const DEG_MINOR = { 0: 0, 2: 1, 3: 2, 5: 3, 7: 4, 8: 5, 9: 5, 10: 6, 11: 6 };
 
 const SUBS = {
-  1: { name: 'negras', one: 'negra' },
-  2: { name: 'corcheas', one: 'corchea' },
-  3: { name: 'tresillos', one: 'tresillo' },
-  4: { name: 'semicorcheas', one: 'semicorchea' },
+  1: { name: tr('negras'), one: tr('negra') },
+  2: { name: tr('corcheas'), one: tr('corchea') },
+  3: { name: tr('tresillos'), one: tr('tresillo') },
+  4: { name: tr('semicorcheas'), one: tr('semicorchea') },
 };
-const HANDS = { r: 'mano derecha', l: 'mano izquierda', b: 'dos manos', c: 'dos manos por movimiento contrario' };
-const HAND_SHORT = { r: 'MD', l: 'MI', b: '2M', c: 'MC' };
+const HANDS = { r: tr('mano derecha'), l: tr('mano izquierda'), b: tr('dos manos'), c: tr('dos manos por movimiento contrario') };
+const HAND_SHORT = { r: tr('MD'), l: tr('MI'), b: tr('2M'), c: tr('MC') };
 const ARTS = { legato: 'legato', nonlegato: 'non legato', staccato: 'staccato' };
 
 function letterName(l, acc, names) {
@@ -236,9 +238,9 @@ const timeRef = (dt) => Math.sqrt(49 + (0.035 * dt) ** 2);
 const timeScore = (s, ref) => Math.round(clamp(100 - (s / ref - 1) * 25, 0, 100));
 const plural = (n, one, many) => (n === 1 ? one : many);
 const fmt = (n) => String(Math.round(n));
-const dec = (n) => n.toFixed(1).replace('.', ',');
+const dec = (n) => decimal(n.toFixed(1));
 const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(Math.round(n));
-const TIP_TREND = 'Piensa en el mismo peso del brazo de principio a fin: toca la escala entera en pp, luego entera en f, sin que cambie por dentro, y después en mf.';
+const TIP_TREND = tr('Piensa en el mismo peso del brazo de principio a fin: toca la escala entera en pp, luego entera en f, sin que cambie por dentro, y después en mf.');
 const rms = (a) => (a.length ? Math.sqrt(mean(a.map((x) => x * x))) : 0);
 
 // cfg: { key, names, steps, played: [{p, v, on, off}], dt (ms per note), beat (ms), sub,
@@ -300,13 +302,13 @@ function analyze(cfg) {
   if (wrong.length || missed.length || extra.length) {
     const bits = [];
     if (wrong.length) {
-      const ex = wrong.slice(0, 3).map((e) => `${nm(e.played)} en vez de ${nm(e.pitch)}`).join(', ');
-      bits.push(`${wrong.length} ${plural(wrong.length, 'nota equivocada', 'notas equivocadas')} (${ex})`);
+      const ex = wrong.slice(0, 3).map((e) => tr('{a} en vez de {b}', { a: nm(e.played), b: nm(e.pitch) })).join(', ');
+      bits.push(`${wrong.length} ${plural(wrong.length, tr('nota equivocada'), tr('notas equivocadas'))} (${ex})`);
     }
-    if (missed.length) bits.push(`${missed.length} que ${plural(missed.length, 'faltó', 'faltaron')}`);
-    if (extra.length) bits.push(`${extra.length} de más`);
-    say('notes', 'warn', bits.join(', ') + '. No entran en la intensidad, el ritmo ni el legato, y bajan la nota global.', 'notes', 2,
-      'Tócala a la mitad de tempo mirando la digitación hasta que salga tres veces seguidas sin fallo: las notas falsas suelen venir de un cambio de dedo que dudas.');
+    if (missed.length) bits.push(tr('{length} que {a}', { length: missed.length, a: plural(missed.length, tr('faltó'), tr('faltaron')) }));
+    if (extra.length) bits.push(tr('{length} de más', { length: extra.length }));
+    say('notes', 'warn', bits.join(', ') + tr('. No entran en la intensidad, el ritmo ni el legato, y bajan la nota global.'), 'notes', 2,
+      tr('Tócala a la mitad de tempo mirando la digitación hasta que salga tres veces seguidas sin fallo: las notas falsas suelen venir de un cambio de dedo que dudas.'));
   }
   if (ok.length < 4) {
     out.tooFew = true;
@@ -332,9 +334,9 @@ function analyze(cfg) {
   // The overall shape. In "flat" it's a fault and stays in the spread; in "free" a deliberate
   // crescendo or diminuendo (one straight line going up, one coming down) is taken out first.
   const hasDown = steps.some((st) => st.dir === 'down');
-  const tr = fit(ok.map((e) => e.s), ok.map((e) => e.r));
+  const line = fit(ok.map((e) => e.s), ok.map((e) => e.r));
   const span = Math.max(...ok.map((e) => e.s)) - Math.min(...ok.map((e) => e.s));
-  vel.trend = tr.b * span;
+  vel.trend = line.b * span;
   ok.forEach((e) => { e.rs = e.r; e.rds = e.rd; });
   // Going up and coming down are fitted apart: a crescendo up and diminuendo down would cancel out
   // in one straight line.
@@ -370,44 +372,44 @@ function analyze(cfg) {
   vel.sd = rms(counted.map((e) => e.rs));
   vel.score = Math.round(clamp(velScore(vel.sdDb) - accentPenalty, 0, 100));
 
-  const label = vel.sdDb < 0.9 ? 'Muy pareja' : vel.sdDb < 1.5 ? 'Pareja' : vel.sdDb < 2.3 ? 'Algo desigual' : 'Desigual';
+  const label = vel.sdDb < 0.9 ? tr('Muy pareja') : vel.sdDb < 1.5 ? tr('Pareja') : vel.sdDb < 2.3 ? tr('Algo desigual') : tr('Desigual');
   say('vel', vel.sdDb < 1.5 ? 'good' : 'warn',
-    `${label}: cada nota se aparta ±${dec(vel.sd)} de velocity (≈${dec(vel.sdDb)} dB) de la intensidad típica de su mano${shape === 'free' ? ', sin contar la forma' : ''} (${fmt(vel.min)}–${fmt(vel.max)} sobre 127).`,
-    'vel-spread', 1, 'Tócala con ritmos con puntillo (larga-corta y luego corta-larga) y con acentos cada 3 y cada 4 notas: obliga a controlar cada dedo, y al volver a tocarla plana sale más igual.');
+    tr('{label}: cada nota se aparta ±{a} de velocity (≈{b} dB) de la intensidad típica de su mano{c} ({d}–{e} sobre 127).', { label, a: dec(vel.sd), b: dec(vel.sdDb), c: shape === 'free' ? tr(', sin contar la forma') : '', d: fmt(vel.min), e: fmt(vel.max) }),
+    'vel-spread', 1, tr('Tócala con ritmos con puntillo (larga-corta y luego corta-larga) y con acentos cada 3 y cada 4 notas: obliga a controlar cada dedo, y al volver a tocarla plana sale más igual.'));
   if (vel.accent != null) {
     const a = Math.abs(vel.accent), aDb = Math.abs(vel.accentDb);
     say('vel', aDb > 1.5 ? 'warn' : 'info', vel.accent > 0
-      ? `Acentúas cada tiempo: la primera nota de cada pulso sale ${fmt(a)} más fuerte (≈${dec(aDb)} dB).${aDb > 1.5 ? ' Ya se oye como acento y resta.' : ' Es ligero y no resta.'}`
-      : `La primera nota de cada pulso sale ${fmt(a)} más floja que las demás (≈${dec(aDb)} dB).${aDb > 1.5 ? ' Resta.' : ''}`,
-      'vel-accent', 3, 'Agrupa las notas de 3 en 3 aunque vayas en corcheas o semicorcheas, o pon el clic solo cada dos tiempos: así el acento deja de ir pegado al pulso.');
+      ? tr('Acentúas cada tiempo: la primera nota de cada pulso sale {a} más fuerte (≈{b} dB).{c}', { a: fmt(a), b: dec(aDb), c: aDb > 1.5 ? tr(' Ya se oye como acento y resta.') : tr(' Es ligero y no resta.') })
+      : tr('La primera nota de cada pulso sale {a} más floja que las demás (≈{b} dB).{c}', { a: fmt(a), b: dec(aDb), c: aDb > 1.5 ? tr(' Resta.') : '' }),
+      'vel-accent', 3, tr('Agrupa las notas de 3 en 3 aunque vayas en corcheas o semicorcheas, o pon el clic solo cada dos tiempos: así el acento deja de ir pegado al pulso.'));
   }
   if (shape === 'flat') {
     const up = vel.upTrend || 0, down = vel.downTrend || 0;
     const word = (d) => (d > 0 ? 'crescendo' : 'diminuendo');
     if (hasDown && (Math.abs(up) >= 8 || Math.abs(down) >= 8)) {
       const bits = [];
-      if (Math.abs(up) >= 8) bits.push(`subiendo haces un ${word(up)} de ${fmt(Math.abs(up))}`);
-      if (Math.abs(down) >= 8) bits.push(`bajando, un ${word(down)} de ${fmt(Math.abs(down))}`);
+      if (Math.abs(up) >= 8) bits.push(tr('subiendo haces un {a} de {b}', { a: word(up), b: fmt(Math.abs(up)) }));
+      if (Math.abs(down) >= 8) bits.push(tr('bajando, un {a} de {b}', { a: word(down), b: fmt(Math.abs(down)) }));
       const txt = bits.join('; ');
-      say('vel', 'warn', `${txt[0].toUpperCase()}${txt.slice(1)}. Pedía la escala plana.`, 'vel-trend', 3, TIP_TREND);
+      say('vel', 'warn', tr('{a}{b}. Pedía la escala plana.', { a: txt[0].toUpperCase(), b: txt.slice(1) }), 'vel-trend', 3, TIP_TREND);
     } else if (!hasDown && Math.abs(up) >= 8) {
-      say('vel', 'warn', `Haces un ${word(up)} de ${fmt(Math.abs(up))} de principio a fin. Pedía la escala plana.`, 'vel-trend', 3, TIP_TREND);
+      say('vel', 'warn', tr('Haces un {a} de {b} de principio a fin. Pedía la escala plana.', { a: word(up), b: fmt(Math.abs(up)) }), 'vel-trend', 3, TIP_TREND);
     }
     if (hasDown && Math.abs(up) < 8 && Math.abs(down) < 8) {
       const upR = mean(ok.filter((e) => e.dir === 'up').map((e) => e.r));
       const dnR = mean(ok.filter((e) => e.dir === 'down').map((e) => e.r));
       vel.upDown = dnR - upR;
       if (Math.abs(dnR - upR) >= 5) {
-        say('vel', 'warn', `Bajando tocas ${fmt(Math.abs(dnR - upR))} más ${dnR < upR ? 'suave' : 'fuerte'} que subiendo.`, 'vel-updown', 3,
-          'Practica solo la bajada, empezando arriba, escuchando que llegue al mismo nivel que la subida. Bajando, los dedos 3-4-5 tienen que trabajar más.');
+        say('vel', 'warn', tr('Bajando tocas {a} más {b} que subiendo.', { a: fmt(Math.abs(dnR - upR)), b: dnR < upR ? tr('suave') : tr('fuerte') }), 'vel-updown', 3,
+          tr('Practica solo la bajada, empezando arriba, escuchando que llegue al mismo nivel que la subida. Bajando, los dedos 3-4-5 tienen que trabajar más.'));
       }
     }
   } else {
-    const part = (d) => (Math.abs(d) < 5 ? 'plano' : `${d > 0 ? 'crescendo' : 'diminuendo'} de ${fmt(Math.abs(d))}`);
+    const part = (d) => (Math.abs(d) < 5 ? tr('plano') : tr('{a} de {b}', { a: d > 0 ? 'crescendo' : 'diminuendo', b: fmt(Math.abs(d)) }));
     const bits = [];
-    if (vel.upTrend != null) bits.push(hasDown ? `subiendo, ${part(vel.upTrend)}` : part(vel.upTrend));
-    if (vel.downTrend != null) bits.push(`bajando, ${part(vel.downTrend)}`);
-    if (bits.length) say('vel', 'info', `Forma: ${bits.join('; ')}. No resta: se mide lo regular que es cada nota alrededor de esa línea.`, 'vel-shape');
+    if (vel.upTrend != null) bits.push(hasDown ? tr('subiendo, {a}', { a: part(vel.upTrend) }) : part(vel.upTrend));
+    if (vel.downTrend != null) bits.push(tr('bajando, {a}', { a: part(vel.downTrend) }));
+    if (bits.length) say('vel', 'info', tr('Forma: {a}. No resta: se mide lo regular que es cada nota alrededor de esa línea.', { a: bits.join('; ') }), 'vel-shape');
   }
   // Thumb notes, leaving out the first and last note, where the hand starts or stops anyway.
   const inner = ok.filter((e) => e.s > 0 && e.s < steps.length - 1);
@@ -418,9 +420,9 @@ function analyze(cfg) {
     vel.thumb = d;
     if (Math.abs(d) >= 4) {
       const which = [...new Set(thumbs.map((e) => nm(e.pitch)))].join(', ');
-      say('vel', 'warn', `El pulgar sale ${fmt(Math.abs(d))} más ${d > 0 ? 'fuerte' : 'flojo'} que los demás dedos (${which}).`, 'vel-thumb', 3, d > 0
-        ? 'Pasa el pulgar por debajo en silencio, rozando la tecla, antes de que le toque; luego toca la escala lenta tocando a propósito pp solo las notas de pulgar.'
-        : 'El pulgar se queda corto: tócalo con el peso del brazo y no empujando con el dedo. Toca la escala acentuando solo las notas de pulgar y luego quita el acento.');
+      say('vel', 'warn', tr('El pulgar sale {a} más {b} que los demás dedos ({which}).', { a: fmt(Math.abs(d)), b: d > 0 ? tr('fuerte') : tr('flojo'), which }), 'vel-thumb', 3, d > 0
+        ? tr('Pasa el pulgar por debajo en silencio, rozando la tecla, antes de que le toque; luego toca la escala lenta tocando a propósito pp solo las notas de pulgar.')
+        : tr('El pulgar se queda corto: tócalo con el peso del brazo y no empujando con el dedo. Toca la escala acentuando solo las notas de pulgar y luego quita el acento.'));
     }
   }
   if (nh > 1 && byHand.l.n >= 2 && byHand.r.n >= 2) {
@@ -428,16 +430,16 @@ function analyze(cfg) {
     const dd = byHand.l.meanDb - byHand.r.meanDb;
     vel.hands = d;
     if (Math.abs(dd) >= 1.5) {
-      say('vel', 'warn', `La mano izquierda suena ${fmt(Math.abs(d))} más ${d < 0 ? 'suave' : 'fuerte'} que la derecha (≈${dec(Math.abs(dd))} dB).`, 'vel-hands', 3,
-        `Toca a manos juntas escuchando solo la ${d < 0 ? 'izquierda' : 'derecha'}; luego cada mano sola, una detrás de otra, hasta que suenen al mismo nivel.`);
-    } else say('vel', 'good', 'Las dos manos suenan igual de fuertes.', 'vel-hands');
+      say('vel', 'warn', tr('La mano izquierda suena {a} más {b} que la derecha (≈{c} dB).', { a: fmt(Math.abs(d)), b: d < 0 ? tr('suave') : tr('fuerte'), c: dec(Math.abs(dd)) }), 'vel-hands', 3,
+        tr('Toca a manos juntas escuchando solo la {a}; luego cada mano sola, una detrás de otra, hasta que suenen al mismo nivel.', { a: d < 0 ? tr('izquierda') : tr('derecha') }));
+    } else say('vel', 'good', tr('Las dos manos suenan igual de fuertes.'), 'vel-hands');
   }
   const lim = Math.max(10, 2.2 * vel.sd);
   const outl = counted.filter((e) => Math.abs(e.rs) >= lim).sort((x, y) => Math.abs(y.rs) - Math.abs(x.rs)).slice(0, 3);
   if (outl.length) {
-    const list = outl.map((e) => `${nm(e.pitch)} ${e.dir === 'up' ? '↑' : '↓'}${nh > 1 ? ' ' + (e.hand === 'l' ? 'MI' : 'MD') : ''} (${signed(e.rs)})`).join(', ');
-    say('vel', 'warn', `${plural(outl.length, 'La nota que más se sale', 'Las notas que más se salen')}: ${list}.`, 'vel-outlier', 2,
-      `Aísla ${plural(outl.length, 'esa nota', 'esas notas')}: repite en bucle las 3 o 4 notas de alrededor, lento, hasta que ${plural(outl.length, 'no destaque', 'no destaquen')}; luego vuelve a la escala entera.`);
+    const list = outl.map((e) => `${nm(e.pitch)} ${e.dir === 'up' ? '↑' : '↓'}${nh > 1 ? ' ' + (e.hand === 'l' ? tr('MI') : tr('MD')) : ''} (${signed(e.rs)})`).join(', ');
+    say('vel', 'warn', `${plural(outl.length, tr('La nota que más se sale'), tr('Las notas que más se salen'))}: ${list}.`, 'vel-outlier', 2,
+      tr('Aísla {a}: repite en bucle las 3 o 4 notas de alrededor, lento, hasta que {b}; luego vuelve a la escala entera.', { a: plural(outl.length, tr('esa nota'), tr('esas notas')), b: plural(outl.length, tr('no destaque'), tr('no destaquen')) }));
   }
 
   // ---------- timing ----------
@@ -504,39 +506,39 @@ function analyze(cfg) {
     // Onsets against the pulse spread about IOI spread / √2: that's the band in the chart.
     tim.band = ref / Math.SQRT2;
     say('time', ioiSd < 1.5 * ref ? 'good' : 'warn',
-      `Entre nota y nota el intervalo varía ±${fmt(ioiSd)} ms (${fmt(tim.ioiPct)} % de los ${fmt(dt)} ms que tocan). Un pianista profesional anda por ±${fmt(ref)} ms a este tempo.`,
-      'time-spread', 1, `Pon el metrónomo en la figura que tocas (un clic por ${SUBS[cfg.sub].one}) y toca contra él; cuando salga, vuelve a un clic por tiempo y luego a uno cada dos.`);
+      tr('Entre nota y nota el intervalo varía ±{a} ms ({b} % de los {c} ms que tocan). Un pianista profesional anda por ±{d} ms a este tempo.', { a: fmt(ioiSd), b: fmt(tim.ioiPct), c: fmt(dt), d: fmt(ref) }),
+      'time-spread', 1, tr('Pon el metrónomo en la figura que tocas (un clic por {one}) y toca contra él; cuando salga, vuelve a un clic por tiempo y luego a uno cada dos.', { one: SUBS[cfg.sub].one }));
     if (tim.subPlayed) {
       const k = tim.subPlayed;
-      const name = SUBS[k] ? SUBS[k].name : `${k} notas por tiempo`;
-      say('time', 'warn', `Parece que tocaste ${name} en vez de ${SUBS[cfg.sub].name}: ${k > cfg.sub ? 'más' : 'menos'} notas por tiempo de las que pedía, con el pulso a ♩≈${fmt(cfg.bpm * cfg.sub * ratio / k)}.`, 'time-figure', 3,
-        `Antes de entrar, cuenta en voz alta la subdivisión durante la cuenta (${cfg.sub === 1 ? 'un golpe por tiempo' : cfg.sub === 2 ? '«1-y-2-y»' : cfg.sub === 3 ? '«1-y-a-2-y-a»' : '«1-e-y-a»'}) y toca una nota por sílaba.`);
+      const name = SUBS[k] ? SUBS[k].name : tr('{k} notas por tiempo', { k });
+      say('time', 'warn', tr('Parece que tocaste {name} en vez de {a}: {b} notas por tiempo de las que pedía, con el pulso a ♩≈{c}.', { name, a: SUBS[cfg.sub].name, b: k > cfg.sub ? tr('más') : tr('menos'), c: fmt(cfg.bpm * cfg.sub * ratio / k) }), 'time-figure', 3,
+        tr('Antes de entrar, cuenta en voz alta la subdivisión durante la cuenta ({a}) y toca una nota por sílaba.', { a: cfg.sub === 1 ? tr('un golpe por tiempo') : cfg.sub === 2 ? tr('«1-y-2-y»') : cfg.sub === 3 ? tr('«1-y-a-2-y-a»') : tr('«1-e-y-a»') }));
     }
     if (tim.grid) {
       if (tim.notesLate) {
         const n = Math.abs(tim.notesLate);
         const beats = n % cfg.sub === 0;
-        const what = beats ? `${n / cfg.sub} ${plural(n / cfg.sub, 'tiempo', 'tiempos')}` : `${n} ${plural(n, SUBS[cfg.sub].one, SUBS[cfg.sub].name)}`;
-        say('time', 'info', `Entraste ${what} ${tim.notesLate > 0 ? 'tarde' : 'antes'}; se ha corrido la cuadrícula para no contarlo nota a nota.`, 'time-entry');
+        const what = beats ? `${n / cfg.sub} ${plural(n / cfg.sub, tr('tiempo'), tr('tiempos'))}` : `${n} ${plural(n, SUBS[cfg.sub].one, SUBS[cfg.sub].name)}`;
+        say('time', 'info', tr('Entraste {what} {a}; se ha corrido la cuadrícula para no contarlo nota a nota.', { what, a: tim.notesLate > 0 ? tr('tarde') : tr('antes') }), 'time-entry');
       }
       if (Math.abs(tim.offset) >= 30) {
         const big = Math.abs(tim.offset) >= 60;
         say('time', 'info', tim.offset < 0
-          ? `Vas ${fmt(-tim.offset)} ms por delante del clic. ${big ? 'Es más de lo habitual (unas decenas de ms): escucha si el clic cae dentro de tu nota. No resta.' : 'Adelantarse un poco es normal al tocar con metrónomo y no resta.'}`
-          : `Vas ${fmt(tim.offset)} ms por detrás del clic. No resta, pero escucha si entras a tiempo.`, 'time-offset');
+          ? tr('Vas {a} ms por delante del clic. {b}', { a: fmt(-tim.offset), b: big ? tr('Es más de lo habitual (unas decenas de ms): escucha si el clic cae dentro de tu nota. No resta.') : tr('Adelantarse un poco es normal al tocar con metrónomo y no resta.') })
+          : tr('Vas {a} ms por detrás del clic. No resta, pero escucha si entras a tiempo.', { a: fmt(tim.offset) }), 'time-offset');
       }
     }
     if (!tim.subPlayed && Math.abs(err) >= 0.03) {
-      say('time', 'warn', `Tocaste a ♩≈${fmt(bpmPlayed)} en vez de ♩=${cfg.bpm}.`, 'time-tempo', 2,
+      say('time', 'warn', tr('Tocaste a ♩≈{a} en vez de ♩={bpm}.', { a: fmt(bpmPlayed), bpm: cfg.bpm }), 'time-tempo', 2,
         cfg.metro === 'always'
-          ? 'Escucha la cuenta entera sin tocar y sigue cantando el pulso por dentro; entra solo cuando lo tengas.'
-          : 'Sin clic se te va el tempo: toca con el clic toda la escala y, cuando salga, quítalo solo en la segunda mitad.');
-    } else if (!tim.grid && !tim.subPlayed) say('time', 'good', `Mantuviste el tempo: ♩≈${fmt(bpmPlayed)}.`, 'time-tempo');
+          ? tr('Escucha la cuenta entera sin tocar y sigue cantando el pulso por dentro; entra solo cuando lo tengas.')
+          : tr('Sin clic se te va el tempo: toca con el clic toda la escala y, cuando salga, quítalo solo en la segunda mitad.'));
+    } else if (!tim.grid && !tim.subPlayed) say('time', 'good', tr('Mantuviste el tempo: ♩≈{a}.', { a: fmt(bpmPlayed) }), 'time-tempo');
     if (tim.bpm1 && Math.abs(driftPct) >= 4) {
       const faster = tim.bpm2 > tim.bpm1;
-      say('time', 'warn', `${faster ? 'Aceleras' : 'Frenas'}: empiezas a ♩≈${fmt(tim.bpm1)} y acabas a ♩≈${fmt(tim.bpm2)}.`, 'time-drift', 3, faster
-        ? 'Acelerar suele ser prisa en la parte fácil: con clic en cada nota, toca la escala pensando en llegar tarde a cada tecla; luego quita el clic solo en la segunda mitad.'
-        : 'Frenar suele venir de un paso que cuesta: busca dónde (mira la gráfica de ritmo) y ensaya ese trozo en bucle hasta que no te pida tiempo.');
+      say('time', 'warn', tr('{a}: empiezas a ♩≈{b} y acabas a ♩≈{c}.', { a: faster ? tr('Aceleras') : tr('Frenas'), b: fmt(tim.bpm1), c: fmt(tim.bpm2) }), 'time-drift', 3, faster
+        ? tr('Acelerar suele ser prisa en la parte fácil: con clic en cada nota, toca la escala pensando en llegar tarde a cada tecla; luego quita el clic solo en la segunda mitad.')
+        : tr('Frenar suele venir de un paso que cuesta: busca dónde (mira la gráfica de ritmo) y ensaya ese trozo en bucle hasta que no te pida tiempo.'));
     }
     const medIoi = median(iois.map((x) => x.ioi));
     const worst = iois.reduce((w, x) => (Math.abs(x.ioi - medIoi) > Math.abs(w.ioi - medIoi) ? x : w), iois[0]);
@@ -544,8 +546,8 @@ function analyze(cfg) {
     if (Math.abs(off) >= Math.max(4 * ref, 3 * ioiSd)) {
       const pa = lastNote(steps[worst.s - 1]), pb = lastNote(steps[worst.s]);
       const thumbTurn = (pa.finger === 1 || pb.finger === 1) && Math.abs(pa.finger - pb.finger) >= 2;
-      say('time', 'warn', `El tropiezo más grande, de ${nm(pa.pitch)} a ${nm(pb.pitch)}: la nota llegó ${fmt(Math.abs(off))} ms ${off > 0 ? 'tarde' : 'antes'}${thumbTurn ? ', en el paso del pulgar' : ''}.`, 'time-stumble', 3,
-        `Aísla el paso: repite en bucle unas 4 notas alrededor de ${nm(pa.pitch)}–${nm(pb.pitch)}, lento y con clic${thumbTurn ? ', con el pulgar ya colocado debajo antes de que le toque' : ''}, y ve subiendo el tempo.`);
+      say('time', 'warn', tr('El tropiezo más grande, de {a} a {b}: la nota llegó {c} ms {d}{e}.', { a: nm(pa.pitch), b: nm(pb.pitch), c: fmt(Math.abs(off)), d: off > 0 ? tr('tarde') : tr('antes'), e: thumbTurn ? tr(', en el paso del pulgar') : '' }), 'time-stumble', 3,
+        tr('Aísla el paso: repite en bucle unas 4 notas alrededor de {a}–{b}, lento y con clic{c}, y ve subiendo el tempo.', { a: nm(pa.pitch), b: nm(pb.pitch), c: thumbTurn ? tr(', con el pulgar ya colocado debajo antes de que le toque') : '' }));
     }
     if (nh > 1) {
       const diffs = [];
@@ -559,9 +561,9 @@ function analyze(cfg) {
         const lead = mean(diffs);
         tim.handGap = absMean;
         if (absMean >= 20) {
-          say('time', 'warn', `Las manos no caen juntas: se separan ${fmt(absMean)} ms de media${Math.abs(lead) >= 10 ? `, casi siempre por delante la ${lead > 0 ? 'izquierda' : 'derecha'}` : ''}.`, 'time-hands', 3,
-            'A manos juntas, a la mitad de tempo, escucha que cada pareja suene como una sola nota; si una mano se adelanta, piensa en esperarla.');
-        } else say('time', 'good', `Las manos caen juntas (${fmt(absMean)} ms de diferencia media).`, 'time-hands');
+          say('time', 'warn', tr('Las manos no caen juntas: se separan {a} ms de media{b}.', { a: fmt(absMean), b: Math.abs(lead) >= 10 ? tr(', casi siempre por delante la {a}', { a: lead > 0 ? tr('izquierda') : tr('derecha') }) : '' }), 'time-hands', 3,
+            tr('A manos juntas, a la mitad de tempo, escucha que cada pareja suene como una sola nota; si una mano se adelanta, piensa en esperarla.'));
+        } else say('time', 'good', tr('Las manos caen juntas ({a} ms de diferencia media).', { a: fmt(absMean) }), 'time-hands');
       }
     }
   }
@@ -601,34 +603,34 @@ function analyze(cfg) {
     out.leg = { trans, mean: m, sd: s, meanMs: mMs, held, art, score: Math.round(clamp(score, 0, 100)) };
     const steady = s < (art === 'legato' ? 12 : 15);
     if (art === 'legato') {
-      const tipGap = 'Lento y de dos en dos notas: suelta la tecla justo cuando baja la siguiente, sintiendo cómo pasa el peso de un dedo al otro.';
-      if (m > 8) say('leg', steady ? 'good' : 'warn', `Legato: cada nota se suelta ${fmt(mMs)} ms después de tocar la siguiente (${fmt(m)} % del intervalo).`, 'leg-mean', 1);
-      else if (m >= -5) say('leg', steady ? 'good' : 'warn', 'Legato justo: sueltas cada nota casi a la vez que tocas la siguiente.', 'leg-mean', 1);
-      else say('leg', 'warn', `Las notas salen separadas: queda un silencio de ${fmt(-mMs)} ms entre una y otra (${fmt(-m)} % del intervalo).`, 'leg-mean', 2, tipGap);
+      const tipGap = tr('Lento y de dos en dos notas: suelta la tecla justo cuando baja la siguiente, sintiendo cómo pasa el peso de un dedo al otro.');
+      if (m > 8) say('leg', steady ? 'good' : 'warn', tr('Legato: cada nota se suelta {a} ms después de tocar la siguiente ({b} % del intervalo).', { a: fmt(mMs), b: fmt(m) }), 'leg-mean', 1);
+      else if (m >= -5) say('leg', steady ? 'good' : 'warn', tr('Legato justo: sueltas cada nota casi a la vez que tocas la siguiente.'), 'leg-mean', 1);
+      else say('leg', 'warn', tr('Las notas salen separadas: queda un silencio de {a} ms entre una y otra ({b} % del intervalo).', { a: fmt(-mMs), b: fmt(-m) }), 'leg-mean', 2, tipGap);
     } else if (art === 'nonlegato') {
-      if (m > -8) say('leg', 'warn', `Pedía non legato y sale ligado: cada nota dura el ${fmt(held)} % de su valor. Suéltala un poco antes de tocar la siguiente.`, 'leg-mean', 2,
-        'Toca lento levantando la muñeca un poco entre nota y nota, como si respirara: un silencio corto e igual cada vez.');
-      else if (m < -45) say('leg', 'warn', `Tan separado que suena a staccato: cada nota dura el ${fmt(held)} % de su valor. En non legato dura casi todo (un 70–90 %).`, 'leg-mean', 2,
-        'Deja la tecla abajo más tiempo: piensa en soltarla justo antes de la siguiente, no justo después de tocarla.');
-      else say('leg', steady ? 'good' : 'warn', `Non legato: entre nota y nota queda un silencio de ${fmt(-mMs)} ms (cada nota dura el ${fmt(held)} % de su valor).`, 'leg-mean', 1);
+      if (m > -8) say('leg', 'warn', tr('Pedía non legato y sale ligado: cada nota dura el {a} % de su valor. Suéltala un poco antes de tocar la siguiente.', { a: fmt(held) }), 'leg-mean', 2,
+        tr('Toca lento levantando la muñeca un poco entre nota y nota, como si respirara: un silencio corto e igual cada vez.'));
+      else if (m < -45) say('leg', 'warn', tr('Tan separado que suena a staccato: cada nota dura el {a} % de su valor. En non legato dura casi todo (un 70–90 %).', { a: fmt(held) }), 'leg-mean', 2,
+        tr('Deja la tecla abajo más tiempo: piensa en soltarla justo antes de la siguiente, no justo después de tocarla.'));
+      else say('leg', steady ? 'good' : 'warn', tr('Non legato: entre nota y nota queda un silencio de {a} ms (cada nota dura el {b} % de su valor).', { a: fmt(-mMs), b: fmt(held) }), 'leg-mean', 1);
     } else {
-      if (m > -45) say('leg', 'warn', `Pedía staccato y las notas duran demasiado: cada una ocupa el ${fmt(held)} % de su valor; en staccato, la mitad o menos.`, 'leg-mean', 2,
-        'Rebota desde la tecla: toca lento cada nota como si quemara y deja que la mano suba sola; luego ve subiendo el tempo sin que la nota se alargue.');
-      else say('leg', steady ? 'good' : 'warn', `Staccato: cada nota dura el ${fmt(held)} % de su valor.`, 'leg-mean', 1);
+      if (m > -45) say('leg', 'warn', tr('Pedía staccato y las notas duran demasiado: cada una ocupa el {a} % de su valor; en staccato, la mitad o menos.', { a: fmt(held) }), 'leg-mean', 2,
+        tr('Rebota desde la tecla: toca lento cada nota como si quemara y deja que la mano suba sola; luego ve subiendo el tempo sin que la nota se alargue.'));
+      else say('leg', steady ? 'good' : 'warn', tr('Staccato: cada nota dura el {a} % de su valor.', { a: fmt(held) }), 'leg-mean', 1);
     }
     if (!steady) {
-      say('leg', 'warn', `${art === 'legato' ? 'El legato' : 'La articulación'} cambia de nota a nota (±${fmt(s)} % del intervalo).`, 'leg-var', 2,
-        'Lento y en piano, escuchando el final de cada nota y no solo el principio: cada nota tiene que acabar igual que la anterior.');
+      say('leg', 'warn', tr('{a} cambia de nota a nota (±{b} % del intervalo).', { a: art === 'legato' ? tr('El legato') : tr('La articulación'), b: fmt(s) }), 'leg-var', 2,
+        tr('Lento y en piano, escuchando el final de cada nota y no solo el principio: cada nota tiene que acabar igual que la anterior.'));
     }
     const gap = trans.reduce((w, t) => (t.pct < w.pct ? t : w), trans[0]);
     if (art === 'legato' && gap.pct <= -25 && gap.pct < m - 2 * s) {
       const thumbTurn = (gap.a.finger === 1 || gap.b.finger === 1) && Math.abs(gap.a.finger - gap.b.finger) >= 2;
-      say('leg', 'warn', `El hueco más grande, entre ${nm(gap.a.pitch)} y ${nm(gap.b.pitch)}: ${fmt(-gap.ov)} ms de silencio${thumbTurn ? ', justo en el paso del pulgar' : ''}.`, 'leg-gap', 3,
+      say('leg', 'warn', tr('El hueco más grande, entre {a} y {b}: {c} ms de silencio{d}.', { a: nm(gap.a.pitch), b: nm(gap.b.pitch), c: fmt(-gap.ov), d: thumbTurn ? tr(', justo en el paso del pulgar') : '' }), 'leg-gap', 3,
         thumbTurn
-          ? 'El pulgar llega tarde a su tecla: ensaya ese paso solo, pasando el pulgar por debajo mientras el dedo anterior aún está abajo.'
-          : `Repite en bucle ${nm(gap.a.pitch)}–${nm(gap.b.pitch)} y las notas de alrededor, sin soltar la primera hasta que baje la segunda.`);
+          ? tr('El pulgar llega tarde a su tecla: ensaya ese paso solo, pasando el pulgar por debajo mientras el dedo anterior aún está abajo.')
+          : tr('Repite en bucle {a}–{b} y las notas de alrededor, sin soltar la primera hasta que baje la segunda.', { a: nm(gap.a.pitch), b: nm(gap.b.pitch) }));
     }
-    if (cfg.pedal) say('leg', 'info', 'Pisaste el pedal. La articulación se mide con los dedos, como si no estuviera.', 'leg-pedal');
+    if (cfg.pedal) say('leg', 'info', tr('Pisaste el pedal. La articulación se mide con los dedos, como si no estuviera.'), 'leg-pedal');
   }
 
   // Overall: intensity carries half at moderate speed, as it's what the drill is for. Fast, the

@@ -7,8 +7,9 @@ import { Player } from './player.js';
 import { Progress } from './progress.svelte.js';
 import { Sound } from './sound.js';
 import { Take } from './take.svelte.js';
+import { tr } from './i18n.js';
 
-const HOME = 'Polirritmos · una mano no sabe lo que hace la otra';
+const HOME = tr('Polirritmos · una mano no sabe lo que hace la otra');
 const CAL_N = 16; // clicks to measure the delay
 
 /** The app: which screen is on (it follows the address), what sounds, and where the hits go. */
@@ -29,12 +30,12 @@ export class Trainer {
   pedal = false;
   lock = new WakeLock();
 
-  sound = new Sound(() => this.progress.settings, () => this.abort('Se ha cortado el sonido y la toma se ha parado. Empieza otra vez.'));
+  sound = new Sound(() => this.progress.settings, () => this.abort(tr('Se ha cortado el sonido y la toma se ha parado. Empieza otra vez.')));
   midi = new Midi({
     onmessage: (e) => this.onMidi(e),
-    ondisconnect: () => { if (this.take?.input === 'midi') this.abort('Se ha desconectado el teclado y la toma se ha parado.'); },
-    describeError: () => 'El navegador no ha dado permiso para usar MIDI.',
-    unnamed: 'teclado MIDI',
+    ondisconnect: () => { if (this.take?.input === 'midi') this.abort(tr('Se ha desconectado el teclado y la toma se ha parado.')); },
+    describeError: () => tr('El navegador no ha dado permiso para usar MIDI.'),
+    unnamed: tr('teclado MIDI'),
   });
 
   start() {
@@ -69,7 +70,7 @@ export class Trainer {
     this.cameFrom = h; // the page an exercise is opened from
     const name = { lab: 'lab', oido: 'ear', ajustes: 'settings' }[h];
     if (h.startsWith('i/') && PR.parse(h.slice(2))) this.openItem(h.slice(2));
-    else if (name) { this.latMessage = ''; this.show({ name }, { lab: 'Laboratorio', ear: 'De oído', settings: 'Ajustes' }[name]); }
+    else if (name) { this.latMessage = ''; this.show({ name }, { lab: tr('Laboratorio'), ear: tr('De oído'), settings: tr('Ajustes') }[name]); }
     else this.show({ name: 'menu' });
   };
   go(hash, replace = false) {
@@ -92,7 +93,7 @@ export class Trainer {
     this.stop();
     this.lock.off();
     this.take = view.take ?? null;
-    this.title = title ? title + ' · Polirritmos' : HOME;
+    this.title = title ? title + tr(' · Polirritmos') : HOME;
     this.moved = !!this.view;
     this.view = view;
     window.scrollTo(0, 0);
@@ -128,8 +129,8 @@ export class Trainer {
   finish() {
     const { take } = this, r = PR.analyse(take.p, take.exp, take.matcher.extras, take.cyc);
     this.lock.off();
-    if (!r.hits) { this.abort('No ha llegado ningún golpe. Prueba las zonas táctiles o las teclas antes de empezar.'); return; }
-    this.show({ name: 'result', played: take, r, ...this.progress.record(take, r) }, 'Resultado');
+    if (!r.hits) { this.abort(tr('No ha llegado ningún golpe. Prueba las zonas táctiles o las teclas antes de empezar.')); return; }
+    this.show({ name: 'result', played: take, r, ...this.progress.record(take, r) }, tr('Resultado'));
   }
   /** The same exercise at another tempo, straight away. */
   replay(id, step, bpm) {
@@ -191,7 +192,7 @@ export class Trainer {
   onvisibilitychange = () => {
     if (!document.hidden) return;
     this.endCalib(true);
-    if (this.take?.on) this.abort('La toma se ha parado al cambiar de ventana.');
+    if (this.take?.on) this.abort(tr('La toma se ha parado al cambiar de ventana.'));
     else this.stop();
   };
 
@@ -199,7 +200,7 @@ export class Trainer {
   calibrate() {
     this.endCalib(true);
     this.calib = { errs: {} };
-    this.latMessage = 'Toca a la vez que cada clic.';
+    this.latMessage = tr('Toca a la vez que cada clic.');
     this.play({ poly: PR.parse('1:1'), bpm: () => 80, vol: (l) => (l === 'R' ? 1 : 0), cycles: CAL_N });
     this.calibTimer = setTimeout(() => this.endCalib(), 250 + CAL_N * 750 + 400);
   }
@@ -217,8 +218,8 @@ export class Trainer {
     this.stop();
     const x = errs.slice(3);
     this.latMessage = cancel ? ''
-      : x.length < 6 ? 'Han llegado pocos golpes. Prueba otra vez y toca en todos los clics.'
-      : sd(x) > 60 ? 'Los golpes han salido demasiado irregulares para fiarse. Prueba otra vez.' : '';
+      : x.length < 6 ? tr('Han llegado pocos golpes. Prueba otra vez y toca en todos los clics.')
+      : sd(x) > 60 ? tr('Los golpes han salido demasiado irregulares para fiarse. Prueba otra vez.') : '';
     if (!cancel && !this.latMessage) this.progress.setLat({ [input]: Math.round(median(x)) });
   }
 }

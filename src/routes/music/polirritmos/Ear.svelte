@@ -3,6 +3,7 @@
   import { nameOf } from './course.js';
   import { parse } from './engine.js';
   import Lanes from './Lanes.svelte';
+  import { tr } from './i18n.js';
 
   let { app } = $props();
   const { progress } = app;
@@ -43,26 +44,26 @@
 </script>
 
 <section class="screen" data-active="true">
-  <p class="crumb"><a href="#/">Ruta</a></p>
-  <h2 tabindex="-1" {@attach app.heading}>De oído</h2>
-  <p class="lead">Suena un polirritmo en bucle. Escucha una voz, cuéntala, y después la otra.</p>
+  <p class="crumb"><a href="#/">{tr('Ruta')}</a></p>
+  <h2 tabindex="-1" {@attach app.heading}>{tr('De oído')}</h2>
+  <p class="lead">{tr('Suena un polirritmo en bucle. Escucha una voz, cuéntala, y después la otra.')}</p>
   {#if q}
     {#key q}
-      <p class="hint">Pregunta {n} de {TOTAL}</p>
+      <p class="hint">{tr('Pregunta {n} de {TOTAL}', { n, TOTAL })}</p>
       <div class="ear-opts">{#each q.options as o}<button type="button" class={{ right: answer && o === q.id, wrong: answer === o && o !== q.id }} onclick={() => choose(o)}>{o}</button>{/each}</div>
-      <button class="btn" type="button" onclick={play} {@attach focus}>Volver a oírlo</button>
+      <button class="btn" type="button" onclick={play} {@attach focus}>{tr('Volver a oírlo')}</button>
       <div role="status">
         {#if answer}
-          <p class="verdict">{answer === q.id ? 'Sí, ' : 'Era '}{nameOf(q.id).toLowerCase()}.</p>
+          <p class="verdict">{answer === q.id ? tr('Sí, ') : tr('Era ')}{nameOf(q.id).toLowerCase()}.</p>
           <div class="lanes-wrap"><Lanes p={q.p} /></div>
-          <div class="res-actions"><button class="btn primary" type="button" onclick={next} {@attach (el) => el.focus()}>Siguiente</button></div>
+          <div class="res-actions"><button class="btn primary" type="button" onclick={next} {@attach (el) => el.focus()}>{tr('Siguiente')}</button></div>
         {/if}
       </div>
     {/key}
   {:else if n}
-    <p class="score">{right}</p><p class="verdict">de {TOTAL}</p><button class="btn primary" type="button" onclick={start}>Otras diez</button>
+    <p class="score">{right}</p><p class="verdict">{tr('de {TOTAL}', { TOTAL })}</p><button class="btn primary" type="button" onclick={start}>{tr('Otras diez')}</button>
   {:else}
-    <button class="btn primary" type="button" onclick={start}>Empezar</button>
-    {#if before[1]}<p class="hint">Hasta ahora, {before[0]} aciertos de {before[1]}.</p>{/if}
+    <button class="btn primary" type="button" onclick={start}>{tr('Empezar')}</button>
+    {#if before[1]}<p class="hint">{tr('Hasta ahora, {a} aciertos de {b}.', { a: before[0], b: before[1] })}</p>{/if}
   {/if}
 </section>

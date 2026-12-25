@@ -1,17 +1,18 @@
 // La escena de Three.js: el Joker, el público y los tres bailarines que hacen la rotación.
 import { BAR, BEAT, STEP } from './music.js';
+import { tr } from './i18n.js';
 
 /* ---------- casos AVL: alturas (niveles) de [10, 20, 30] ---------- */
 var BAL = [0, 2, 0];
 var CASES = [
-  { name: 'Caso RR · inserción 10, 20, 30', h: [2, 1, 0], bf: [2, 1, 0], pt: [[0,1],[1,2]], edges: [1, 1, 0],
-    bad: 'Desbalanceado: FB(10) = +2', fix: 'Rotación simple a la izquierda → 20 sube' },
-  { name: 'Rotación a la derecha · 10 ← 20 ← 30', h: [0, 1, 2], bf: [0, -1, -2], pt: [[2,1],[1,0]], edges: [1, 1, 0],
-    bad: 'Desbalanceado: 10 ← 20 ← 30', fix: 'Balanceado: 10 ← 20 → 30' },
-  { name: 'Caso LR · inserción 30, 10, 20', h: [1, 0, 2], bf: [1, 0, -2], pt: [[2,0],[0,1]], edges: [1, 0, 1],
-    bad: 'Desbalanceado en zigzag: FB(30) = −2', fix: 'Rotación doble izquierda-derecha → 20 sube' },
-  { name: 'Caso RL · inserción 10, 30, 20', h: [2, 0, 1], bf: [2, 0, -1], pt: [[0,2],[2,1]], edges: [0, 1, 1],
-    bad: 'Desbalanceado en zigzag: FB(10) = +2', fix: 'Rotación doble derecha-izquierda → 20 sube' }
+  { name: tr('Caso RR · inserción 10, 20, 30'), h: [2, 1, 0], bf: [2, 1, 0], pt: [[0,1],[1,2]], edges: [1, 1, 0],
+    bad: tr('Desbalanceado: FB(10) = +2'), fix: tr('Rotación simple a la izquierda → 20 sube') },
+  { name: tr('Rotación a la derecha · 10 ← 20 ← 30'), h: [0, 1, 2], bf: [0, -1, -2], pt: [[2,1],[1,0]], edges: [1, 1, 0],
+    bad: tr('Desbalanceado: 10 ← 20 ← 30'), fix: tr('Balanceado: 10 ← 20 → 30') },
+  { name: tr('Caso LR · inserción 30, 10, 20'), h: [1, 0, 2], bf: [1, 0, -2], pt: [[2,0],[0,1]], edges: [1, 0, 1],
+    bad: tr('Desbalanceado en zigzag: FB(30) = −2'), fix: tr('Rotación doble izquierda-derecha → 20 sube') },
+  { name: tr('Caso RL · inserción 10, 30, 20'), h: [2, 0, 1], bf: [2, 0, -1], pt: [[0,2],[2,1]], edges: [0, 1, 1],
+    bad: tr('Desbalanceado en zigzag: FB(10) = +2'), fix: tr('Rotación doble derecha-izquierda → 20 sube') }
 ];
 var BAL_PT = [[1, 0], [1, 2]]; var BAL_EDGES = [1, 1, 0];           // pares: [10-20, 20-30, 10-30]
 var PAIRS = [[0, 1], [1, 2], [0, 2]];
@@ -291,7 +292,7 @@ export function dance(canvas, { time, oncaption }) {
     g.shadowColor = col; g.shadowBlur = 16; g.fillStyle = col;
     g.font = '800 92px system-ui, sans-serif'; g.fillText(String(key), 128, 58);
     g.shadowBlur = 6; g.font = '700 34px system-ui, sans-serif';
-    g.fillText('FB ' + (bf > 0 ? '+' : bf < 0 ? '−' : '') + Math.abs(bf), 128, 130);
+    g.fillText(tr('FB ') + (bf > 0 ? '+' : bf < 0 ? '−' : '') + Math.abs(bf), 128, 130);
     var t = new THREE.CanvasTexture(c); labelCache[id] = t; return t;
   }
 

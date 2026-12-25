@@ -2,6 +2,7 @@
 import { Study } from '#lib/study/study.svelte.js';
 import { GEN } from '#lib/study/cpm/gen.js';
 import { cards6to8, cpm, cpmTexts, questions6to8, topics6to8 } from '#lib/study/cpm/spec.js';
+import { tr } from '#lib/study/cpm/i18n.js';
 
 export const createApp = () => new Study({
   ...cpm,
@@ -15,7 +16,7 @@ export const createApp = () => new Study({
   examSizes: [10,15,20,25],
   X: {
     ...cpmTexts,
-    firstStep: {t:"Empieza por el tema 6",d:"Lee el resumen de técnicas de diseño (10 minutos) y haz su test justo después.",b:"Ir al tema 6"},
-    labs: "Classpath, qué tocar en JavaHelp, HelpBroker y ResourceBundle generados al momento: cada ejercicio es nuevo."
+    firstStep: {t:tr('Empieza por el tema 6'),d:tr('Lee el resumen de técnicas de diseño (10 minutos) y haz su test justo después.'),b:tr('Ir al tema 6')},
+    labs: tr('Classpath, qué tocar en JavaHelp, HelpBroker y ResourceBundle generados al momento: cada ejercicio es nuevo.')
   }
 });

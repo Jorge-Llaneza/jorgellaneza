@@ -1,6 +1,7 @@
 import { clamp } from '#lib/math.js';
 import { HAND, HARD, LANES, bigOf } from './course.js';
 import * as PR from './engine.js';
+import { tr } from './i18n.js';
 
 /** How an exercise goes: what the player takes (`mine`), how loud the app plays the rest and when the guide leaves (`free`). */
 function plan(id, step, bpm) {
@@ -90,7 +91,7 @@ export class Take {
     const { n, x } = at, { p, cycles, exp } = this;
     if (n < 0) {
       this.count = p.lanes[p.pulse].filter((pos) => pos / p.grid <= x).length || '';
-      this.say(n === -1 ? 'Entras en el próximo 1' : 'Escucha el pulso');
+      this.say(n === -1 ? tr('Entras en el próximo 1') : tr('Escucha el pulso'));
       this.head = x;
       return false;
     }
@@ -103,19 +104,19 @@ export class Take {
     this.count = '';
     this.head = free || over ? null : x;
     this.lit = free || over ? null : x % 1;
-    this.say(performance.now() - this.wrong < 1200 ? 'Esa mano la lleva la app' : this.phase(n, free), !free && !this.alt);
+    this.say(performance.now() - this.wrong < 1200 ? tr('Esa mano la lleva la app') : this.phase(n, free), !free && !this.alt);
     // Without the guide the player may be running behind: wait for the last hit a little longer.
     return t > this.start + cycles * this.cyc + (this.free(cycles - 1) && exp[exp.length - 1].tap === null ? 1 : 0.25);
   }
   phase(n, free) {
     const { cycles, id, p, same } = this, left = cycles - n;
     if (this.alt) {
-      const alone = same ? 'Las dos manos iguales' : 'Toca solo la ' + HAND[p.pulse];
-      if (n % 4 === 1) return alone + '. En el próximo 1, las dos: ' + bigOf(id);
-      return this.alt(n) ? alone : same ? bigOf(id) : 'Las dos manos';
+      const alone = same ? tr('Las dos manos iguales') : tr('Toca solo la ') + HAND[p.pulse];
+      if (n % 4 === 1) return alone + tr('. En el próximo 1, las dos: ') + bigOf(id);
+      return this.alt(n) ? alone : same ? bigOf(id) : tr('Las dos manos');
     }
-    if (free) return left > 0 ? `Sin guía, sigue tú. ${left === 1 ? 'Última vuelta' : 'Quedan ' + left}` : 'Sin guía, sigue tú';
-    return 'Vuelta ' + Math.min(n + 1, cycles) + ' de ' + cycles;
+    if (free) return left > 0 ? tr('Sin guía, sigue tú. {a}', { a: left === 1 ? tr('Última vuelta') : tr('Quedan ') + left }) : tr('Sin guía, sigue tú');
+    return tr('Vuelta ') + Math.min(n + 1, cycles) + tr(' de ') + cycles;
   }
 
   hit(lane, perf, input) {

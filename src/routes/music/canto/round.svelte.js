@@ -4,6 +4,7 @@ import { EXERCISES, GUIDE, GUIDE_TOTAL, HOLDS, REST, glideAt, glideTotal, makePr
 import { Stage } from './stage.svelte.js';
 import { JUST, cadence, pc, signed, toneOf } from './theory.js';
 import { GAP, Stretch } from './voice.js';
+import { tr } from './i18n.js';
 
 const TIMEOUT = 10;      // seconds looking for a note
 const MAX_NOTE = 3;      // a held note is measured up to this long
@@ -73,13 +74,13 @@ export class Round extends Stage {
     this.prompts++;
     if (block) {
       const left = Math.max(0, GUIDE_TOTAL - (this.sound.now - this.t0));
-      this.eyebrow = `Sesión guiada · ${block.name} · quedan ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+      this.eyebrow = tr('Sesión guiada · {name} · quedan {a}:{b}', { name: block.name, a: Math.floor(left / 60), b: String(Math.floor(left % 60)).padStart(2, '0') });
     } else {
       const n = this.prompts - this.extra;
-      this.eyebrow = n > 0 ? `${EXERCISES[p.ex]} · ${n} de ${s.len}` : 'Antes de empezar · calentamiento';
+      this.eyebrow = n > 0 ? tr('{a} · {n} de {len}', { a: EXERCISES[p.ex], n, len: s.len }) : tr('Antes de empezar · calentamiento');
     }
     this.title = p.title;
-    this.sub = p.sub + (p.blind ? ' · a ciegas: la línea sale al terminar' : '') + (p.droneOn ? ' · con dron' : '');
+    this.sub = p.sub + (p.blind ? tr(' · a ciegas: la línea sale al terminar') : '') + (p.droneOn ? tr(' · con dron') : '');
     this.prompt = p;
     this.results = [];
     this.play();
@@ -89,8 +90,8 @@ export class Round extends Stage {
     this.prompt = null;
     this.resting = true;
     this.t0 += REST;
-    this.title = 'Pausa';
-    this.sub = `Traga, respira y bebe un sorbo de agua. Después: ${block.name.toLowerCase()}.`;
+    this.title = tr('Pausa');
+    this.sub = tr('Traga, respira y bebe un sorbo de agua. Después: {a}.', { a: block.name.toLowerCase() });
     this.status('');
     this.trace.draw(null);
     this.timer = setTimeout(() => this.next(), REST * 1000);
@@ -131,11 +132,11 @@ export class Round extends Stage {
     if (p.blind) this.heard = null;
     this.trace.draw(null);
     if (!p.ref.length) { this.listen(); return; }
-    this.status('Escucha…');
+    this.status(tr('Escucha…'));
     const wait = Math.max(0, (this.sound.play(p.ref) + 0.15 - this.sound.now) * 1000);
     this.timer = setTimeout(() => {
       if (!p.delay) { this.listen(); return; }
-      this.status(`Guárdala… ${p.delay} s`);
+      this.status(tr('Guárdala… {delay} s', { delay: p.delay }));
       this.timer = setTimeout(() => this.listen(), p.delay * 1000);
     }, wait);
   }
@@ -145,7 +146,7 @@ export class Round extends Stage {
     if (p.droneOn && !sound.drone) {
       mic.leak = false;
       sound.startDrone(p.key.tonic);
-      this.status('Escucha el dron…');
+      this.status(tr('Escucha el dron…'));
       this.timer = setTimeout(() => this.listen(), 550);
       return;
     }
@@ -155,14 +156,14 @@ export class Round extends Stage {
     // Where the answer isn't the note just heard, the band stays hidden until the first try is
     // judged: otherwise it's found with the eyes, sliding into the band.
     this.veiled = !p.blind && ['grados', 'int', 'memoria', 'arm'].includes(p.ex);
-    if (p.glide) { this.status('Sigue la línea'); mic.onframe = this.glide; return; }
+    if (p.glide) { this.status(tr('Sigue la línea')); mic.onframe = this.glide; return; }
     this.ask();
     mic.onframe = this.frame;
   }
   get target() { return this.prompt.targets[this.ti]; }
   ask() {
     const { prompt: p, target: tg, ti } = this;
-    this.status(p.targets.length < 2 ? 'Canta' : p.ex === 'eco' ? `Canta la nota ${ti + 1} de ${p.targets.length}` : p.ex === 'int' ? (ti === 0 ? `Canta ${tg.label}` : 'Ahora salta') : `Canta el ${tg.label}`);
+    this.status(p.targets.length < 2 ? tr('Canta') : p.ex === 'eco' ? tr('Canta la nota {a} de {length}', { a: ti + 1, length: p.targets.length }) : p.ex === 'int' ? (ti === 0 ? tr('Canta {label}', { label: tg.label }) : tr('Ahora salta')) : tr('Canta el {label}', { label: tg.label }));
   }
 
   // ---------- the voice ----------
@@ -208,16 +209,16 @@ export class Round extends Stage {
       st.judged = 'hit';
       st.oct = oct;
       this.octave ??= oct;
-      if (p.targets.length < 2 || p.blind) this.status(p.blind ? 'Hecho: sostén o para' : 'Bien: sostén o para');
+      if (p.targets.length < 2 || p.blind) this.status(p.blind ? tr('Hecho: sostén o para') : tr('Bien: sostén o para'));
     } else {
       st.judged = 'wrong';
       const sung = Math.round(centre), low = d < 0;
       this.wrong.push({ c: d * 100, sung });
       // The direction to go, not just a note name. Between 50 and 70 cents it's out of tune, not
       // another note.
-      const dir = low ? 'Te quedas bajo: sube' : 'Te pasas: baja';
-      const what = Math.abs(d) < 0.7 ? `${low ? 'Muy baja' : 'Muy alta'}, casi. ${low ? 'Sube' : 'Baja'} un poco.` : p.blind ? `${dir}.` : `${dir} (eso es ${this.noteName(sung)}).`;
-      this.status(what + (this.wrong.length >= 2 ? ' Si dudas, pulsa «Otra vez» y escúchala.' : ''), true);
+      const dir = low ? tr('Te quedas bajo: sube') : tr('Te pasas: baja');
+      const what = Math.abs(d) < 0.7 ? tr('{a}, casi. {b} un poco.', { a: low ? tr('Muy baja') : tr('Muy alta'), b: low ? tr('Sube') : tr('Baja') }) : p.blind ? `${dir}.` : tr('{dir} (eso es {a}).', { dir, a: this.noteName(sung) });
+      this.status(what + (this.wrong.length >= 2 ? tr(' Si dudas, pulsa «Otra vez» y escúchala.') : ''), true);
     }
     this.veiled = false;
   }
@@ -271,7 +272,7 @@ export class Round extends Stage {
     this.since = t;
     if (!res) {
       // A miss mid-exercise: give the right note so the rest can go on.
-      this.status(`Era ${this.noteName(tg.m)}; sigue.`, true);
+      this.status(tr('Era {a}; sigue.', { a: this.noteName(tg.m) }), true);
       this.sound.play([{ m: tg.m, at: 0, dur: 0.6, vel: 0.45 }]);
     } else if (!p.blind) this.status(`${tg.label} ${signed(c)} c`, false, toneOf(c));
     else this.ask();
@@ -291,11 +292,11 @@ export class Round extends Stage {
     if (p.rel && results.length > 2 && results[0].h && last.h) this.drifts.push(last.c - results[0].c);
     const hits = results.filter((i) => i.h);
     if (p.targets.length === 1) {
-      if (last.h) this.status(`${noteName(last.target)} ${signed(last.c)} cents` + (last.f ? '' : ' (no a la primera)'), false, toneOf(last.c));
-      else this.status(last.wn != null ? `Era ${noteName(last.target)}; cantaste ${noteName(last.wn)}.` : `No te oí. Era ${noteName(last.target)}.`, true);
+      if (last.h) this.status(`${noteName(last.target)} ${signed(last.c)} cents` + (last.f ? '' : tr(' (no a la primera)')), false, toneOf(last.c));
+      else this.status(last.wn != null ? tr('Era {a}; cantaste {b}.', { a: noteName(last.target), b: noteName(last.wn) }) : tr('No te oí. Era {a}.', { a: noteName(last.target) }), true);
     } else {
       const m = hits.length ? mean(hits.map((i) => i.c)) : null;
-      this.status(`${hits.length} de ${results.length}` + (hits.length ? ` · media ${signed(m)} cents` : ''), false, hits.length ? toneOf(m) : 'lo');
+      this.status(tr('{length} de {a}', { length: hits.length, a: results.length }) + (hits.length ? tr(' · media {a} cents', { a: signed(m) }) : ''), false, hits.length ? toneOf(m) : 'lo');
     }
     if (p.blind) { this.blind = false; this.trace.draw({ from: this.began, tEnd: t }); }
     let after = 0;
@@ -312,7 +313,7 @@ export class Round extends Stage {
     const g = this.prompt.glide, dt = t - this.began, line = glideAt(g, dt);
     if (dt > glideTotal(g)) {
       this.mic.onframe = null;
-      this.status(this.sung ? `Seguiste la línea el ${Math.round((this.inside / this.sung) * 100)} % del tiempo.` : 'No te oí.', !this.sung);
+      this.status(this.sung ? tr('Seguiste la línea el {a} % del tiempo.', { a: Math.round((this.inside / this.sung) * 100) }) : tr('No te oí.'), !this.sung);
       this.timer = setTimeout(() => this.next(), 1500);
       return;
     }

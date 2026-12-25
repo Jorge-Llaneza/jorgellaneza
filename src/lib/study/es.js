@@ -59,7 +59,7 @@ export default {
   noExams: "Aún no has hecho ninguno. Cuando hayas visto medio banco, haz uno al día.",
   goToExam: "Ir a Simulacro",
   howItWorks: "Cómo funciona",
-  progressSaved: "El progreso se guarda en este navegador y, si inicias sesión con Google, en tu cuenta, así que te sigue a cualquier dispositivo. Atajos: <span class=\"kbd\">1</span>–<span class=\"kbd\">6</span> eligen opción, <span class=\"kbd\">Q</span> <span class=\"kbd\">W</span> <span class=\"kbd\">E</span> marcan la seguridad, <span class=\"kbd\">Enter</span> avanza y <span class=\"kbd\">Espacio</span> gira una flashcard.",
+  progressSaved: (options) => `El progreso se guarda en este navegador y, si inicias sesión con Google, en tu cuenta, así que te sigue a cualquier dispositivo. Atajos: <span class="kbd">1</span>–<span class="kbd">${options}</span> eligen opción, <span class="kbd">Q</span> <span class="kbd">W</span> <span class="kbd">E</span> marcan la seguridad, <span class="kbd">Enter</span> avanza y <span class="kbd">Espacio</span> gira una flashcard.`,
   reset: "Borrar todo el progreso",
   resetSure: "¿Seguro? Pulsa otra vez para borrarlo todo",
   calibrateMore: "Marca tu seguridad en cada pregunta: con unas 10 respuestas «Dudo» sabrás si te conviene contestar las dudosas en el examen.",
@@ -200,6 +200,5 @@ export default {
   // Formato y opciones que dependen del idioma
   locale: "es-ES",
   decimal: ",",
-  letters: "ABCDEF",
   severalRight: "Puede haber varias correctas: marca todas las que lo sean.",
 };

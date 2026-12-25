@@ -4,12 +4,13 @@ import { findings, score } from './score.js';
 import { Sound } from './sound.js';
 import { Store } from './store.svelte.js';
 import { Tuner } from './tuner.svelte.js';
+import { tr } from './i18n.js';
 
 /** The app: the menu, what is being sung (a round or the free tuner) or the result of the last round. */
 export class Singer {
   store = new Store();
   sound = new Sound(() => this.store.settings);
-  mic = new Mic(this.sound, () => this.stage?.pause('El micrófono se ha desconectado. Pulsa «Otra vez» para seguir.'));
+  mic = new Mic(this.sound, () => this.stage?.pause(tr('El micrófono se ha desconectado. Pulsa «Otra vez» para seguir.')));
   stage = $state.raw(null);
   result = $state.raw(null);
   // A second tap while the mic permission is pending must not start a second round.
@@ -95,7 +96,7 @@ export class Singer {
   // the mic and freeze the audio clock anyway.
   onvisibilitychange = () => {
     if (!document.hidden) return;
-    this.stage?.pause('En pausa. Pulsa «Otra vez» para seguir.');
+    this.stage?.pause(tr('En pausa. Pulsa «Otra vez» para seguir.'));
     this.mic.stop();
   };
 }

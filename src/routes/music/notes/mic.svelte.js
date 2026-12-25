@@ -1,4 +1,5 @@
 import { detectPitch } from '#lib/music/pitch.js';
+import { tr } from './i18n.js';
 
 const ON = 0.012;    // level needed before pitch is trusted
 const QUIET = 0.006; // below this the note has stopped
@@ -18,7 +19,7 @@ export class NoteMic {
   async start(context, wanted) {
     this.error = null;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      this.error = 'This browser cannot use the microphone here (it needs HTTPS).';
+      this.error = tr('This browser cannot use the microphone here (it needs HTTPS).');
       return;
     }
     try {
@@ -36,8 +37,8 @@ export class NoteMic {
       this.loop();
     } catch (err) {
       this.error = err && err.name === 'NotAllowedError'
-        ? 'Microphone access was denied. Allow it in the address bar, then start again.'
-        : 'No microphone available: ' + ((err && err.message) || 'unknown error');
+        ? tr('Microphone access was denied. Allow it in the address bar, then start again.')
+        : tr('No microphone available: ') + ((err && err.message) || tr('unknown error'));
     }
   }
   stop() {

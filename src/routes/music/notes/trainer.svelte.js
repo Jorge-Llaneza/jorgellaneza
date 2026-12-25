@@ -7,10 +7,12 @@ import { MASTER_BOX, newStat } from './memory.js';
 import { NoteMic } from './mic.svelte.js';
 import { Round } from './round.svelte.js';
 import { PCS, groupsFor, inKey, keyOf, nameOf } from './theory.js';
+import { lang } from '#lib/lang.js';
+import { tr } from './i18n.js';
 
 const STORE_KEY = 'notes-trainer.v1';
 const defaults = () => ({
-  settings: { input: 'piano', clef: 't', pool: 'adaptive', order: 'random', pulse: 0, key: 'C', session: 'sprint', names: 'letters', accidentals: false, octave: true, sound: true, labels: false },
+  settings: { input: 'piano', clef: 't', pool: 'adaptive', order: 'random', pulse: 0, key: 'C', session: 'sprint', names: lang === 'es' ? 'solfege' : 'letters', accidentals: false, octave: true, sound: true, labels: false },
   stats: {},                         // per note: { box, n, ok, ema, last, up }
   progress: { t: 1, b: 1, g: 1 },    // groups unlocked per clef
   best: {},
@@ -55,8 +57,8 @@ export class Trainer {
 
   midi = new Midi({
     onmessage: ({ data: [status, note, vel] }) => { if ((status & 0xf0) === 0x90 && vel > 0) this.round?.answer({ midi: note, source: 'midi' }); },
-    describeError: (err) => (err && err.message) || 'permission denied',
-    unnamed: 'MIDI input',
+    describeError: (err) => (err && err.message) || tr('permission denied'),
+    unnamed: tr('MIDI input'),
   });
   mic = new NoteMic((midi) => this.round?.answer({ midi, source: 'mic' }));
 
@@ -87,7 +89,7 @@ export class Trainer {
     this.save();
   }
   wipe() {
-    if (!confirm('Forget every note you have practised and start from three notes again?')) return;
+    if (!confirm(tr('Forget every note you have practised and start from three notes again?'))) return;
     Object.assign(this.db, { stats: {}, progress: defaults().progress, best: {} });
     this.save();
   }

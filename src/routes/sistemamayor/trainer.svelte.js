@@ -1,5 +1,6 @@
 import { shuffled } from '#lib/random.js';
 import { SISTEMA_MAYOR } from './data.js';
+import { tr } from './i18n.js';
 
 const ENTRIES = Object.entries(SISTEMA_MAYOR); // [ [num, word], … ]
 const TWO_DIGITS = ENTRIES.filter(([num]) => num.length === 2);
@@ -91,12 +92,12 @@ class Quiz {
     if (this.verdict || this.paused) return;
     clearTimeout(this.limitTimer);
     const [num, word] = this.current;
-    if (!same(this.answer, word)) { this.resolve(`Era "${word}"`, this.answer.trim()); return; }
+    if (!same(this.answer, word)) { this.resolve(tr('Era "{word}"', { word }), this.answer.trim()); return; }
     if (!this.mistakes.has(num)) this.firstTry++;
-    this.resolve('Correcto');
+    this.resolve(tr('Correcto'));
   }
   timeout() {
-    if (!this.verdict) this.resolve(`Tiempo agotado (${this.limit.toFixed(1)}s) · era "${this.current[1]}"`, '');
+    if (!this.verdict) this.resolve(tr('Tiempo agotado ({a}s) · era "{b}"', { a: this.limit.toFixed(1), b: this.current[1] }), '');
   }
   /** `given`: the wrong answer; undefined if it was right. */
   resolve(text, given) {

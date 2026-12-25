@@ -2,6 +2,7 @@
   import { clamp } from '#lib/math.js';
   import { relation } from './explain.js';
   import { KEY_SIGS, SIG_POS, STAFF_REF, describePos, dia } from './theory.js';
+  import { tr } from './i18n.js';
 
   let { trainer, round } = $props();
 
@@ -32,9 +33,9 @@
   const target = $derived(round.target);
   const isNew = $derived(!round.stat(target)?.n);
   const label = $derived.by(() => {
-    const { acc, fromKey, clef: c } = target, word = acc === 1 ? 'sharp' : 'flat';
-    const sign = !acc ? '' : fromKey ? `, ${word} from the key signature` : `, with a ${word}`;
-    return `Note to read: ${c === 't' ? 'treble' : 'bass'} clef, ${describePos(target)}${sign}`;
+    const { acc, fromKey, clef: c } = target, word = acc === 1 ? tr('sharp') : tr('flat');
+    const sign = !acc ? '' : fromKey ? tr(', {word} from the key signature', { word }) : tr(', with a {word}', { word });
+    return tr('Note to read: {a} clef, {b}{sign}', { a: c === 't' ? tr('treble') : tr('bass'), b: describePos(target), sign });
   });
 
   // Centre a line of text under x, squeezed if needed so it stays inside the staff on narrow screens.
@@ -71,7 +72,7 @@
     </g>
     {#if i === 0 && (round.mark === 'bad' || isNew)}
       {@const text = relation(target, trainer)}
-      <text class={round.mark === 'bad' ? 'answer-name' : 'intro-name'} {x} y={bottom + 66} text-anchor="middle">{trainer.answerName(target)}{round.mark === 'bad' ? '' : ' (new)'}</text>
+      <text class={round.mark === 'bad' ? 'answer-name' : 'intro-name'} {x} y={bottom + 66} text-anchor="middle">{trainer.answerName(target)}{round.mark === 'bad' ? '' : tr(' (new)')}</text>
       <text class="rel" y={bottom + 87} {@attach placed(text, x)}>{text}</text>
     {/if}
   {/each}

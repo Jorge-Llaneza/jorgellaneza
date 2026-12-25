@@ -1,35 +1,40 @@
 /* CPM · Objetivo 8 (archivada). Comparte la base de las apps de estudio, pero con su propio repaso de cinco cajas,
    puntuación +4 / −1 y problemas de cálculo en vez de talleres. */
+import { lang } from '#lib/lang.js';
 import { shuffled } from '#lib/random.js';
-import { DAY, Session, StudyBase } from '#lib/study/base.svelte.js';
+import { DAY, Session, StudyBase, translateBank } from '#lib/study/base.svelte.js';
+import bank from '#lib/study/cpm/bank1to5.en.js';
 import { F, Q, TOPICS } from './data.js';
 import { GEN } from './problems.js';
+import { tr } from './i18n.js';
 
 export const T = {
   // Cabecera
-  homeLink: 'Volver a jorgellaneza.es', streakTitle: 'Días seguidos estudiando', themeTitle: 'Cambiar tema', theme: 'Cambiar tema', loading: '',
-  nav: { home: 'Inicio', learn: 'Aprender', practice: 'Practicar', flash: 'Flashcards', problems: 'Cálculos', exam: 'Simulacro', strategy: 'Estrategia' },
-  markRead: 'Marcar como leído',
+  homeLink: tr('Volver a jorgellaneza.es'), streakTitle: tr('Días seguidos estudiando'), themeTitle: tr('Cambiar tema'), theme: tr('Cambiar tema'), loading: '',
+  nav: { home: tr('Inicio'), learn: tr('Aprender'), practice: tr('Practicar'), flash: tr('Flashcards'), problems: tr('Cálculos'), exam: tr('Simulacro'), strategy: tr('Estrategia') },
+  markRead: tr('Marcar como leído'),
 
   // Calibración
-  sure: 'Seguro', doubt: 'Dudo', guess: 'A ciegas',
-  calibrateMore: 'Marca tu seguridad en cada pregunta: con unas 10 dudosas ya podremos decirte si te conviene responderlas en el examen.',
-  answerDoubts: (pct) => `✅ Cuando dudas aciertas el ${pct}%: <b>responde las dudosas</b> en el examen.`,
-  leaveDoubts: (pct) => `⚠️ Cuando dudas solo aciertas el ${pct}%: <b>déjalas en blanco</b> salvo que hayas descartado opciones.`,
-  atThreshold: 'Estás justo en el umbral: responde solo si has descartado al menos una opción.',
+  sure: tr('Seguro'), doubt: tr('Dudo'), guess: tr('A ciegas'),
+  calibrateMore: tr('Marca tu seguridad en cada pregunta: con unas 10 dudosas ya podremos decirte si te conviene responderlas en el examen.'),
+  answerDoubts: (pct) => tr('✅ Cuando dudas aciertas el {pct}%: <b>responde las dudosas</b> en el examen.', { pct }),
+  leaveDoubts: (pct) => tr('⚠️ Cuando dudas solo aciertas el {pct}%: <b>déjalas en blanco</b> salvo que hayas descartado opciones.', { pct }),
+  atThreshold: tr('Estás justo en el umbral: responde solo si has descartado al menos una opción.'),
 
   // Flashcards
-  allTopics: 'Todos los temas', startN: (n) => `Empezar (${n})`, wholeTopic: 'Repasar todas del tema',
-  boxes: 'Estado por caja (Leitner)', boxNew: 'Nuevas', box: (b) => 'Caja ' + b,
-  cardsDone: (n) => `✅ Has repasado ${n} tarjetas.`, back: 'Volver', nowQuestions: 'Ahora, preguntas tipo test →',
-  flip: 'Piensa la respuesta y pulsa para girar', space: 'Espacio', knewNot: 'No lo sabía', knewPartly: 'A medias', knewIt: 'Lo sabía',
+  allTopics: tr('Todos los temas'), startN: (n) => tr('Empezar ({n})', { n }), wholeTopic: tr('Repasar todas del tema'),
+  boxes: tr('Estado por caja (Leitner)'), boxNew: tr('Nuevas'), box: (b) => tr('Caja ') + b,
+  cardsDone: (n) => tr('✅ Has repasado {n} tarjetas.', { n }), back: tr('Volver'), nowQuestions: tr('Ahora, preguntas tipo test →'),
+  flip: tr('Piensa la respuesta y pulsa para girar'), space: tr('Espacio'), knewNot: tr('No lo sabía'), knewPartly: tr('A medias'), knewIt: tr('Lo sabía'),
 
   // Simulacro
-  mockExam: 'Simulacro', questionOf: (i, n) => `Pregunta ${i} de ${n}`,
-  answeredFlagged: (answered, flagged) => `${answered} respondidas · ${flagged} marcadas como dudosas · pulsa una opción seleccionada para dejarla en blanco`,
-  flag: 'Marcar como dudosa', prevBtn: 'Anterior', nextBtn: 'Siguiente →', submit: 'Entregar examen', submitSure: 'Confirmar entrega',
-  blanksLeft: (n) => `Tienes ${n} en blanco.`, allAnswered: 'Todas respondidas.',
+  mockExam: tr('Simulacro'), questionOf: (i, n) => tr('Pregunta {i} de {n}', { i, n }),
+  answeredFlagged: (answered, flagged) => tr('{answered} respondidas · {flagged} marcadas como dudosas · pulsa una opción seleccionada para dejarla en blanco', { answered, flagged }),
+  flag: tr('Marcar como dudosa'), prevBtn: tr('Anterior'), nextBtn: tr('Siguiente →'), submit: tr('Entregar examen'), submitSure: tr('Confirmar entrega'),
+  blanksLeft: (n) => tr('Tienes {n} en blanco.', { n }), allAnswered: tr('Todas respondidas.'),
 };
+
+const topics = Object.fromEntries(Object.entries(TOPICS).map(([t, { name, short, color }]) => [t, { name: tr(name), short: tr(short), color }]));
 
 const BOX_DAYS = [0, 0.007, 1, 2, 4, 8];
 const BOX_CHANCE = [0.3, 0.45, 0.65, 0.8, 0.9, 0.95];   // probabilidad de acertar según la caja
@@ -40,7 +45,7 @@ export class Goal8 extends StudyBase {
 
   constructor() {
     super({
-      key: 'cpm-objetivo8-v1', topics: TOPICS, questions: Q, cards: F, extraState: { prob: {} },
+      key: 'cpm-objetivo8-v1', topics, ...translateBank(Q, F, lang === 'en' ? bank : null), extraState: { prob: {} },
       settings: { examDate: '', plus: 4, minus: 1, n: 20, minutes: 30 }, examTime: 'T09:00:00',
       isMeta: /^(None|All of them|Every answer|More than one|Both|Only [A-E]\b|\([a-e]\)|[a-e]\)|[A-E] and [A-E])/i,
     });
@@ -69,13 +74,13 @@ export class Goal8 extends StudyBase {
   get nextStep() {
     const { S, topics, topicKeys } = this;
     const unread = topicKeys.filter((t) => !S.read[t]), dq = this.dueQ.length, df = this.againF;
-    if (unread.length === topicKeys.length) return { t: 'Empieza por el T1', d: 'Lee el resumen del T1 (10 min) y haz su test justo después. Lo que recuerdas al terminar de leer es lo que de verdad has aprendido.', b: 'Ir al T1', a: () => this.go('learn', 't1') };
-    if (dq + df >= 8) return { t: `Repaso espaciado: ${dq} preguntas y ${df} flashcards pendientes`, d: 'Repasar justo antes de olvidar es lo que más rinde por minuto invertido.', b: dq ? 'Repasar preguntas' : 'Repasar flashcards', a: () => (dq ? this.practise('due') : this.go('flash')) };
-    if (unread.length) return { t: `Aprende ${topics[unread[0]].name}`, d: 'Lee el resumen y haz el test del tema enseguida.', b: 'Ir al tema', a: () => this.go('learn', unread[0]) };
+    if (unread.length === topicKeys.length) return { t: tr('Empieza por el T1'), d: tr('Lee el resumen del T1 (10 min) y haz su test justo después. Lo que recuerdas al terminar de leer es lo que de verdad has aprendido.'), b: tr('Ir al T1'), a: () => this.go('learn', 't1') };
+    if (dq + df >= 8) return { t: tr('Repaso espaciado: {dq} preguntas y {df} flashcards pendientes', { dq, df }), d: tr('Repasar justo antes de olvidar es lo que más rinde por minuto invertido.'), b: dq ? tr('Repasar preguntas') : tr('Repasar flashcards'), a: () => (dq ? this.practise('due') : this.go('flash')) };
+    if (unread.length) return { t: tr('Aprende {name}', { name: topics[unread[0]].name }), d: tr('Lee el resumen y haz el test del tema enseguida.'), b: tr('Ir al tema'), a: () => this.go('learn', unread[0]) };
     const [weak, m] = topicKeys.map((t) => [t, this.mastery(t)]).sort((a, b) => a[1] - b[1])[0];
-    if (m < 0.7) return { t: `Refuerza tu tema más flojo: ${topics[weak].name}`, d: `Dominio actual: ${Math.round(m * 100)}%. Practica hasta pasar del 70%.`, b: 'Practicar este tema', a: () => this.practise(weak) };
-    if (Object.values(S.prob).reduce((s, x) => s + (x.ok || 0), 0) < 8) return { t: 'Practica los cálculos (Fitts, Hick, GOMS…)', d: 'Son puntos casi seguros si dominas las fórmulas.', b: 'Ir a Cálculos', a: () => this.go('problems') };
-    return { t: 'Haz un simulacro cronometrado', d: 'Practica en condiciones de examen y comprueba tu estrategia de blancos.', b: 'Empezar simulacro', a: () => this.go('exam') };
+    if (m < 0.7) return { t: tr('Refuerza tu tema más flojo: {name}', { name: topics[weak].name }), d: tr('Dominio actual: {a}%. Practica hasta pasar del 70%.', { a: Math.round(m * 100) }), b: tr('Practicar este tema'), a: () => this.practise(weak) };
+    if (Object.values(S.prob).reduce((s, x) => s + (x.ok || 0), 0) < 8) return { t: tr('Practica los cálculos (Fitts, Hick, GOMS…)'), d: tr('Son puntos casi seguros si dominas las fórmulas.'), b: tr('Ir a Cálculos'), a: () => this.go('problems') };
+    return { t: tr('Haz un simulacro cronometrado'), d: tr('Practica en condiciones de examen y comprueba tu estrategia de blancos.'), b: tr('Empezar simulacro'), a: () => this.go('exam') };
   }
 
   // ---------------------------------------------------------------- práctica

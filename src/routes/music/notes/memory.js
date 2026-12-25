@@ -1,4 +1,6 @@
 import { clamp } from '#lib/math.js';
+import { decimal } from '#lib/lang.js';
+import { tr } from './i18n.js';
 
 // Answer counts as fast under this many ms. Mic and MIDI get slack for finding the key / detection lag.
 export const FAST_MS = { piano: 2500, keys: 2000, midi: 2500, mic: 3000 };
@@ -88,17 +90,17 @@ function formatWait(ms) {
   if (ms < 90e3) return Math.ceil(ms / 1000) + ' s';
   if (ms < 90 * 60e3) return Math.ceil(ms / 60e3) + ' min';
   if (ms < 36 * 3600e3) return Math.ceil(ms / 3600e3) + ' h';
-  return Math.ceil(ms / 86400e3) + ' days';
+  return Math.ceil(ms / 86400e3) + tr(' days');
 }
 export function levelInfo(st, input) {
-  const parts = [`${st.ok}/${st.n} right`];
-  if (st.ema) parts.push(`typical ${(st.ema / 1000).toFixed(1)} s`);
-  parts.push(`level ${st.box} of ${MAX_BOX}`);
+  const parts = [tr('{ok}/{n} right', { ok: st.ok, n: st.n })];
+  if (st.ema) parts.push(tr('typical {a} s', { a: decimal((st.ema / 1000).toFixed(1), 'en') }));
+  parts.push(tr('level {box} of {MAX_BOX}', { box: st.box, MAX_BOX }));
   let s = parts.join(', ');
   if (st.box < MAX_BOX) {
-    s += `. Next level: right in under ${(fastFor(st, input) / 1000).toFixed(1)} s`;
+    s += tr('. Next level: right in under {a} s', { a: decimal((fastFor(st, input) / 1000).toFixed(1), 'en') });
     const wait = PROMOTE_GAP[st.box + 1] - (Date.now() - (st.up || 0));
-    if (wait > 0) s += `, ${formatWait(wait)} from now or later`;
+    if (wait > 0) s += tr(', {a} from now or later', { a: formatWait(wait) });
   }
   return s;
 }

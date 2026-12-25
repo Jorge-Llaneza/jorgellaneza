@@ -4,7 +4,8 @@ import { NEW } from './util.js';
 import { SITES } from '../src/routes/sites.js';
 
 for (const [width, height] of [[1366, 650], [1920, 950], [820, 1100], [390, 700], [360, 640]]) {
-	test(`tiles fit in ${width}x${height}`, async ({ page }) => {
+	for (const lang of ['en', 'es']) test(`tiles fit in ${width}x${height}, ${lang}`, async ({ page }) => {
+		await page.context().addCookies([{ name: 'lang', value: lang, url: NEW }]);
 		await page.setViewportSize({ width, height });
 		const errors = []; page.on('pageerror', (e) => errors.push(e.message));
 		await page.goto(NEW + '/');
@@ -19,7 +20,7 @@ for (const [width, height] of [[1366, 650], [1920, 950], [820, 1100], [390, 700]
 		const bottom = (what) => page.locator(what).evaluateAll((all) => Math.max(...all.map((e) => e.getBoundingClientRect().bottom)));
 		if (width > 360) expect(await bottom('.dock button, .github')).toBeLessThanOrEqual(height);
 		await page.locator('#data-download').click();
-		await expect(page.locator('#data-status')).toContainText('Nothing saved');
+		await expect(page.locator('#data-status')).toContainText(lang === 'en' ? 'Nothing saved' : 'nada guardado', { ignoreCase: true });
 		expect(await bottom('#data-status')).toBeLessThanOrEqual(height);
 		expect(errors).toEqual([]);
 	});

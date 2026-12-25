@@ -1,6 +1,11 @@
 import { clamp, sum } from '#lib/math.js';
+import { decimal } from '#lib/lang.js';
+import { tr } from './i18n.js';
 
 /*
+ * The plan's own names and texts are saved in Spanish in the user's data, whatever the language, and
+ * translated only when shown (fitPlan, StageEditor). What the user wrote is left as it is.
+ *
  * The daily plan (plan-estudio-diario.md). min: minutes in the 80-minute plan. low: minutes when
  * there are only the sum of lows (50) in all. w: share of each minute over the plan's length (they add up
  * to 1). fixed: always min, whatever the time. emerg: minutes in the emergency plan, used when there
@@ -34,11 +39,11 @@ const ADDED = [{ id: 'canto', after: 'oido' }, { id: 'arreglo', after: null }];
 // Long repertoire is split into blocks with a rest between them (forearm tension) above this many minutes.
 const BLOCK_FROM = 75;
 export const REST_MIN = 2;
-const REST_STAGE = { id: 'pausa', name: 'Pausa', rest: true,
-  what: 'Levántate y suelta brazos, hombros y muñecas. Nada de piano: vuelves con el antebrazo suelto.' };
-const LINK_TEXT = { '/music/escalas/': 'Abrir Escalas, que mide lo pareja que sale', '/music/notes/': 'Abrir Notes para leer notas sueltas', '/music/canto/': 'Abrir Canto, que mide la afinación en cents' };
-export const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-export const DAY_SHORT = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+const REST_STAGE = { id: 'pausa', name: tr('Pausa'), rest: true,
+  what: tr('Levántate y suelta brazos, hombros y muñecas. Nada de piano: vuelves con el antebrazo suelto.') };
+const LINK_TEXT = { '/music/escalas/': tr('Abrir Escalas, que mide lo pareja que sale'), '/music/notes/': tr('Abrir Notes para leer notas sueltas'), '/music/canto/': tr('Abrir Canto, que mide la afinación en cents') };
+export const DAYS = [tr('domingo'), tr('lunes'), tr('martes'), tr('miércoles'), tr('jueves'), tr('viernes'), tr('sábado')];
+export const DAY_SHORT = [tr('D'), tr('L'), tr('M'), tr('X'), tr('J'), tr('V'), tr('S')];
 export const HISTORY_MAX = 500;
 // Overtime beyond this isn't counted as practice (a session left running by mistake).
 export const OVER_CAP = 30 * 60000;
@@ -46,7 +51,7 @@ export const OVER_CAP = 30 * 60000;
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export const num = (v) => (Number.isFinite(+v) && +v > 0 ? +v : 0);
 // Minutes may be halves: 3,5.
-export const fmtM = (m) => String(Math.round(m * 2) / 2).replace('.', ',');
+export const fmtM = (m) => decimal(Math.round(m * 2) / 2);
 
 export const fmtClock = (ms) => {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -106,6 +111,8 @@ export function fitPlan(stored, avail, { earDay, round5 }) {
     const min = num(s.min);
     const st = { ...s, min, low: s.fixed ? min : clamp(s.low === undefined ? min : num(s.low), 0, min), w: num(s.w), emerg: num(s.emerg) };
     if (earDay && s.ear) { st.name = s.ear.name; st.what = s.ear.what; st.isEar = true; }
+    st.name = tr(st.name);
+    st.what = tr(st.what || '');
     return st;
   }).filter((s) => s.min > 0);
   const total = sum(plan.map((s) => s.min));
@@ -148,8 +155,8 @@ export function fitPlan(stored, avail, { earDay, round5 }) {
     const each = Math.round((play / n) * 2) / 2;
     for (let k = 0; k < n; k++) {
       const last = k === n - 1;
-      stages.push({ ...s, name: `${s.name} · ${k + 1} de ${n}`, orig: null, min: last ? play - each * (n - 1) : each,
-        what: last ? s.what : 'Los pasajes difíciles, lento y por secciones. Pausa al acabar el bloque.' });
+      stages.push({ ...s, name: tr('{name} · {a} de {n}', { name: s.name, a: k + 1, n }), orig: null, min: last ? play - each * (n - 1) : each,
+        what: last ? s.what : tr('Los pasajes difíciles, lento y por secciones. Pausa al acabar el bloque.') });
       if (!last) stages.push({ ...REST_STAGE, orig: null, min: REST_MIN });
     }
   });
@@ -157,7 +164,7 @@ export function fitPlan(stored, avail, { earDay, round5 }) {
 }
 
 export const planTotal = (plan) => plan.reduce((a, s) => a + (+s.min || 0), 0);
-export const linkText = (href) => LINK_TEXT[href] || 'Abrir';
+export const linkText = (href) => LINK_TEXT[href] || tr('Abrir');
 
 /** A saved plan with whatever has been added to stages since it was saved. */
 export const upgradePlan = (plan, version) => addStages(plan.map(migrateStage).map(addLink), +version || 1);

@@ -46,5 +46,5 @@
 </div>
 <div class="card"><h2 style="margin-top:0">{T.howItWorks}</h2>
   <ol class="tight">{@render how()}</ol>
-  <p class="small muted">{@html T.progressSaved}</p>
+  <p class="small muted">{@html T.progressSaved(T.letters.length)}</p>
   <button class={['btn ghost sm', { ko: sure }]} onclick={() => (sure ? app.reset() : (sure = true))}>{sure ? T.resetSure : T.reset}</button></div>

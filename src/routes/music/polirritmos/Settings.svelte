@@ -1,11 +1,12 @@
 <script>
   import { noteName } from './course.js';
   import Radio from './Radio.svelte';
+  import { tr } from './i18n.js';
 
   let { app } = $props();
   const { progress, midi, sound } = app;
   const s = $derived(progress.settings);
-  const INPUTS = { key: 'teclado', touch: 'pantalla', midi: 'MIDI' };
+  const INPUTS = { key: tr('teclado'), touch: tr('pantalla'), midi: 'MIDI' };
 
   function set(name, value, sample = false) {
     s[name] = value;
@@ -15,9 +16,9 @@
   }
   let tried = $state(false); // pressed Connect: worth saying that it can't
   const midiText = $derived(
-    midi.ready ? (midi.names.length ? `Conectado: ${midi.names.join(', ')}. La derecha empieza en ${noteName(s.split)}; por debajo toca la izquierda. El pedal es el pie.` : 'No hay ningún teclado enchufado. Conéctalo y aparecerá solo.')
-    : tried && !midi.supported ? 'Este navegador no tiene Web MIDI. Usa Chrome, Edge o Firefox.'
-    : midi.error || 'Puedes tocar con un piano digital en vez de con el ordenador.');
+    midi.ready ? (midi.names.length ? tr('Conectado: {a}. La derecha empieza en {b}; por debajo toca la izquierda. El pedal es el pie.', { a: midi.names.join(', '), b: noteName(s.split) }) : tr('No hay ningún teclado enchufado. Conéctalo y aparecerá solo.'))
+    : tried && !midi.supported ? tr('Este navegador no tiene Web MIDI. Usa Chrome, Edge o Firefox.')
+    : midi.error || tr('Puedes tocar con un piano digital en vez de con el ordenador.'));
   const delays = $derived(Object.keys(INPUTS).filter((k) => progress.lat[k]).map((k) => `${INPUTS[k]}, ${progress.lat[k]} ms`));
 
   function onkeydown(e) {
@@ -34,29 +35,29 @@
 {/snippet}
 
 <section class="screen" data-active="true">
-  <p class="crumb"><a href="#/">Ruta</a></p>
-  <h2 tabindex="-1" {@attach app.heading}>Ajustes</h2>
+  <p class="crumb"><a href="#/">{tr('Ruta')}</a></p>
+  <h2 tabindex="-1" {@attach app.heading}>{tr('Ajustes')}</h2>
   <form class="settings" onsubmit={(e) => e.preventDefault()}>
     <fieldset class="chips">
-      <legend>Sonido</legend>
-      <Radio name="tone" value="perc" label="Percusión" current={s.tone} onpick={(v) => set('tone', v, true)} />
-      <Radio name="tone" value="notes" label="Notas" current={s.tone} onpick={(v) => set('tone', v, true)} />
+      <legend>{tr('Sonido')}</legend>
+      <Radio name="tone" value="perc" label={tr('Percusión')} current={s.tone} onpick={(v) => set('tone', v, true)} />
+      <Radio name="tone" value="notes" label={tr('Notas')} current={s.tone} onpick={(v) => set('tone', v, true)} />
     </fieldset>
-    {@render check('echo', 'Oír mis golpes (desmárcalo si tu teclado ya suena)')}
-    {@render check('pan', 'Cada mano por su lado de los auriculares', true)}
-    {@render check('sub', 'Subdivisión de fondo en los ejercicios con guía')}
-    <label class="field">Volumen <input type="range" name="vol" min="0" max="100" value={s.vol} oninput={(e) => set('vol', +e.currentTarget.value, true)}></label>
+    {@render check('echo', tr('Oír mis golpes (desmárcalo si tu teclado ya suena)'))}
+    {@render check('pan', tr('Cada mano por su lado de los auriculares'), true)}
+    {@render check('sub', tr('Subdivisión de fondo en los ejercicios con guía'))}
+    <label class="field">{tr('Volumen')} <input type="range" name="vol" min="0" max="100" value={s.vol} oninput={(e) => set('vol', +e.currentTarget.value, true)}></label>
   </form>
-  <h3>Teclado MIDI</h3>
+  <h3>{tr('Teclado MIDI')}</h3>
   <p>{midiText}</p>
-  {#if !midi.ready}<button class="btn" type="button" onclick={() => { tried = true; midi.connect(); }}>Conectar</button>{/if}
-  {#if midi.names.length}<button class="btn" type="button" onclick={() => { app.askSplit = true; }}>{app.askSplit ? 'Toca ahora esa nota…' : 'Cambiar dónde empieza la derecha'}</button>{/if}
-  <h3>Retardo</h3>
-  <p>Los auriculares Bluetooth y algunas pantallas llegan tarde. Toca a la vez que suenan 16 clics y la app descuenta el retraso. Se guarda solo en este dispositivo.</p>
-  <p role="status">{app.latMessage || (delays.length ? `Descontando: ${delays.join('; ')}.` : 'Ahora mismo no se descuenta nada.')}</p>
+  {#if !midi.ready}<button class="btn" type="button" onclick={() => { tried = true; midi.connect(); }}>{tr('Conectar')}</button>{/if}
+  {#if midi.names.length}<button class="btn" type="button" onclick={() => { app.askSplit = true; }}>{app.askSplit ? tr('Toca ahora esa nota…') : tr('Cambiar dónde empieza la derecha')}</button>{/if}
+  <h3>{tr('Retardo')}</h3>
+  <p>{tr('Los auriculares Bluetooth y algunas pantallas llegan tarde. Toca a la vez que suenan 16 clics y la app descuenta el retraso. Se guarda solo en este dispositivo.')}</p>
+  <p role="status">{app.latMessage || (delays.length ? tr('Descontando: {a}.', { a: delays.join('; ') }) : tr('Ahora mismo no se descuenta nada.'))}</p>
   <div class="res-actions">
-    <button class="btn primary" type="button" onclick={(e) => { e.currentTarget.blur(); app.calibrate(); }}>Medir el retardo</button>
-    <button class="btn" type="button" onclick={() => { progress.setLat({ key: 0, touch: 0, midi: 0 }); app.latMessage = ''; }}>Volver a cero</button>
+    <button class="btn primary" type="button" onclick={(e) => { e.currentTarget.blur(); app.calibrate(); }}>{tr('Medir el retardo')}</button>
+    <button class="btn" type="button" onclick={() => { progress.setLat({ key: 0, touch: 0, midi: 0 }); app.latMessage = ''; }}>{tr('Volver a cero')}</button>
   </div>
-  {#if app.calib}<button class="pad" type="button" id="lat-pad" onpointerdown={(e) => { e.preventDefault(); app.hit(null, e.timeStamp, 'touch'); }}>Toca aquí o pulsa cualquier tecla</button>{/if}
+  {#if app.calib}<button class="pad" type="button" id="lat-pad" onpointerdown={(e) => { e.preventDefault(); app.hit(null, e.timeStamp, 'touch'); }}>{tr('Toca aquí o pulsa cualquier tecla')}</button>{/if}
 </section>

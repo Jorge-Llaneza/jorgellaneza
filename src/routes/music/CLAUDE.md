@@ -2,6 +2,8 @@
 
 Piano and voice practice under one hub: two piano drills, a polyrhythm trainer, a singing drill and a practice timer. SvelteKit pages; see the root `CLAUDE.md` for the layout and repo-wide rules (shared code in `src/lib/music/`, every page links back, push to `master` = deploy).
 
+Every app is in Spanish and English ("Languages" in the root `CLAUDE.md`). "English" and "Spanish" below say which one its code is written in; the other is the `en.js` or `es.js` next to it.
+
 ## Layout
 
 | Path | What it is |

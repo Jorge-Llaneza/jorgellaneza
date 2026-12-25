@@ -6,6 +6,7 @@
   import { band, dec, describeSpec, fmt, scaleTitle, signed, subText } from './spec.js';
   import TimingChart from './TimingChart.svelte';
   import VelocityChart from './VelocityChart.svelte';
+  import { tr } from './i18n.js';
 
   let { app } = $props();
   const { spec, res, ladder, focus, rest } = app.result;
@@ -16,8 +17,8 @@
   const count = (n, one, many) => n && `${n} ${n === 1 ? one : many}`;
   const more = rest.filter((f) => f.tone === 'warn').length;
   const MARK = { good: '✓', info: '·', warn: '!' };
-  const legSub = !leg ? (vel ? 'faltan note-off' : '')
-    : art === 'legato' ? `solape ${signed(leg.mean)} % ±${fmt(leg.sd)} % del intervalo` : `cada nota dura el ${fmt(leg.held)} % ±${fmt(leg.sd)} % de su valor`;
+  const legSub = !leg ? (vel ? tr('faltan note-off') : '')
+    : art === 'legato' ? tr('solape {a} % ±{b} % del intervalo', { a: signed(leg.mean), b: fmt(leg.sd) }) : tr('cada nota dura el {a} % ±{b} % de su valor', { a: fmt(leg.held), b: fmt(leg.sd) });
 </script>
 
 {#snippet score(label, value, sub, tone = band(value))}
@@ -30,32 +31,32 @@
 
   <div class="scores">
     <div class="score-main">
-      <span class="score-label">Intensidad</span>
+      <span class="score-label">{tr('Intensidad')}</span>
       <span class="score-big {band(vel?.score)}">{vel?.score ?? '–'}</span>
-      <span class="score-sub">{vel ? `±${dec(vel.sd)} velocity (≈${dec(vel.sdDb)} dB) · media ${fmt(vel.mean)}` : 'pocas notas bien para medirla'}</span>
+      <span class="score-sub">{vel ? tr('±{a} velocity (≈{b} dB) · media {c}', { a: dec(vel.sd), b: dec(vel.sdDb), c: fmt(vel.mean) }) : tr('pocas notas bien para medirla')}</span>
     </div>
     <dl class="score-side">
-      {@render score('Ritmo', time?.score, time ? `±${fmt(time.sd)} ms entre notas (${fmt(time.ioiPct)} %) · ♩≈${fmt(time.bpm)}` : '')}
+      {@render score(tr('Ritmo'), time?.score, time ? tr('±{a} ms entre notas ({b} %) · ♩≈{c}', { a: fmt(time.sd), b: fmt(time.ioiPct), c: fmt(time.bpm) }) : '')}
       {@render score(artName, leg?.score, legSub)}
-      {@render score('Notas bien', `${res.ok}/${res.N}`,
-        [count(res.wrong, 'falsa', 'falsas'), count(res.missed, 'falta', 'faltan'), res.extra && `${res.extra} de más`].filter(Boolean).join(' · '),
+      {@render score(tr('Notas bien'), `${res.ok}/${res.N}`,
+        [count(res.wrong, tr('falsa'), tr('falsas')), count(res.missed, tr('falta'), tr('faltan')), res.extra && tr('{extra} de más', { extra: res.extra })].filter(Boolean).join(' · '),
         res.accuracy >= 0.95 ? 'hi' : res.accuracy >= 0.8 ? 'mid' : 'lo')}
-      {@render score('Global', res.tooFew ? null : res.score,
-        `${pc(w.vel)} % intensidad, ${pc(w.time)} % ritmo, ${pc(w.leg)} % ${art === 'legato' ? 'legato' : 'articulación'}, × (notas bien)³${w.time > 0.3 ? ' · a esta velocidad el ritmo pesa más' : ''}`)}
+      {@render score(tr('Global'), res.tooFew ? null : res.score,
+        tr('{a} % intensidad, {b} % ritmo, {c} % {d}, × (notas bien)³{e}', { a: pc(w.vel), b: pc(w.time), c: pc(w.leg), d: art === 'legato' ? 'legato' : tr('articulación'), e: w.time > 0.3 ? tr(' · a esta velocidad el ritmo pesa más') : '' }))}
     </dl>
   </div>
 
-  {#if ladder}<p class="ladder-line {ladder.tone}"><b>Escalera</b> <span>{ladder.text}</span></p>{/if}
+  {#if ladder}<p class="ladder-line {ladder.tone}"><b>{tr('Escalera')}</b> <span>{ladder.text}</span></p>{/if}
   <div class="focus {focus ? 'warn' : 'good'}">
-    <p class="focus-eyebrow">Trabaja esto ahora{focus ? ` · ${AREA[focus.area]}` : ''}</p>
-    <p class="focus-text">{focus?.text ?? 'Nada que corregir en esta toma. Para seguir: sube el tempo, prueba otra dinámica o la forma con crescendo.'}</p>
+    <p class="focus-eyebrow">{tr('Trabaja esto ahora{a}', { a: focus ? ` · ${AREA[focus.area]}` : '' })}</p>
+    <p class="focus-text">{focus?.text ?? tr('Nada que corregir en esta toma. Para seguir: sube el tempo, prueba otra dinámica o la forma con crescendo.')}</p>
     {#if focus?.tip}<p class="focus-tip">{focus.tip}</p>{/if}
   </div>
   {#if rest.length}
     <details class="more" bind:open={app.detailOpen}>
-      <summary>Todo el detalle: {rest.length} {rest.length === 1 ? 'observación' : 'observaciones'}{more ? `, ${more} ${more === 1 ? 'aviso más' : 'avisos más'}` : ''}</summary>
+      <summary>{tr('Todo el detalle: {length} {a}{b}', { length: rest.length, a: rest.length === 1 ? tr('observación') : tr('observaciones'), b: more ? `, ${more} ${more === 1 ? tr('aviso más') : tr('avisos más')}` : '' })}</summary>
       <ul class="findings">
-        {#each rest as f}<li class={f.tone}><span class="mark" aria-hidden="true">{MARK[f.tone]}</span><b>{AREA[f.area]}</b> <span>{f.text}{#if f.tip && f.tone === 'warn'}<small class="f-tip">Ejercicio: {f.tip}</small>{/if}</span></li>{/each}
+        {#each rest as f}<li class={f.tone}><span class="mark" aria-hidden="true">{MARK[f.tone]}</span><b>{AREA[f.area]}</b> <span>{f.text}{#if f.tip && f.tone === 'warn'}<small class="f-tip">{tr('Ejercicio: {tip}', { tip: f.tip })}</small>{/if}</span></li>{/each}
       </ul>
     </details>
   {/if}
@@ -65,14 +66,14 @@
   {#if leg}<ArticulationChart {app} />{/if}
 
   <details class="data-table" bind:open={app.tableOpen}>
-    <summary>Ver los datos nota a nota</summary>
+    <summary>{tr('Ver los datos nota a nota')}</summary>
     <div class="table-scroll"><NoteTable {app} /></div>
   </details>
 
   <div class="result-actions">
-    <button type="button" class="start" onclick={() => app.another()}>Otra escala <kbd>Enter</kbd></button>
-    <button type="button" class="ghost" onclick={() => app.repeat()}>Repetir esta <kbd>R</kbd></button>
-    <button type="button" class="link-btn" onclick={() => app.toMenu()}>Ajustes <kbd>Esc</kbd></button>
-    <p class="pedal-hint">Con los pies: <b>sustain</b> repite esta, <b>sostenuto</b> (pedal central) da otra.</p>
+    <button type="button" class="start" onclick={() => app.another()}>{tr('Otra escala')} <kbd>Enter</kbd></button>
+    <button type="button" class="ghost" onclick={() => app.repeat()}>{tr('Repetir esta')} <kbd>R</kbd></button>
+    <button type="button" class="link-btn" onclick={() => app.toMenu()}>{tr('Ajustes')} <kbd>Esc</kbd></button>
+    <p class="pedal-hint">{tr('Con los pies:')} <b>sustain</b> {tr('repite esta,')} <b>sostenuto</b> {tr('(pedal central) da otra.')}</p>
   </div>
 </section>

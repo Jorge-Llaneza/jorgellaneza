@@ -1,4 +1,5 @@
 <script>
+  import LangSwitch from '#lib/components/LangSwitch.svelte';
   import { account } from '#lib/account.js';
   import Head from '#lib/components/Head.svelte';
   import Styles from '#lib/components/Styles.svelte';
@@ -7,20 +8,21 @@
   import Backup from './Backup.svelte';
   import { SITES } from './sites.js';
   import css from './styles.css?inline';
+  import { tr } from './i18n.js';
 
   onReady(() => { account.prepare(); });
 </script>
 
 <Head
-  title="Llaneza’s playground"
-  description="Static sites hung off jorgellaneza.es: a handful of study tools and a music production page."
+  title={tr('Llaneza’s playground')}
+  description={tr('Static sites hung off jorgellaneza.es: a handful of study tools and a music production page.')}
   cover
   themeColor="#2b2b2b"
   icon="/favicon.svg"
-  appTitle="Llaneza's playground"
+  appTitle={tr('Llaneza\'s playground')}
   installable
   fonts="Anton|Archivo:wght@400;600"
-  og={{"title":"Llaneza’s playground","description":"Static sites hung off jorgellaneza.es. Do not take most of them seriously.","url":"https://jorgellaneza.es/"}}
+  og={{"title":tr('Llaneza’s playground'),"description":tr('Static sites hung off jorgellaneza.es. Do not take most of them seriously.'),"url":"https://jorgellaneza.es/"}}
   twitter={{}}
 />
 <Styles {css} />
@@ -28,8 +30,9 @@
   <div class="wrap">
     <main class="tiles">
       <header>
-        <h1>Llaneza&rsquo;s playground</h1>
-        <p>Do not take most of it seriously.</p>
+        <h1>{tr('Llaneza’s playground')}</h1>
+        <p>{tr('Do not take most of it seriously.')}</p>
+        <LangSwitch source="en" />
       </header>
       {#each SITES as { href, name, desc, icon } (href)}
         <a class="tile" {href}>
@@ -46,11 +49,11 @@
     <div class="dock">
       <Account />
       <Backup />
-      <a class="github" href="https://github.com/Jorge-Llaneza">My GitHub</a>
+      <a class="github" href="https://github.com/Jorge-Llaneza">{tr('My GitHub')}</a>
     </div>
 
     <footer>
-      <span>Site fully vibe coded with Claude Code (Kinda obvious, isn't it?). Although I do have some nice hand-crafted projects on my <a href="https://github.com/Jorge-Llaneza">personal github</a></span>
-      <a href="https://github.com/Jorge-Llaneza/jorgellaneza">Source on GitHub <span aria-hidden="true">&rarr;</span></a>
+      <span>{tr('Site fully vibe coded with Claude Code (Kinda obvious, isn\'t it?). Although I do have some nice hand-crafted projects on my')} <a href="https://github.com/Jorge-Llaneza">{tr('personal github')}</a></span>
+      <a href="https://github.com/Jorge-Llaneza/jorgellaneza">{tr('Source on GitHub')} <span aria-hidden="true">&rarr;</span></a>
     </footer>
   </div>

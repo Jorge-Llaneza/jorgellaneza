@@ -18,6 +18,19 @@ export function withIds(questions) {
 }
 export const cardsWithIds = (cards) => cards.map(([t, f, b]) => ({ id: 'f' + hash(f), t, f, b }));
 
+/**
+ * El banco con las explicaciones y las tarjetas en otro idioma. `bank`: { questions: { id: explicación },
+ * cards: { id: [anverso, reverso] } }, con los ids de withIds y cardsWithIds; sin él, tal cual. Se aplica con los
+ * ids ya puestos, que salen del texto original: el progreso es el mismo en los dos idiomas.
+ */
+export function translateBank(questions, cards, bank) {
+  if (!bank) return { questions, cards };
+  return {
+    questions: questions.map((q) => ({ ...q, e: bank.questions['q' + hash(q.q + '|' + q.o.join('|'))] ?? q.e })),
+    cards: cards.map((c) => { const [f, b] = bank.cards['f' + hash(c.f)] ?? [c.f, c.b]; return { ...c, f, b }; }),
+  };
+}
+
 export const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
 /**

@@ -2,27 +2,28 @@
 import { clamp, mean } from '#lib/math.js';
 import { pick } from '#lib/random.js';
 import { DEGREE, INT, SCALES, cap, chordAndTonic, degreeOf, inScale, pc } from './theory.js';
+import { tr } from './i18n.js';
 
 export const EXERCISES = {
-  calent: 'Calentamiento',
-  nota: 'La nota',
-  memoria: 'Memoria',
-  grados: 'Grados',
-  int: 'Intervalos',
-  arm: 'Dos a la vez',
-  escala: 'Escalas',
-  arp: 'Arpegios',
-  eco: 'Eco',
-  enfriar: 'Vuelta a la calma',
+  calent: tr('Calentamiento'),
+  nota: tr('La nota'),
+  memoria: tr('Memoria'),
+  grados: tr('Grados'),
+  int: tr('Intervalos'),
+  arm: tr('Dos a la vez'),
+  escala: tr('Escalas'),
+  arp: tr('Arpegios'),
+  eco: tr('Eco'),
+  enfriar: tr('Vuelta a la calma'),
 };
 // The guided 10 minutes, in order, with a short rest between blocks (REST) and a cool-down at the end.
 export const GUIDE = [
-  { ex: ['calent'], sec: 90, name: 'Calentamiento' },
-  { ex: ['nota', 'memoria'], sec: 60, name: 'La nota' },
-  { ex: ['grados', 'int'], sec: 180, name: 'Grados e intervalos' },
-  { ex: ['escala', 'arp'], sec: 120, name: 'Escalas y arpegios', drone: true, newKey: true },
-  { ex: ['eco'], sec: 120, name: 'Eco a ciegas', blind: true },
-  { ex: ['enfriar'], sec: 30, name: 'Vuelta a la calma', cool: true },
+  { ex: ['calent'], sec: 90, name: tr('Calentamiento') },
+  { ex: ['nota', 'memoria'], sec: 60, name: tr('La nota') },
+  { ex: ['grados', 'int'], sec: 180, name: tr('Grados e intervalos') },
+  { ex: ['escala', 'arp'], sec: 120, name: tr('Escalas y arpegios'), drone: true, newKey: true },
+  { ex: ['eco'], sec: 120, name: tr('Eco a ciegas'), blind: true },
+  { ex: ['enfriar'], sec: 30, name: tr('Vuelta a la calma'), cool: true },
 ];
 export const GUIDE_TOTAL = GUIDE.reduce((a, b) => a + b.sec, 0);
 /** Seconds. */
@@ -70,7 +71,7 @@ export function makePrompt(ex, r) {
   if (ex === 'nota') {
     const k = s.tonal ? keyOf() : null;
     const m = k ? pick(scaleNotes(s, k)) : randInt(s.lo, s.hi);
-    return { ex, title: 'Canta la nota', sub: 'Escúchala y cántala igual', ref: [{ m, at: 0, dur: 1.4, tone }],
+    return { ex, title: tr('Canta la nota'), sub: tr('Escúchala y cántala igual'), ref: [{ m, at: 0, dur: 1.4, tone }],
       targets: [{ m, k: 'nota', label: noteName(m) }], anyOct: s.anyOct, usesKey: !!k };
   }
   if (ex === 'memoria') {
@@ -78,13 +79,13 @@ export function makePrompt(ex, r) {
       const k = r.key;
       const cands = []; for (let m = s.lo; m <= s.hi; m++) if (pc(m - k.tonic) === 0) cands.push(m);
       const m = cands.length ? pick(cands) : k.tonic;
-      return { ex, title: 'Canta la tónica sin oírla', sub: `${noteName(k.tonic, false)}, de memoria; luego suena para comparar`, ref: [],
+      return { ex, title: tr('Canta la tónica sin oírla'), sub: tr('{a}, de memoria; luego suena para comparar', { a: noteName(k.tonic, false) }), ref: [],
         targets: [{ m, k: 'memt', label: noteName(m) }], anyOct: true, alwaysCheck: true };
     }
     const k = s.tonal ? keyOf() : null;
     const m = k ? pick(scaleNotes(s, k)) : randInt(s.lo, s.hi);
     const delay = randInt(3, 5);
-    return { ex, title: 'Guárdala y cántala', sub: `Suena, ${delay} s de silencio, y la cantas`, ref: [{ m, at: 0, dur: 1.2, tone }], delay,
+    return { ex, title: tr('Guárdala y cántala'), sub: tr('Suena, {delay} s de silencio, y la cantas', { delay }), ref: [{ m, at: 0, dur: 1.2, tone }], delay,
       targets: [{ m, k: 'mem', label: noteName(m) }], anyOct: s.anyOct, usesKey: !!k };
   }
   if (ex === 'grados') {
@@ -92,7 +93,7 @@ export function makePrompt(ex, r) {
     const notes = scaleNotes(s, k).filter((m) => pc(m - k.tonic) !== 0);
     const m = pick(notes.length ? notes : scaleNotes(s, k));
     const d = degreeOf(k, m);
-    return { ex, title: `Canta el ${DEGREE[d - 1]} grado (${SCALES[k.kind].fn[d - 1]})`, sub: `En ${keyName(k)}; cántalo con el nombre de la nota`, ref: chordAndTonic(k, tone), key: k,
+    return { ex, title: tr('Canta el {a} grado ({b})', { a: DEGREE[d - 1], b: SCALES[k.kind].fn[d - 1] }), sub: tr('En {a}; cántalo con el nombre de la nota', { a: keyName(k) }), ref: chordAndTonic(k, tone), key: k,
       targets: [{ m, k: `g:${k.kind}:${d}:s`, label: noteName(m) }], anyOct: s.anyOct, drone: true, usesKey: true };
   }
   if (ex === 'int' || ex === 'arm') {
@@ -108,14 +109,14 @@ export function makePrompt(ex, r) {
     const root = pick(inKey.length ? inKey : fits);
     const m = root + d * iv;
     if (ex === 'int') {
-      return { ex, title: `${cap(INT[iv].name)} ${d > 0 ? 'ascendente' : 'descendente'}`, sub: `Canta ${noteName(root)} y luego salta`,
+      return { ex, title: `${cap(INT[iv].name)} ${d > 0 ? tr('ascendente') : tr('descendente')}`, sub: tr('Canta {a} y luego salta', { a: noteName(root) }),
         ref: [{ m: root, at: 0, dur: 1.4, tone }], anyOct: s.anyOct, usesKey: !!k,
         targets: [{ m: root, k: 'raiz', label: noteName(root) }, { m, k: 'i' + (d > 0 ? '+' : '-') + iv, label: noteName(m), up: d > 0 }] };
     }
     const lo = Math.min(root, m), hi = Math.max(root, m);
     const upper = d > 0;
     const tgt = upper ? hi : lo;
-    return { ex, title: `${cap(INT[iv].name)}, las dos a la vez`, sub: `Suenan juntas: canta la de ${upper ? 'arriba' : 'abajo'}`,
+    return { ex, title: tr('{a}, las dos a la vez', { a: cap(INT[iv].name) }), sub: tr('Suenan juntas: canta la de {a}', { a: upper ? tr('arriba') : tr('abajo') }),
       ref: [{ m: [lo, hi], at: 0, dur: 1.8, vel: 0.6, tone }], anyOct: s.anyOct, usesKey: !!k,
       targets: [{ m: tgt, k: 'a' + (upper ? '+' : '-') + iv, label: noteName(tgt) }] };
   }
@@ -145,11 +146,11 @@ export function makePrompt(ex, r) {
   });
   if (ex === 'eco') {
     const phrase = targets.map((t, n) => ({ m: t.m, at: 2.5 + n * 0.6, dur: 0.55 }));
-    return { ex, title: 'Repite la frase', sub: `En ${keyName(k)}: el acorde y cuatro notas`, ref: [...chordAndTonic(k, tone), ...phrase], key: k,
+    return { ex, title: tr('Repite la frase'), sub: tr('En {a}: el acorde y cuatro notas', { a: keyName(k) }), ref: [...chordAndTonic(k, tone), ...phrase], key: k,
       targets, anyOct: s.anyOct, usesKey: true, seq: true };
   }
-  return { ex, title: `${ex === 'escala' ? 'Escala' : 'Arpegio'} de ${keyName(k)}`,
-    sub: `${full ? 'Una octava' : 'Cinco notas'}, sube y baja a tu ritmo; sostén cada nota hasta que se marque`,
+  return { ex, title: tr('{a} de {b}', { a: ex === 'escala' ? tr('Escala') : tr('Arpegio'), b: keyName(k) }),
+    sub: tr('{a}, sube y baja a tu ritmo; sostén cada nota hasta que se marque', { a: full ? tr('Una octava') : tr('Cinco notas') }),
     ref: chordAndTonic(k, tone), key: k, targets, anyOct: s.anyOct, rel: true, drone: true, usesKey: true, seq: true };
 }
 // Warm-up, in turns: a siren that follows a line (opening out from the middle of the range), a
@@ -162,12 +163,12 @@ function calentPrompt(r) {
     const tonic = s.lo + Math.max(0, Math.floor((sp - 7) / 3));
     const steps = [7, 5, 4, 2, 0];
     const targets = steps.map((x, i) => ({ m: tonic + x, k: 'cal', label: DEGREE[[4, 3, 2, 1, 0][i]], up: false }));
-    return { ex: 'calent', title: '5-4-3-2-1 hacia abajo', sub: 'En «u» o con los labios vibrando, ligado y suave; sostén cada nota hasta que se marque',
+    return { ex: 'calent', title: tr('5-4-3-2-1 hacia abajo'), sub: tr('En «u» o con los labios vibrando, ligado y suave; sostén cada nota hasta que se marque'),
       ref: targets.map((t, i) => ({ m: t.m, at: i * 0.5, dur: 0.45, tone })), targets, anyOct: true, noRecord: true, seq: true };
   }
   if (turn === 2) {
     const m = randInt(s.lo, Math.max(s.lo, s.hi - 3));
-    return { ex: 'calent', title: 'Desliza hasta la nota', sub: 'Empieza un poco más aguda, baja despacio hasta la franja y quédate', ref: [{ m, at: 0, dur: 1.2, tone }],
+    return { ex: 'calent', title: tr('Desliza hasta la nota'), sub: tr('Empieza un poco más aguda, baja despacio hasta la franja y quédate'), ref: [{ m, at: 0, dur: 1.2, tone }],
       targets: [{ m, k: 'cal', label: r.noteName(m) }], anyOct: true, noRecord: true };
   }
   // First siren in the middle third, the second a little wider, then the whole range minus one.
@@ -175,13 +176,13 @@ function calentPrompt(r) {
   const mid = (s.lo + s.hi) / 2;
   const half = sirens === 0 ? Math.max(1.5, sp / 6) : sirens === 1 ? Math.max(2, sp / 2 - 2) : Math.max(2, sp / 2 - 1);
   const from = Math.round(mid - half), to = Math.max(from + 3, Math.round(mid + half));
-  return { ex: 'calent', title: 'Sirena: sigue la línea', sub: 'Con los labios vibrando o en «u», sin cortar el sonido', ref: [{ m: from, at: 0, dur: 1, tone }],
+  return { ex: 'calent', title: tr('Sirena: sigue la línea'), sub: tr('Con los labios vibrando o en «u», sin cortar el sonido'), ref: [{ m: from, at: 0, dur: 1, tone }],
     targets: [], glide: { from, to }, noRecord: true };
 }
 // Cool-down: soft sirens down from the middle on a hum, at speaking volume. Never recorded.
 function coolPrompt(s) {
   const from = Math.round((s.lo + s.hi) / 2), to = Math.min(from - 3, s.lo + 1);
-  return { ex: 'enfriar', title: 'Vuelta a la calma', sub: '«Mmm» suave, a volumen de hablar, bajando desde el centro de tu voz', ref: [{ m: from, at: 0, dur: 1, tone: s.tone }],
+  return { ex: 'enfriar', title: tr('Vuelta a la calma'), sub: tr('«Mmm» suave, a volumen de hablar, bajando desde el centro de tu voz'), ref: [{ m: from, at: 0, dur: 1, tone: s.tone }],
     targets: [], glide: { from, to, once: true }, noRecord: true };
 }
 // The siren: hold 1.5 s, glide in 6 s, hold 1 s, and back in 6 s (unless `once`).

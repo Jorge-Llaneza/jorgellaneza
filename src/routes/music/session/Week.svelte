@@ -1,5 +1,7 @@
 <script>
   import { DAYS, DAY_SHORT, fmtMin } from './plan.js';
+  import { localeOf } from '#lib/lang.js';
+  import { tr } from './i18n.js';
 
   let { history, goalMinutes, today } = $props();
   const DAY_MIN = 300000; // a day counts for the streak from five minutes on
@@ -26,24 +28,24 @@
     while (enough(from - n)) n++;
     return n;
   });
-  const when = (t) => new Date(t).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+  const when = (t) => new Date(t).toLocaleDateString(localeOf('es'), { weekday: 'short', day: 'numeric', month: 'short' });
 </script>
 
 <section class="week" aria-labelledby="week-title">
-  <h2 id="week-title">Esta semana</h2>
-  <p class="week-total">{total ? `${fmtMin(total)} en ${days} ${days === 1 ? 'día' : 'días'}` : 'Aún nada esta semana.'}</p>
-  <div class="week-bars" role="img" aria-label="Minutos por día esta semana. {week.map(({ d, ms }) => `${DAYS[d.getDay()]}: ${Math.round(ms / 60000)} min`).join(', ')}">
+  <h2 id="week-title">{tr('Esta semana')}</h2>
+  <p class="week-total">{total ? tr('{a} en {days} {b}', { a: fmtMin(total), days, b: days === 1 ? tr('día') : tr('días') }) : tr('Aún nada esta semana.')}</p>
+  <div class="week-bars" role="img" aria-label={tr('Minutos por día esta semana. {a}', { a: week.map(({ d, ms }) => `${DAYS[d.getDay()]}: ${Math.round(ms / 60000)} min`).join(', ') })}>
     {#each week as { d, ms }}
       <div class={['wb', { today: key(d) === key(today) }]}><b>{ms ? Math.round(ms / 60000) : ''}</b><i class={ms >= goal * 0.95 ? 'goal' : 'part'} style:height="{(Math.min(1, ms / goal) * 78).toFixed(1)}px" style:border={ms ? null : '0'}></i><span>{DAY_SHORT[d.getDay()]}</span></div>
     {/each}
   </div>
-  <p class="hint" id="streak">{streak >= 2 ? `${streak} días seguidos tocando.` : ''}</p>
-  <h3>Últimas sesiones</h3>
+  <p class="hint" id="streak">{streak >= 2 ? tr('{streak} días seguidos tocando.', { streak }) : ''}</p>
+  <h3>{tr('Últimas sesiones')}</h3>
   <ol class="recent">
     {#each history.slice(-5).reverse() as h}
-      <li><span>{when(h.t)}{h.ear ? ' · oído' : ''}</span><b>{fmtMin(h.ms)}</b></li>
+      <li><span>{when(h.t)}{h.ear ? tr(' · oído') : ''}</span><b>{fmtMin(h.ms)}</b></li>
     {:else}
-      <li class="empty">Aún no hay ninguna. La primera se guarda al terminar.</li>
+      <li class="empty">{tr('Aún no hay ninguna. La primera se guarda al terminar.')}</li>
     {/each}
   </ol>
 </section>

@@ -1,6 +1,7 @@
 <script>
   import { clamp } from '#lib/math.js';
   import { signed, toneOf } from './theory.js';
+  import { tr } from './i18n.js';
 
   /** Cents per note as dots on a ±60 band, misses as crosses on the axis. */
   let { items, noteName } = $props();
@@ -11,7 +12,7 @@
 
 {#snippet strip(cents, cls)}<rect x={padL} y={y(cents)} width={w - padL - padR} height={y(-cents) - y(cents)} class={cls} />{/snippet}
 
-<svg id="x-chart" role="img" viewBox="0 0 {w} {h}" width={w} height={h} aria-label={'Desviación en cents de cada nota: ' + items.map((it) => `${noteName(it.target)} ${it.h ? signed(it.c) : 'fallada'}`).join(', ')}>
+<svg id="x-chart" role="img" viewBox="0 0 {w} {h}" width={w} height={h} aria-label={tr('Desviación en cents de cada nota: ') + items.map((it) => `${noteName(it.target)} ${it.h ? signed(it.c) : tr('fallada')}`).join(', ')}>
   {@render strip(25, 'band')}
   {@render strip(10, 'band-strong')}
   {#each [-50, -25, 0, 25, 50] as c}
@@ -20,8 +21,8 @@
   {/each}
   {#each items as it, i}
     {@const x = padL + step / 2 + i * step}
-    {#if it.h}<circle cx={x} cy={y(it.c)} r="6" class={['dot', toneOf(it.c), { late: !it.f }]}><title>{noteName(it.target)}: {signed(it.c)} cents{it.f ? '' : ' (no a la primera)'}{it.vib ? `, vibrato ±${Math.round(it.vib.amp)}` : ''}</title></circle>
-    {:else}<text {x} y={mid + 5} class="miss" text-anchor="middle">×<title>{noteName(it.target)}: no acertada</title></text>{/if}
+    {#if it.h}<circle cx={x} cy={y(it.c)} r="6" class={['dot', toneOf(it.c), { late: !it.f }]}><title>{tr('{a}: {b} cents{c}{d}', { a: noteName(it.target), b: signed(it.c), c: it.f ? '' : tr(' (no a la primera)'), d: it.vib ? tr(', vibrato ±{a}', { a: Math.round(it.vib.amp) }) : '' })}</title></circle>
+    {:else}<text {x} y={mid + 5} class="miss" text-anchor="middle">×<title>{tr('{a}: no acertada', { a: noteName(it.target) })}</title></text>{/if}
     <text {x} y={h - 2} class="xl" text-anchor="middle">{noteName(it.target, false)}</text>
   {/each}
 </svg>

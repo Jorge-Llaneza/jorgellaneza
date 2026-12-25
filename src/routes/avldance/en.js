@@ -1,0 +1,26 @@
+// English for every text of this app. The key is the text as it is in the code.
+export default {
+  'Tres bailarines hacen una rotación AVL a la derecha al ritmo de un perreo sintetizado: 10 ← 20 ← 30 pasa a 10 ← 20 → 30.': 'Three dancers act out an AVL right rotation to a synthesized perreo beat: 10 ← 20 ← 30 becomes 10 ← 20 → 30.',
+  'Una rotación AVL bailada en el Joker, con perreo sintetizado en el navegador.': 'An AVL rotation danced at the Joker, with perreo synthesized in the browser.',
+  'Volver a jorgellaneza.es': 'Back to jorgellaneza.es',
+  'AVL Dembow en el Joker': 'AVL Dembow at the Joker',
+  '10 ← 20 ← 30 pasa a 10 ← 20 → 30. El brazo que apunta es la flecha.': '10 ← 20 ← 30 becomes 10 ← 20 → 30. The pointing arm is the arrow.',
+  'Audio no disponible aquí': 'No audio here',
+  '▶ Dale play (con música)': '▶ Dale play (with music)',
+  '⏸ Pausa': '⏸ Pause',
+  '▶ Seguir': '▶ Resume',
+  'No se pudo cargar Three.js o WebGL no está disponible en este navegador.': 'Three.js could not be loaded, or WebGL is not available in this browser.',
+  'Caso RR · inserción 10, 20, 30': 'RR case · insert 10, 20, 30',
+  'Desbalanceado: FB(10) = +2': 'Unbalanced: BF(10) = +2',
+  'Rotación simple a la izquierda → 20 sube': 'Single left rotation → 20 moves up',
+  'Rotación a la derecha · 10 ← 20 ← 30': 'Right rotation · 10 ← 20 ← 30',
+  'Desbalanceado: 10 ← 20 ← 30': 'Unbalanced: 10 ← 20 ← 30',
+  'Balanceado: 10 ← 20 → 30': 'Balanced: 10 ← 20 → 30',
+  'Caso LR · inserción 30, 10, 20': 'LR case · insert 30, 10, 20',
+  'Desbalanceado en zigzag: FB(30) = −2': 'Unbalanced zigzag: BF(30) = −2',
+  'Rotación doble izquierda-derecha → 20 sube': 'Left-right double rotation → 20 moves up',
+  'Caso RL · inserción 10, 30, 20': 'RL case · insert 10, 30, 20',
+  'Desbalanceado en zigzag: FB(10) = +2': 'Unbalanced zigzag: BF(10) = +2',
+  'Rotación doble derecha-izquierda → 20 sube': 'Right-left double rotation → 20 moves up',
+  'FB ': 'BF '
+};

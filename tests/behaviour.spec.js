@@ -18,7 +18,7 @@ async function play(pages, cfg, seed) {
 }
 
 for (const [path, cfg] of Object.entries(APPS)) {
-	if (cfg.moved) continue; // compared in pages.spec.js: they leave as soon as they load
+	if (cfg.moved || cfg.changed) continue; // compared in pages.spec.js: they leave as soon as they load
 	const saves = cfg.saves ?? [null];
 	for (const [i, data] of saves.entries()) for (let seed = 1; seed <= (cfg.still ? 1 : SEEDS); seed++) {
 		test(`${path} data ${i} seed ${seed}`, async ({ browser }) => {

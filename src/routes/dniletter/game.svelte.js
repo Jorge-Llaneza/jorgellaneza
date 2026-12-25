@@ -3,6 +3,8 @@ import { LETTERS, typedLetter } from '#lib/dni/dni.js';
 import { mean, median, sum } from '#lib/math.js';
 import { rand, shuffle } from '#lib/random.js';
 import { saveJSON } from '#lib/saved.js';
+import { decimal } from '#lib/lang.js';
+import { tr } from './i18n.js';
 
 const STORE_KEY = 'dniletter.v1';
 const SPRINT_MS = 60000;
@@ -12,13 +14,13 @@ const NEXT_DELAY_OK = 160;
 const NEXT_DELAY_BAD = 1100;
 const EMA_ALPHA = 0.3;
 
-const MODES = { round: 'Ronda de 23', sprint: 'Sprint 60 s', weak: 'Puntos flojos' };
+const MODES = { round: tr('Ronda de 23'), sprint: tr('Sprint 60 s'), weak: tr('Puntos flojos') };
 const ALL = Array.from({ length: 23 }, (_, r) => r);
 
 const emptyStats = () => ({ perR: ALL.map(() => ({ n: 0, err: 0, ema: null })), best: {} });
 
 export const shortTime = (ms) => (ms == null ? '—' : ms < 10000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(1) + ' s');
-export const totalTime = (ms) => (ms / 1000).toFixed(2).replace('.', ',') + ' s';
+export const totalTime = (ms) => decimal((ms / 1000).toFixed(2)) + ' s';
 
 /** A random 8-digit DNI number whose remainder mod 23 is `r`. */
 const dniFor = (r) => String(rand(Math.floor((99999999 - r) / 23) + 1) * 23 + r).padStart(8, '0');
@@ -39,7 +41,7 @@ class Round {
     this.mode = mode;
     this.src = src;
     this.game = game;
-    this.title = MODES[mode] + (src === 'dni' ? ' · DNI entero' : '');
+    this.title = MODES[mode] + (src === 'dni' ? tr(' · DNI entero') : '');
     this.queue = mode === 'round' ? shuffle(ALL.slice()) : [];
   }
   start() {
@@ -118,7 +120,7 @@ export class Game {
   save() { saveJSON(STORE_KEY, this.stats); }
   best(mode) { return this.stats.best[mode + '_' + this.source]; }
   clear() {
-    if (!confirm('¿Borrar tiempos, fallos y mejores marcas?')) return;
+    if (!confirm(tr('¿Borrar tiempos, fallos y mejores marcas?'))) return;
     this.stats = emptyStats();
     this.save();
   }

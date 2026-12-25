@@ -1,6 +1,6 @@
 import { account } from '#lib/account.js';
 import { pick, shuffled } from '#lib/random.js';
-import { Answer, cardsWithIds, DAY, HOUR, MIN, Session, StudyBase, withIds } from './base.svelte.js';
+import { Answer, cardsWithIds, DAY, HOUR, MIN, Session, StudyBase, translateBank, withIds } from './base.svelte.js';
 
 /* Repetición espaciada, cajas 0-6. Un fallo vuelve a los 10 minutos (y una vez más en la misma sesión).
    Un acierto no vuelve antes de 20 horas: «Seguro» salta al menos a la caja 3 (3 días), «Dudo» al menos a la
@@ -14,10 +14,11 @@ const STEP = [0, 10 * MIN, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY];
  *
  * `spec` describe la app:
  *   key, settings, extraState   clave guardada, ajustes iniciales y campos propios del progreso
- *   T                           textos del idioma (es.js / en.js)
+ *   T                           textos del idioma (texts.js: es.js o en.js)
  *   X                           textos propios: primeros pasos, talleres, notas del simulacro
  *   topics                      { clave: { name, short, color } }, en orden
  *   questions, cards            banco [{t, q, o, a, e, c?, m?, ns?…}] y flashcards [[tema, anverso, reverso]]
+ *   bank, tr                    traducción del banco (translateBank) y el `tr` de la app, para el origen de cada pregunta (`x`)
  *   generators                  { clave: { t, name, desc, make } }
  *   labs                        [{ title, topics }]: cómo se agrupan los talleres; ownLab: clave del que no es un generador
  *   isMeta                      opciones que van siempre al final («None of…»)
@@ -27,9 +28,10 @@ export class Study extends StudyBase {
   lab = $state.raw(null);   // ejercicio del taller
 
   constructor(spec) {
-    super({ ...spec, questions: withIds(spec.questions), cards: cardsWithIds(spec.cards), extraState: { gen: {}, ...spec.extraState } });
+    super({ ...spec, ...translateBank(withIds(spec.questions), cardsWithIds(spec.cards), spec.bank), extraState: { gen: {}, ...spec.extraState } });
     this.T = spec.T;
     this.X = spec.X;
+    this.tr = spec.tr;
     this.generators = spec.generators;
     this.genKeys = Object.keys(spec.generators);
   }

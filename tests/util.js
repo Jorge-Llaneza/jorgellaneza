@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { world } from './world.js';
 import { NOW } from './apps.js';
+import { writtenIn } from '../src/lib/lang.js';
 
 export const OLD = 'http://localhost:4801', NEW = 'http://localhost:' + (process.env.PORT || 4802);
 
@@ -18,6 +19,10 @@ export async function openBoth(browser, path, { seed = 1, data = null, now = NOW
 			await r.fulfill({ body, contentType: own ? 'text/javascript' : 'text/html; charset=utf-8' });
 		});
 		await context.addInitScript(world, { now, seed, data, mic, skip });
+		if (base === NEW) {
+			// The old site had each page in one language.
+			await context.addCookies([{ name: 'lang', value: writtenIn(path.replace(/(.)\/$/, '$1')), url: NEW }]);
+		}
 		const page = await context.newPage();
 		page.setDefaultTimeout(60_000);
 		await page.goto(base + path);

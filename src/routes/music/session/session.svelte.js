@@ -5,9 +5,10 @@ import { saveJSON } from '#lib/saved.js';
 import { Metronome } from './metronome.svelte.js';
 import { DEFAULT_PLAN, HISTORY_MAX, OVER_CAP, PLAN_V, clone, fitPlan, fmtClock, fmtM, num, planTotal, upgradePlan } from './plan.js';
 import { createSound } from './sound.js';
+import { tr } from './i18n.js';
 
 const STORE_KEY = 'music-session-v1';
-export const TITLE = 'Sesión · una hora de piano por etapas';
+export const TITLE = tr('Sesión · una hora de piano por etapas');
 
 const defaults = () => ({
   planV: PLAN_V,
@@ -42,7 +43,7 @@ const FIELDS = {
   low: (v) => clamp(Math.round(num(v) * 2) / 2, 0, 180),
   emerg: (v) => clamp(Math.round(num(v) * 2) / 2, 0, 60),
   w: (v) => clamp(num(v), 0, 1),
-  name: (v) => v.trim() || 'Etapa',
+  name: (v) => v.trim() || tr('Etapa'),
   what: (v) => v.trim(),
   fixed: (v) => v,
 };
@@ -275,8 +276,8 @@ export class Practice {
     if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
     if (settings.notify && document.hidden && canNotify() && Notification.permission === 'granted') {
       try {
-        new Notification(nxt ? `Ahora: ${nxt.name}` : 'Sesión terminada', {
-          body: nxt ? `${st.name} ha terminado. ${fmtM(nxt.min)} min de ${nxt.name.toLowerCase()}.` : `${st.name} ha terminado.`,
+        new Notification(nxt ? tr('Ahora: {name}', { name: nxt.name }) : tr('Sesión terminada'), {
+          body: nxt ? tr('{name} ha terminado. {a} min de {b}.', { name: st.name, a: fmtM(nxt.min), b: nxt.name.toLowerCase() }) : tr('{name} ha terminado.', { name: st.name }),
           icon: 'icon-192.png', tag: 'music-session',
         });
       } catch (e) { /* some browsers only allow notifications from a service worker */ }
@@ -316,7 +317,7 @@ export class Practice {
   }
   tick() {
     this.time = Date.now();
-    this.title = this.run.seg == null ? `En pausa · ${this.stage.name}` : `${this.clock} · ${this.stage.name}`;
+    this.title = this.run.seg == null ? tr('En pausa · {name}', { name: this.stage.name }) : `${this.clock} · ${this.stage.name}`;
   }
   /** Counting down shows the second we're in (ceil); overtime counts up whole seconds. */
   get clock() {
@@ -363,7 +364,7 @@ export class Practice {
     try {
       if (!run) { navigator.mediaSession.playbackState = 'none'; return; }
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: this.stage.name, artist: `Sesión de piano · etapa ${run.idx + 1} de ${run.stages.length}`,
+        title: this.stage.name, artist: tr('Sesión de piano · etapa {a} de {length}', { a: run.idx + 1, length: run.stages.length }),
         artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
       });
       navigator.mediaSession.playbackState = run.seg == null ? 'paused' : 'playing';

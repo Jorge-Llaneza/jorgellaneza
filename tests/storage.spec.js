@@ -162,7 +162,7 @@ test('every synced key is accepted by the Firestore rules', () => {
 test('konjugation progress goes up and comes down on another device', async ({ browser }) => {
 	const fake = firestore(), saved = JSON.stringify({ xp: 70 });
 	const device = async (data) => {
-		const context = await browser.newContext();
+		const context = await browser.newContext({ locale: 'en-GB' });
 		await context.route((u) => u.origin !== NEW, (r) => fake.route(r));
 		await context.addInitScript((d) => { if (!localStorage.__t) { localStorage.__t = 1; for (const k in d) localStorage.setItem(k, d[k]); } }, data);
 		const page = await context.newPage();

@@ -10,7 +10,8 @@ import { drive } from './driver.js';
 import { openBoth, settle, step, OLD, NEW } from './util.js';
 
 /** Tags of the raw HTML, in no particular order. */
-const head = (html, url) => {
+const head = (page, url) => {
+	const html = page.replace(/\d+ (verbos|sustantivos|palabras)/g, 'N $1'); // the lists keep growing
 	const attrs = (t) => Object.fromEntries([...t.matchAll(/([\w:-]+)="([^"]*)"/g)].map((m) => [m[1], m[2].replace(/&(#39|apos|rsquo|amp|quot);/g, (_, e) => ({ '#39': "'", apos: "'", rsquo: '’', amp: '&', quot: '"' })[e])]));
 	const h = html.match(/<head[\s\S]*?<\/head>/)[0];
 	const title = h.match(/<title>([\s\S]*?)<\/title>/)[1].replace('&rsquo;', '’').replace('&amp;', '&');
@@ -21,7 +22,7 @@ const head = (html, url) => {
 };
 
 test('head, language and icons of every page', async ({ request }) => {
-	for (const p of Object.keys(APPS)) {
+	for (const p of Object.keys(APPS).filter((k) => !APPS[k].changed)) {
 		const [a, b] = await Promise.all([OLD, NEW].map(async (base) => head(await (await request.get(base + p)).text(), base + p)));
 		expect(b, p).toEqual(a);
 	}
@@ -36,12 +37,14 @@ test('pages that moved still send visitors on', async ({ request }) => {
 	}
 });
 
-test('an address that does not exist gets the 404 page, at any depth', async ({ browser, request }) => {
-	const [a, b] = await Promise.all([OLD, NEW].map((x) => request.get(x + '/music/nope/deeper')));
-	expect([a.status(), b.status()]).toEqual([404, 404]);
-	const pages = await openBoth(browser, '/music/nope/deeper');
-	const [x, y] = await step(pages, () => [window.__w.dom(), getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector('h1')).fontSize]);
-	expect(y).toEqual(x);
+test('an address that does not exist gets the 404 page, at any depth', async ({ page }) => {
+	for (const [lang, heading] of [['en', 'Dead Air'], ['es', 'Silencio en antena']]) {
+		await page.context().addCookies([{ name: 'lang', value: lang, url: NEW }]);
+		expect((await page.goto(NEW + '/music/nope/deeper')).status()).toBe(404);
+		await expect(page.locator('h1:visible')).toHaveText(heading);
+		await expect(page.locator('p:visible')).toHaveCount(1);
+		await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(43, 43, 43)');
+	}
 });
 
 test('files served as they are, teaching/ included, are the same bytes', () => {
@@ -115,7 +118,7 @@ const LOOKS = [
 	{ name: 'phone dark', viewport: { width: 375, height: 740 }, colorScheme: 'dark', hasTouch: true, isMobile: true, reducedMotion: 'reduce' }
 ];
 for (const [p, cfg] of Object.entries(APPS)) {
-	if (cfg.moved) continue;
+	if (cfg.moved || cfg.changed) continue;
 	for (const { name, ...look } of LOOKS) {
 		test(`look of ${p} ${name}`, async ({ browser }) => {
 			const saves = cfg.saves ?? [null];

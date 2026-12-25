@@ -1,4 +1,5 @@
 import { mod } from '#lib/math.js';
+import { tr } from './i18n.js';
 
 // ---------- names and pitches ----------
 export const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
@@ -21,13 +22,13 @@ export const GROUPS = {
 // become reference points once they are mastered themselves.
 export const LANDMARKS = { t: ['G4', 'C4', 'C5', 'G5', 'C6'], b: ['F3', 'C4', 'C3', 'F2', 'C2'] };
 export const MARK_NAMES = {
-  tC4: 'middle %', bC4: 'middle %', tG4: 'the % line', bF3: 'the % line',
-  tC5: 'the % in space 3', bC3: 'the % in space 2', tG5: 'the % just above the staff', bF2: 'the % just below the staff',
-  tC6: 'the % on ledger line 2', bC2: 'the % on ledger line 2',
+  tC4: tr('middle %'), bC4: tr('middle %'), tG4: tr('the % line'), bF3: tr('the % line'),
+  tC5: tr('the % in space 3'), bC3: tr('the % in space 2'), tG5: tr('the % just above the staff'), bF2: tr('the % just below the staff'),
+  tC6: tr('the % on ledger line 2'), bC2: tr('the % on ledger line 2'),
 };
 export const MARK_SPOTS = {
-  tG4: 'on line 2, where the clef curls', bF3: "on line 4, between the clef's dots",
-  tC4: 'middle %, on the ledger line just below the staff', bC4: 'middle %, on the ledger line just above the staff',
+  tG4: tr('on line 2, where the clef curls'), bF3: tr('on line 4, between the clef\'s dots'),
+  tC4: tr('middle %, on the ledger line just below the staff'), bC4: tr('middle %, on the ledger line just above the staff'),
 };
 
 // Key signatures by number of sharps (+) or flats (-), and where each sign sits on the staff.
@@ -87,13 +88,13 @@ export function describePos(it) {
   const off = it.d - STAFF_REF[it.clef];
   if (off < -1) {
     const n = Math.floor(-off / 2);
-    return off % 2 === 0 ? `on ledger line ${n} below the staff` : `under ledger line ${n} below the staff`;
+    return off % 2 === 0 ? tr('on ledger line {n} below the staff', { n }) : tr('under ledger line {n} below the staff', { n });
   }
   if (off > 9) {
     const n = Math.floor((off - 8) / 2);
-    return off % 2 === 0 ? `on ledger line ${n} above the staff` : `over ledger line ${n} above the staff`;
+    return off % 2 === 0 ? tr('on ledger line {n} above the staff', { n }) : tr('over ledger line {n} above the staff', { n });
   }
-  return off % 2 === 0 ? `on line ${off / 2 + 1} from the bottom` : `in space ${(off + 1) / 2} from the bottom`;
+  return off % 2 === 0 ? tr('on line {a} from the bottom', { a: off / 2 + 1 }) : tr('in space {a} from the bottom', { a: (off + 1) / 2 });
 }
 
 // Spell a played pitch with the letter closest to the note asked for, so a black key next to the

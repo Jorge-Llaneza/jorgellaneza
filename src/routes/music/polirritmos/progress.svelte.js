@@ -3,6 +3,7 @@ import { clamp } from '#lib/math.js';
 import { saveJSON } from '#lib/saved.js';
 import { HARD, ORDER, stepsFor } from './course.js';
 import * as PR from './engine.js';
+import { tr } from './i18n.js';
 
 const KEY = 'polirritmos-v1';
 const LAT_KEY = 'polirritmos-lat'; // per device: depends on its headphones and screen
@@ -75,11 +76,11 @@ export class Progress {
     const run = log.slice(-6), stuck = run.length === 6 && run.every((l) => !l.ok && l.id === cur);
     const others = ids.some((id) => this.learned(id) && id !== cur);
     const open = cur && !(stuck && others) && (fresh < NEW_PER_DAY || this.started(cur));
-    if (due && !(open && log[log.length - 1]?.r)) return { id: due, step: this.reviewStep(due), why: 'Toca repasarlo' };
-    if (open) return this.started(cur) || cur === at ? { id: cur, step: this.pending(cur), why: 'Sigues con este' } : { id: cur, step: null, why: 'Nuevo en la ruta' };
+    if (due && !(open && log[log.length - 1]?.r)) return { id: due, step: this.reviewStep(due), why: tr('Toca repasarlo') };
+    if (open) return this.started(cur) || cur === at ? { id: cur, step: this.pending(cur), why: tr('Sigues con este') } : { id: cur, step: null, why: tr('Nuevo en la ruta') };
     const far = (id) => (this.item(id).top || 0) / PR.parse(id).goal;
     const low = ids.filter((id) => this.learned(id) && id !== at).sort((a, b) => far(a) - far(b))[0] || ORDER[0];
-    return { id: low, step: this.reviewStep(low), rest: !stuck, why: stuck ? 'Descansa del otro y sube el tempo de este' : 'Por hoy está hecho. Si quieres más, sube el tempo de este' };
+    return { id: low, step: this.reviewStep(low), rest: !stuck, why: stuck ? tr('Descansa del otro y sube el tempo de este') : tr('Por hoy está hecho. Si quieres más, sube el tempo de este') };
   }
 
   /** Notes down a finished take. climb: the faster tempo to try next, 0 if there is none. */
@@ -98,22 +99,22 @@ export class Progress {
     if (!was && this.learned(id)) {
       Object.assign(it, { box: 0, due: dayStart(1), rev: 0, done: Date.now() });
       climb = faster();
-      note = 'Has superado todos los ejercicios. Mañana lo repasas: si sale sin guía otro día, está aprendido.';
+      note = tr('Has superado todos los ejercicios. Mañana lo repasas: si sale sin guía otro día, está aprendido.');
     } else if (was && hard) {
       if (pass) {
         climb = faster();
-        if (climb) { it.bpm = climb; note = `La próxima vez, a ${climb}.`; } else note = 'Está en su tempo meta.';
+        if (climb) { it.bpm = climb; note = tr('La próxima vez, a {climb}.', { climb }); } else note = tr('Está en su tempo meta.');
         if (wasDue) {
           it.rev = (it.rev || 0) + 1;
           it.box = Math.min((it.box || 0) + 1, DAYS.length - 1);
           it.due = dayStart(DAYS[it.box]);
-          note += ` Repaso en ${DAYS[it.box]} días.`;
+          note += tr(' Repaso en {a} días.', { a: DAYS[it.box] });
         }
       } else if (wasDue) {
         it.bpm = Math.max(Math.min(p.bpm0, bpm), Math.round(bpm * 0.92));
         it.box = Math.max((it.box || 0) - 1, 0);
         it.due = dayStart(1);
-        note = `Mañana lo repasas, a ${it.bpm} pulsos/min.`;
+        note = tr('Mañana lo repasas, a {bpm} pulsos/min.', { bpm: it.bpm });
       }
     }
     this.save();

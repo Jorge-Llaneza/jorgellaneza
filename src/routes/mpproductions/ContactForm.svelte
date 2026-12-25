@@ -1,4 +1,6 @@
 <script>
+  import { tr } from './i18n.js';
+
   let state = $state('idle');        // idle, sending, sent or failed
 
   async function onsubmit(e) {
@@ -22,19 +24,19 @@
     <input type="hidden" name="subject" value="New message from MP Productions site">
     <input type="checkbox" name="botcheck" class="hidden-field" tabindex="-1" autocomplete="off">
     <div class="field">
-      <label for="name">Name</label>
+      <label for="name">{tr('Name')}</label>
       <input type="text" id="name" name="name" required>
     </div>
     <div class="field">
-      <label for="email">Email</label>
+      <label for="email">{tr('Email')}</label>
       <input type="email" id="email" name="email" required>
     </div>
     <div class="field">
-      <label for="message">Message</label>
+      <label for="message">{tr('Message')}</label>
       <textarea id="message" name="message" rows="5" required></textarea>
     </div>
-    <button type="submit" class="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send message'}</button>
+    <button type="submit" class="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? tr('Sending…') : tr('Send message')}</button>
   </form>
 {/if}
-{#if state === 'sent'}<p class="form-note" role="status">Thanks — your message is in. We'll get back to you soon.</p>
-{:else if state === 'failed'}<p class="form-note error" role="status">Something went wrong sending your message. Please email us directly.</p>{/if}
+{#if state === 'sent'}<p class="form-note" role="status">{tr('Thanks — your message is in. We\'ll get back to you soon.')}</p>
+{:else if state === 'failed'}<p class="form-note error" role="status">{tr('Something went wrong sending your message. Please email us directly.')}</p>{/if}

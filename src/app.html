@@ -2,6 +2,19 @@
 <html lang="%lang%">
 <head>
   <meta charset="utf-8">
+  <script>
+    // The visitor's language: the one they chose, or the first of the browser's that the site has.
+    // A page about to be translated stays hidden until it is (4 s at most, in case that never comes).
+    (function (html) {
+      var chosen = /(?:^|; )lang=(es|en)/.exec(document.cookie);
+      var own = (navigator.languages || [navigator.language]).map(function (l) { return l.slice(0, 2); }).filter(function (l) { return l === 'es' || l === 'en'; });
+      html.dataset.lang = chosen ? chosen[1] : own[0] || 'en';
+      if (%translated% && html.dataset.lang !== html.lang) {
+        html.style.visibility = 'hidden';
+        setTimeout(function () { html.style.visibility = ''; }, 4000);
+      }
+    })(document.documentElement);
+  </script>
   %sveltekit.head%
 </head>
 <body>

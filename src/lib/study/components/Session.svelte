@@ -15,7 +15,7 @@
 </script>
 
 {#if P.note && P.i === 0}<div class="card mnemo" style="margin-top:0">{P.note}</div>{/if}
-<div class="row" style="justify-content:space-between"><TopicPill topic={app.topics[q.t]} /><span class="small muted">{P.i + 1}/{P.items.length} · {q.gen ? T.generated : q.again ? T.retry : seen ? T.seenTimes(seen) : T.fresh}{q.x ? ` · ${q.x}` : ''}</span></div>
+<div class="row" style="justify-content:space-between"><TopicPill topic={app.topics[q.t]} /><span class="small muted">{P.i + 1}/{P.items.length} · {q.gen ? T.generated : q.again ? T.retry : seen ? T.seenTimes(seen) : T.fresh}{q.x ? ` · ${app.tr(q.x)}` : ''}</span></div>
 <div class="bar" style="margin:8px 0 4px"><i style:width="{P.i / P.items.length * 100}%"></i></div>
 <div class="card"><QuestionText {app} {q} /><Options {q} order={A.order} sel={A.sel} letters={T.letters} done={A.done} onpick={(i) => A.pick(i)} />
   {#if A.done}

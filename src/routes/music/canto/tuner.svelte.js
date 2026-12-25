@@ -2,6 +2,7 @@ import { median, sd } from '#lib/math.js';
 import { freqOf } from '#lib/music/sound.js';
 import { Stage } from './stage.svelte.js';
 import { Stretch } from './voice.js';
+import { tr } from './i18n.js';
 
 /** Free tuner: nearest note, cents, Hz and vibrato; measures the range. */
 export class Tuner extends Stage {
@@ -13,9 +14,9 @@ export class Tuner extends Stage {
 
   constructor(app) {
     super(app, true);
-    this.title = 'Canta lo que quieras';
-    this.eyebrow = 'Afinador libre';
-    this.sub = 'Te digo qué nota es, cuánto te desvías y si hay vibrato';
+    this.title = tr('Canta lo que quieras');
+    this.eyebrow = tr('Afinador libre');
+    this.sub = tr('Te digo qué nota es, cuánto te desvías y si hay vibrato');
     this.trace.draw(null);
     this.listen();
   }
@@ -46,10 +47,10 @@ export class Tuner extends Stage {
   /** The note just held is the lowest ('lo') or the highest ('hi') comfortable one. */
   measure(which) {
     const { stable: n, settings: s, noteName } = this, low = which === 'lo';
-    if (n == null) { this.measured = 'Sostén la nota un momento y vuelve a pulsar.'; return; }
+    if (n == null) { this.measured = tr('Sostén la nota un momento y vuelve a pulsar.'); return; }
     // Two semitones of margin below and three above: the top is where pushing starts.
     if (low) this.store.setRange(Math.min(n + 2, s.hi - 5), s.hi);
     else this.store.setRange(s.lo, Math.max(n - 3, s.lo + 5));
-    this.measured = `${low ? 'Grave' : 'Aguda'}: ${noteName(n)}. Tu rango queda de ${noteName(s.lo)} a ${noteName(s.hi)} (${low ? 'dos' : 'tres'} semitonos de margen).`;
+    this.measured = tr('{a}: {b}. Tu rango queda de {c} a {d} ({e} semitonos de margen).', { a: low ? tr('Grave') : tr('Aguda'), b: noteName(n), c: noteName(s.lo), d: noteName(s.hi), e: low ? tr('dos') : tr('tres') });
   }
 }

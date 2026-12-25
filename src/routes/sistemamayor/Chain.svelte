@@ -1,6 +1,7 @@
 <script>
   import Progress from './Progress.svelte';
   import Seconds from './Seconds.svelte';
+  import { tr } from './i18n.js';
 
   let { chain } = $props();
   const { group, step, results } = $derived(chain);
@@ -18,7 +19,7 @@
 
   {#if step !== null}
   <div class="card">
-    <span class="card-tag">Secuencia</span>
+    <span class="card-tag">{tr('Secuencia')}</span>
     <div class="number">{group[step][0]}</div>
     <div class="chain-dots">
       {#each group as _, i}<span class={['chain-dot', { 'is-active': i === step, 'is-done': i < step }]}></span>{/each}
@@ -33,10 +34,10 @@
       <span class="chain-row-answer">{#if results && !results[i]}{num}: {word}{/if}</span>
     </div>
     {/each}
-    <button type="submit" class="btn btn-small">Comprobar</button>
+    <button type="submit" class="btn btn-small">{tr('Comprobar')}</button>
   </form>
 
-  <p class={['feedback', results && (allRight ? 'good' : 'bad')]} aria-live="polite">{#if results}{allRight ? 'Las 4 correctas' : 'Revisa los fallos'}{/if}</p>
+  <p class={['feedback', results && (allRight ? 'good' : 'bad')]} aria-live="polite">{#if results}{allRight ? tr('Las 4 correctas') : tr('Revisa los fallos')}{/if}</p>
 
-  <Seconds bind:value={chain.seconds} max={5} name="Entre números" label="Tiempo entre números" />
+  <Seconds bind:value={chain.seconds} max={5} name={tr('Entre números')} label={tr('Tiempo entre números')} />
 </section>

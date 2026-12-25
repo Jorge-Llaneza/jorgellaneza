@@ -186,7 +186,7 @@ export function world({ now, seed, data, mic, skip }) {
 	W.root = () => document.querySelector('body > div[style="display: contents"]') || document.body;
 	W.dom = () => {
 		const out = [];
-		out.push('html ' + [...document.documentElement.attributes].map((a) => a.name + '=' + a.value).sort().join(' '));
+		out.push('html ' + [...document.documentElement.attributes].filter((a) => a.name !== 'data-lang' && !(a.name === 'style' && !a.value)).map((a) => a.name + '=' + a.value).sort().join(' '));
 		out.push('body ' + document.body.className + ' ' + document.body.style.cssText, 'title ' + document.title, 'hash ' + location.hash);
 		const root = W.root();
 		for (const c of root.childNodes) ser(c, out);

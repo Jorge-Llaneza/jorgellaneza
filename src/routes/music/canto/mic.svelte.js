@@ -1,6 +1,7 @@
 import KV from '#lib/kv.js';
 import { clamp, mean, median } from '#lib/math.js';
 import { detectPitch } from '#lib/music/pitch.js';
+import { tr } from './i18n.js';
 
 // The voicing threshold follows the room: four times the noise floor, between −48 and −40 dBFS.
 const VOICED_MIN = 0.004, VOICED_MAX = 0.01;
@@ -47,7 +48,7 @@ export class Mic {
   }
   async open() {
     if (!navigator.mediaDevices?.getUserMedia) {
-      this.line = { text: 'Este navegador no deja usar el micrófono aquí (hace falta HTTPS).', warn: true };
+      this.line = { text: tr('Este navegador no deja usar el micrófono aquí (hace falta HTTPS).'), warn: true };
       return false;
     }
     const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
@@ -79,14 +80,14 @@ export class Mic {
       const track = stream.getAudioTracks()[0];
       track?.addEventListener('ended', () => this.lost(track));
       this.using = track ? { id: track.getSettings?.().deviceId, label: track.label || '' } : null;
-      this.line = { text: 'Escuchando: ' + (track?.label || 'micrófono') + '.' + (fellBack ? ' El micrófono que elegiste no está conectado: uso el predeterminado.' : ''), warn: false };
+      this.line = { text: tr('Escuchando: ') + (track?.label || tr('micrófono')) + '.' + (fellBack ? tr(' El micrófono que elegiste no está conectado: uso el predeterminado.') : ''), warn: false };
       this.list().catch(() => {});
       return true;
     } catch (err) {
       if (this.stream) this.stop();
       this.line = { warn: true, text: err?.name === 'NotAllowedError'
-        ? 'No me has dado permiso para el micrófono. Permítelo en la barra de direcciones y vuelve a empezar.'
-        : 'No encuentro micrófono: ' + (err?.message || 'error desconocido') };
+        ? tr('No me has dado permiso para el micrófono. Permítelo en la barra de direcciones y vuelve a empezar.')
+        : tr('No encuentro micrófono: ') + (err?.message || tr('error desconocido')) };
       return false;
     }
   }
@@ -107,7 +108,7 @@ export class Mic {
   lost(track) {
     if (!this.stream?.getAudioTracks().includes(track)) return;
     this.stop();
-    this.line = { text: 'El micrófono se ha desconectado. Conéctalo o elige otro y sigue.', warn: true };
+    this.line = { text: tr('El micrófono se ha desconectado. Conéctalo o elige otro y sigue.'), warn: true };
     this.onlost();
   }
   /** Closes it in a while, if it's still not needed by then. */

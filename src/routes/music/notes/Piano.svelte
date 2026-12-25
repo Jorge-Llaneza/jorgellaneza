@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { groupsFor, midiOf } from './theory.js';
+  import { tr } from './i18n.js';
 
   let { trainer, round } = $props();
 
@@ -43,7 +44,7 @@
 
 <div class="piano-wrap" bind:this={wrap}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="piano" aria-label="Piano keyboard" style:min-width="{whites.length * 26}px">
+  <div class="piano" aria-label={tr('Piano keyboard')} style:min-width="{whites.length * 26}px">
     {#each keys as k}<div class={[k.kind, round.flash[k.midi], { down: down[k.midi], hint: round.hint === k.midi }]} style:left={k.left} style:width={k.width} bind:this={els[k.midi]} onpointerdown={(e) => press(e, k.midi)}>{k.text}</div>{/each}
   </div>
 </div>

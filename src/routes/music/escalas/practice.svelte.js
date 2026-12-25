@@ -7,13 +7,15 @@ import { review } from './review.js';
 import { createSound } from './sound.js';
 import { climb, kindOf, ladderBpm, ladderKey } from './spec.js';
 import { Take } from './take.svelte.js';
+import { lang } from '#lib/lang.js';
+import { tr } from './i18n.js';
 
 const HISTORY_MAX = 400;
 const STORE_KEY = 'escalas-v1';
 const defaults = () => ({
   settings: {
     keys: KEYS.map((k) => k.id), hands: ['r'], octs: 2, dir: 'updown', subs: [2],
-    bpmMin: 60, bpmMax: 90, metro: 'always', names: 'solfege', sound: false,
+    bpmMin: 60, bpmMax: 90, metro: 'always', names: lang === 'en' ? 'letters' : 'solfege', sound: false,
     dyns: ['mf'], shape: 'flat', kinds: ['major'], arts: ['legato'], tempoMode: 'random',
   },
   history: [],
@@ -39,12 +41,12 @@ function load() {
 class Keyboard extends Midi {
   message = $derived.by(() => {
     const { names: n } = this;
-    if (this.error === 'denied') return { warn: true, blocked: true, text: 'El navegador ha bloqueado el acceso al MIDI. Dale permiso desde el candado de la barra de direcciones y recarga.' };
-    if (this.error) return { warn: true, blocked: true, text: 'No he podido abrir el MIDI. Comprueba que ningún otro programa esté usando el teclado y recarga.' };
-    if (!this.ready) return { blocked: true, text: 'Pidiendo acceso al MIDI…' };
+    if (this.error === 'denied') return { warn: true, blocked: true, text: tr('El navegador ha bloqueado el acceso al MIDI. Dale permiso desde el candado de la barra de direcciones y recarga.') };
+    if (this.error) return { warn: true, blocked: true, text: tr('No he podido abrir el MIDI. Comprueba que ningún otro programa esté usando el teclado y recarga.') };
+    if (!this.ready) return { blocked: true, text: tr('Pidiendo acceso al MIDI…') };
     // Bluetooth MIDI adds tens of ms of jitter, which would read as uneven timing.
-    if (n.some((x) => /bluetooth|\bble\b|widi|wireless|inal[aá]mbric/i.test(x))) return { warn: true, text: 'Conectado: ' + n.join(', ') + '. Parece Bluetooth: añade decenas de ms de retraso irregular y el ritmo saldrá peor de lo que tocas. Con cable USB es fiable.' };
-    return n.length ? { text: 'Conectado: ' + n.join(', ') } : { warn: true, blocked: true, text: 'No hay ningún teclado MIDI conectado. Enchúfalo; se detecta sin recargar.' };
+    if (n.some((x) => /bluetooth|\bble\b|widi|wireless|inal[aá]mbric/i.test(x))) return { warn: true, text: tr('Conectado: ') + n.join(', ') + tr('. Parece Bluetooth: añade decenas de ms de retraso irregular y el ritmo saldrá peor de lo que tocas. Con cable USB es fiable.') };
+    return n.length ? { text: tr('Conectado: ') + n.join(', ') } : { warn: true, blocked: true, text: tr('No hay ningún teclado MIDI conectado. Enchúfalo; se detecta sin recargar.') };
   });
   get text() { return this.message.text; }
   get warn() { return !!this.message.warn; }
@@ -67,14 +69,14 @@ export class Practice {
     onmessage: (e) => this.onMidi(e),
     // The browser's own message is in English; keep only what kind of failure it was.
     describeError: (err) => (err && (err.name === 'SecurityError' || err.name === 'NotAllowedError') ? 'denied' : 'failed'),
-    unnamed: 'entrada MIDI',
+    unnamed: tr('entrada MIDI'),
   });
 
   get settings() { return this.db.settings; }
 
   start() {
     this.db = load();
-    if (!this.midi.supported) this.midi.message = { warn: true, blocked: true, text: 'Este navegador no tiene Web MIDI. Chrome, Edge, Opera y Firefox sí; Safari no.' };
+    if (!this.midi.supported) this.midi.message = { warn: true, blocked: true, text: tr('Este navegador no tiene Web MIDI. Chrome, Edge, Opera y Firefox sí; Safari no.') };
     this.loaded = true;
     this.midi.connect();
     return () => {
@@ -154,13 +156,13 @@ export class Practice {
   get readyText() {
     const { midi } = this;
     if (midi.blocked) return midi.text;
-    const go = 'Pulsa Empezar, Enter o el pedal de sustain. Cuento 4 y entras.';
+    const go = tr('Pulsa Empezar, Enter o el pedal de sustain. Cuento 4 y entras.');
     return midi.warn ? go + ' ' + midi.text : go;
   }
   startTake() {
     // Without a keyboard no note can arrive: say why now instead of counting in for nothing.
     if (this.midi.blocked) this.take.status = { text: this.midi.text, warn: true };
-    else if (!this.sound.audio()) this.take.status = { text: 'Este navegador no tiene Web Audio, así que no puedo marcar el tempo.' };
+    else if (!this.sound.audio()) this.take.status = { text: tr('Este navegador no tiene Web Audio, así que no puedo marcar el tempo.') };
     else this.take.start();
   }
   /** El botón grande: empezar o terminar la toma. */

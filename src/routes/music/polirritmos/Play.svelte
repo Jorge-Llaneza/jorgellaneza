@@ -1,12 +1,13 @@
 <script>
   import { INFO, STEPS, bigOf, isWords } from './course.js';
   import Lanes from './Lanes.svelte';
+  import { tr } from './i18n.js';
 
   let { app } = $props();
   const { progress, take } = app, { id, step, comp, mine } = take;
   const bpm = $derived(progress.bpmOf(id));
   const touch = matchMedia('(pointer: coarse)').matches;
-  const PADS = { L: ['Izquierda', 'teclas A S D F'], R: ['Derecha', 'teclas J K L'], F: ['Pie', 'barra espaciadora'], C: ['Todos los golpes', 'cualquier tecla'] };
+  const PADS = { L: [tr('Izquierda'), tr('teclas A S D F')], R: [tr('Derecha'), tr('teclas J K L')], F: [tr('Pie'), tr('barra espaciadora')], C: [tr('Todos los golpes'), tr('cualquier tecla')] };
   const pads = comp ? ['C'] : ['L', 'R', 'F'].filter((l) => take.p.lanes[l]);
 
   const LEFT = 'QWERTASDFGZXCVB12345', RIGHT = 'YUIOPHJKLNM67890';
@@ -37,7 +38,7 @@
       <p class="play-title" role="heading" aria-level="2" tabindex="-1" {@attach app.heading}><span class={['ratio', { words: isWords(id) }]}>{bigOf(id)}</span> <span>{STEPS[step].name}</span></p>
       <p class="play-help">{STEPS[step].desc}</p>
     </div>
-    <button class="btn" type="button" onclick={() => app.leavePlay()}>Salir <kbd>Esc</kbd></button>
+    <button class="btn" type="button" onclick={() => app.leavePlay()}>{tr('Salir')} <kbd>Esc</kbd></button>
   </header>
   <div class="lanes-wrap big">
     <Lanes p={take.straight ? take.same : take.p} big {comp} {mine} words={comp ? INFO[id]?.say : null} head={take.head} lit={take.lit} taps={take.taps} />
@@ -46,14 +47,14 @@
   <div class="strip">
     <p class="phase" role="status" aria-live={take.message.quiet ? 'off' : 'polite'}>{take.message.text}</p>
     <div class="play-go" data-off={take.on}>
-      <button class="btn primary" type="button" onclick={() => app.begin()}>Empezar <kbd>Enter</kbd></button>
+      <button class="btn primary" type="button" onclick={() => app.begin()}>{tr('Empezar')} <kbd>Enter</kbd></button>
       <div class="tempo">
-        <button type="button" class="step" aria-label="Más lento" onclick={() => app.setBpm(bpm - 4)}>&minus;</button>
-        <span aria-live="polite">{bpm} pulsos/min</span>
-        <button type="button" class="step" aria-label="Más rápido" onclick={() => app.setBpm(bpm + 4)}>+</button>
+        <button type="button" class="step" aria-label={tr('Más lento')} onclick={() => app.setBpm(bpm - 4)}>&minus;</button>
+        <span aria-live="polite">{tr('{bpm} pulsos/min', { bpm })}</span>
+        <button type="button" class="step" aria-label={tr('Más rápido')} onclick={() => app.setBpm(bpm + 4)}>+</button>
       </div>
     </div>
   </div>
   <!-- Screen readers press pads with a click and no pointer. -->
-  <div class="pads">{#each pads as l}<button type="button" class={['pad', l, { app: !mine.includes(l), down: take.down[l] }]} tabindex="-1" onpointerdown={(e) => { e.preventDefault(); app.hit(l, e.timeStamp, 'touch'); }} onclick={(e) => { if (e.detail === 0) app.hit(l, performance.now(), 'touch'); }} oncontextmenu={(e) => e.preventDefault()}>{PADS[l][0]}<small>{!mine.includes(l) ? 'la lleva la app' : touch ? 'toca aquí' : PADS[l][1]}</small></button>{/each}</div>
+  <div class="pads">{#each pads as l}<button type="button" class={['pad', l, { app: !mine.includes(l), down: take.down[l] }]} tabindex="-1" onpointerdown={(e) => { e.preventDefault(); app.hit(l, e.timeStamp, 'touch'); }} onclick={(e) => { if (e.detail === 0) app.hit(l, performance.now(), 'touch'); }} oncontextmenu={(e) => e.preventDefault()}>{PADS[l][0]}<small>{!mine.includes(l) ? tr('la lleva la app') : touch ? tr('toca aquí') : PADS[l][1]}</small></button>{/each}</div>
 </section>

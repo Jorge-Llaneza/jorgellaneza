@@ -3,13 +3,15 @@ import { saveJSON } from '#lib/saved.js';
 import { HOLDS } from './exercises.js';
 import { statsOf } from './score.js';
 import { VOICES, nameOf } from './theory.js';
+import { lang } from '#lib/lang.js';
+import { tr } from './i18n.js';
 
 const KEY = 'canto-v1';
 const HISTORY_MAX = 120;
 const VERSION = 2;
 const defaults = () => ({
   sv: VERSION, voice: '', lo: 48, hi: 60, mode: 'guided', ex: ['nota', 'grados', 'int'], ints: [2, 4, 7, 12], dir: 'both',
-  scales: ['major'], len: 10, hold: 0.8, check: true, anyOct: true, names: 'solfege', tonal: true,
+  scales: ['major'], len: 10, hold: 0.8, check: true, anyOct: true, names: lang === 'en' ? 'letters' : 'solfege', tonal: true,
   phones: false, drone: true, droneVol: 0.2, blind: 'auto', tone: 'piano',
   // false until the singer picks a voice, sets the range or measures it: the default range is a man's.
   ranged: false,
@@ -24,13 +26,13 @@ export class Store {
   /** What's missing before a round can start. */
   problems = $derived.by(() => {
     const s = this.settings, fits = s.ints.some((i) => i <= s.hi - s.lo), out = [];
-    if (!s.ranged) out.push('Antes de empezar, elige tu voz arriba o mide tu tesitura con el afinador libre.');
+    if (!s.ranged) out.push(tr('Antes de empezar, elige tu voz arriba o mide tu tesitura con el afinador libre.'));
     if (s.mode !== 'guided') {
       const ints = s.ex.includes('int');
-      if (!s.ex.length) out.push('Marca al menos un ejercicio.');
-      if (ints && !s.ints.length) out.push('Marca algún intervalo.');
-      if ((ints || s.ex.includes('arm')) && s.ints.length && !fits) out.push('Ningún intervalo marcado cabe en tu rango.');
-    } else if (!fits) out.push('Ningún intervalo marcado cabe en tu rango.');
+      if (!s.ex.length) out.push(tr('Marca al menos un ejercicio.'));
+      if (ints && !s.ints.length) out.push(tr('Marca algún intervalo.'));
+      if ((ints || s.ex.includes('arm')) && s.ints.length && !fits) out.push(tr('Ningún intervalo marcado cabe en tu rango.'));
+    } else if (!fits) out.push(tr('Ningún intervalo marcado cabe en tu rango.'));
     return out;
   });
 

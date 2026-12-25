@@ -28,10 +28,11 @@ const cells = ['def', 'ein', 'none'].flatMap((T) => 'NADG'.split('').flatMap((C)
 const LETTERS = 'TRWAGMYFPDXBNJZSQVHLCKE';
 
 export const APPS = {
-	'/': { steps: 40,  saves: [null, { 'x-test': '{"a":1}' }] },
-	'/404.html': { still: true },
-	'/aleman/': { still: true },
-	'/music/': { still: true },
+	// `changed`: redesigned or reworded on purpose since the migration, so not compared any more; home.spec.js and i18n.spec.js cover them.
+	'/': { changed: true, steps: 40,  saves: [null, { 'x-test': '{"a":1}' }] },
+	'/404.html': { still: true, changed: true },
+	'/aleman/': { still: true, changed: true },
+	'/music/': { still: true, changed: true },
 	'/cpm/': { still: true, moved: true }, '/notes/': { still: true, moved: true }, '/escalas/': { still: true, moved: true }, '/worts/': { still: true, moved: true },
 	'/mpproductions/': { steps: 60, net: 60, noise: 80, was: [
 		// What comes of sending the contact form shows under it, not under the newsletter's.

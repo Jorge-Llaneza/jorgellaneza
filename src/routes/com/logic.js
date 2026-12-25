@@ -5,6 +5,7 @@
 /* ---------- utilidades ---------- */
 import { rand as R, pick, shuffled as shuffle } from '#lib/random.js';
 import { esc } from '#lib/html.js';
+import { tr } from './i18n.js';
 
 const uniq = a => [...new Set(a)];
 const TV = v => `<b class="${v?"tv":"fv"}">${v?"T":"F"}</b>`;
@@ -183,8 +184,8 @@ function aoTree(f,M,env={}){
   if(f.o==="∀"||f.o==="∃"){
     const items=M.D.map(d=>({d,r:aoTree(f.a,M,{...env,[f.x]:d})}));
     const v=f.o==="∀"?items.every(i=>i.r.v):items.some(i=>i.r.v);
-    return {v,h:`<span class="aoq">${f.o}${f.x}</span> <span class="muted small">${f.o==="∀"?"AND node: T if every branch is T":"OR node: T if some branch is T"}</span> ⇒ ${TV(v)}<ul class="ao">${items.map(i=>`<li><span class="aob">${f.x} = ${esc(i.d)}</span> ${i.r.h}</li>`).join("")}</ul>`}; }
-  if(f.o==="¬"&&hasQ(f.a)){ const r=aoTree(f.a,M,env); return {v:!r.v,h:`<span class="aoq">¬</span> inverts the result ⇒ ${TV(!r.v)}<ul class="ao"><li>${r.h}</li></ul>`}; }
+    return {v,h:`<span class="aoq">${f.o}${f.x}</span> <span class="muted small">${f.o==="∀"?tr('AND node: T if every branch is T'):tr('OR node: T if some branch is T')}</span> ⇒ ${TV(v)}<ul class="ao">${items.map(i=>`<li><span class="aob">${f.x} = ${esc(i.d)}</span> ${i.r.h}</li>`).join("")}</ul>`}; }
+  if(f.o==="¬"&&hasQ(f.a)){ const r=aoTree(f.a,M,env); return {v:!r.v,h:tr('<span class="aoq">¬</span> inverts the result ⇒ {a}<ul class="ao"><li>{h}</li></ul>', { a: TV(!r.v), h: r.h })}; }
   if(hasQ(f)){ const I=inst(f,env), parts=[]; const sub=g=>{ if(g.o==="∀"||g.o==="∃"||(g.o==="¬"&&hasQ(g.a))) parts.push(g); else if(isBin(g)){ sub(g.a); sub(g.b); } else if(g.o==="¬") sub(g.a); }; sub(f);
     const v=ev1(f,M,env);
     return {v,h:`<code>${esc(show1(I))}</code> ⇒ ${TV(v)}<ul class="ao">${parts.map(g=>`<li><code>${esc(show1(inst(g,env)))}</code>: ${aoTree(g,M,env).h}</li>`).join("")}</ul>`}; }
@@ -219,9 +220,9 @@ function mgu(exprs){
     const T=exprs.map(e=>applyS(e,mu)), D=disagree(T);
     if(!D){ steps.push({T,mu}); return {ok:true,mu,steps}; }
     const v=D.find(t=>t.o==="var");
-    if(!v){ steps.push({T,D,fail:"two terms start with different symbols"}); return {ok:false,steps,mu}; }
+    if(!v){ steps.push({T,D,fail:tr('two terms start with different symbols')}); return {ok:false,steps,mu}; }
     const t=D.find(u=>!eqT(u,v)&&u.o!=="var")||D.find(u=>!eqT(u,v));
-    if(occurs(v.n,t)){ steps.push({T,D,fail:`the variable ${v.n} occurs inside ${showT(t)}`}); return {ok:false,steps,mu}; }
+    if(occurs(v.n,t)){ steps.push({T,D,fail:tr('the variable {n} occurs inside {a}', { n: v.n, a: showT(t) })}); return {ok:false,steps,mu}; }
     const d=[[v.n,t]], nx=compose(mu,d); steps.push({T,D,d,mu:nx}); mu=nx;
   }
   return {ok:false,steps,mu};
@@ -231,8 +232,8 @@ function mguHTML(exprs){
   const r=mgu(exprs);
   return `<ol class="steps">`+r.steps.map((s,i)=>{
     const tl=s.T.map(x=>esc(showT(x))).join(" &nbsp;·&nbsp; ");
-    if(!s.D) return `<li>Tμ<sub>${i}</sub>: ${tl}. They are identical ⇒ <b>mgu = ${esc(showS(s.mu))}</b></li>`;
-    if(s.fail) return `<li>Tμ<sub>${i}</sub>: ${tl}. D = {${s.D.map(x=>esc(showT(x))).join(", ")}}: ${esc(s.fail)} ⇒ <b>not unifiable</b></li>`;
+    if(!s.D) return tr('<li>Tμ<sub>{i}</sub>: {tl}. They are identical ⇒ <b>mgu = {a}</b></li>', { i, tl, a: esc(showS(s.mu)) });
+    if(s.fail) return tr('<li>Tμ<sub>{i}</sub>: {tl}. D = {{a}}: {b} ⇒ <b>not unifiable</b></li>', { i, tl, a: s.D.map(x=>esc(showT(x))).join(", "), b: esc(s.fail) });
     return `<li>Tμ<sub>${i}</sub>: ${tl}. D = {${s.D.map(x=>esc(showT(x))).join(", ")}} ⇒ δ = ${esc(showS(s.d))}, μ<sub>${i+1}</sub> = ${esc(showS(s.mu))}</li>`;
   }).join("")+`</ol>`;
 }
@@ -263,9 +264,9 @@ function genClassify(){
   }
   if(!f) f=parse0(pick(["(p → q) ∧ (q → r) → (p → r)","(p ∨ q) ∧ ¬p ∧ ¬q","(p → q) → p"]));
   const c=classify(f), labels={valid:"It is valid (a tautology)",sat:"It is satisfiable but not valid",unsat:"It is unsatisfiable (a contradiction)"};
-  const why={valid:"Every row gives T: the formula is <b>valid</b> (and therefore also satisfiable).",
-    sat:"There are rows with T and rows with F: it is <b>satisfiable but not valid</b>. Its negation would also be satisfiable and not valid (mirror principle).",
-    unsat:"Every row gives F: it is <b>unsatisfiable</b>. Its negation would be valid."}[c];
+  const why={valid:tr('Every row gives T: the formula is <b>valid</b> (and therefore also satisfiable).'),
+    sat:tr('There are rows with T and rows with F: it is <b>satisfiable but not valid</b>. Its negation would also be satisfiable and not valid (mirror principle).'),
+    unsat:tr('Every row gives F: it is <b>unsatisfiable</b>. Its negation would be valid.')}[c];
   return {q:"Classify the following propositional formula:",c:show0(f),o:[labels.valid,labels.sat,labels.unsat],a:["valid","sat","unsat"].indexOf(c),ns:1,
     e:`<p>${why}</p>${truthTableHTML(f)}`,eh:1};
 }
@@ -295,10 +296,10 @@ function genSound(){
     "Assuming the formula is false under some interpretation, NOT every case leads to a contradiction, so the reasoning is NOT sound."];
   const vs=uniq(prem.flatMap(p=>vars0(p)).concat(vars0(concl))).sort();
   const rows=interps(vs).filter(I=>prem.every(p=>ev0(p,I)));
-  const e=`<p>By logical consequence theorem I, the argument is sound if and only if <code>${esc(big)}</code> is valid. In the contradiction method we assume it is <b>F</b>: premises T and conclusion F.</p>`+
-    (sound?`<p>No such interpretation exists: every case leads to a contradiction, so the formula is <b>valid</b> and the argument is <b>sound</b>.</p>`
-      :`<p>There is a case with no contradiction, the countermodel <b>${showI(cm)}</b>: premises T and conclusion F. The formula is <b>not valid</b> and the argument is <b>not sound</b>.</p>`)+
-    `<p class="small muted">Interpretations that make every premise T (the conclusion must be T in all of them):</p><div class="tablewrap"><table class="tt"><tr>${vs.map(v=>`<th>${v}</th>`).join("")}<th>${esc(show0(concl))}</th></tr>${rows.map(I=>`<tr>${vs.map(v=>`<td>${I[v]?"T":"F"}</td>`).join("")}<td>${TV(ev0(concl,I))}</td></tr>`).join("")||`<tr><td colspan="${vs.length+1}">None: the premises are inconsistent.</td></tr>`}</table></div>`;
+  const e=tr('<p>By logical consequence theorem I, the argument is sound if and only if <code>{a}</code> is valid. In the contradiction method we assume it is <b>F</b>: premises T and conclusion F.</p>', { a: esc(big) })+
+    (sound?tr('<p>No such interpretation exists: every case leads to a contradiction, so the formula is <b>valid</b> and the argument is <b>sound</b>.</p>')
+      :tr('<p>There is a case with no contradiction, the countermodel <b>{a}</b>: premises T and conclusion F. The formula is <b>not valid</b> and the argument is <b>not sound</b>.</p>', { a: showI(cm) }))+
+    tr('<p class="small muted">Interpretations that make every premise T (the conclusion must be T in all of them):</p><div class="tablewrap"><table class="tt"><tr>{a}<th>{b}</th></tr>{c}</table></div>', { a: vs.map(v=>`<th>${v}</th>`).join(""), b: esc(show0(concl)), c: rows.map(I=>`<tr>${vs.map(v=>`<td>${I[v]?"T":"F"}</td>`).join("")}<td>${TV(ev0(concl,I))}</td></tr>`).join("")||tr('<tr><td colspan="{a}">None: the premises are inconsistent.</td></tr>', { a: vs.length+1 }) });
   return {q:`We want to prove, by contradiction, the soundness of the reasoning {${prem.map(show0).join(", ")}} ⊨ ${show0(concl)}, i.e. the validity of the formula below. Select the correct statement:`,c:big,o,a:sound?0:3,ns:1,e,eh:1};
 }
 
@@ -326,9 +327,9 @@ function genClausal0(){
   const order=shuffle([0,1,2]); const o=order.map(i=>"The set of clauses: "+showClauses(opts[i])).concat([OPT_NONE]);
   const a=noneRight?3:order.indexOf(0);
   const g1=elim(f), g2=nnf(g1), raw=cnfList(g2);
-  const e=`<ol class="steps"><li>Remove ↔ and →: <code>${esc(show0(g1))}</code></li><li>Push ¬ inwards (De Morgan, double negation): <code>${esc(show0(g2))}</code></li><li>Distribute ∨ over ∧: ${esc(showClauses(raw))}</li><li>Simplify (repeated literals, clauses with p and ¬p, absorption): <b>${esc(showClauses(cs))}</b></li></ol>`+
-    (noneRight?`<p>None of the proposed sets is equivalent to the formula: the answer is “None of the others”.</p>`:"")+
-    `<p class="small muted">The wrong options come from typical mistakes: misapplying De Morgan, rewriting A → B as A ∨ ¬B, or flipping the sign of a literal.</p>`;
+  const e=tr('<ol class="steps"><li>Remove ↔ and →: <code>{a}</code></li><li>Push ¬ inwards (De Morgan, double negation): <code>{b}</code></li><li>Distribute ∨ over ∧: {c}</li><li>Simplify (repeated literals, clauses with p and ¬p, absorption): <b>{d}</b></li></ol>', { a: esc(show0(g1)), b: esc(show0(g2)), c: esc(showClauses(raw)), d: esc(showClauses(cs)) })+
+    (noneRight?tr('<p>None of the proposed sets is equivalent to the formula: the answer is “None of the others”.</p>'):"")+
+    tr('<p class="small muted">The wrong options come from typical mistakes: misapplying De Morgan, rewriting A → B as A ∨ ¬B, or flipping the sign of a literal.</p>');
   return {q:"The clausal form of the following formula would be:",c:show0(f),o,a,ns:1,e,eh:1};
 }
 
@@ -350,7 +351,7 @@ function genAO(){
     const Is=`D = {${D.join(",")}}, P(X,Y) = "${bp[0]}", Q(X) = "${up[0]}"`+(useR?`, R(X) = "${rp[0]}"`:"");
     const e=fs.map((f,i)=>`<div class="aowrap"><div><b>${"abcd"[i]})</b> <code>${esc(show1(f))}</code> ⇒ ${TV(vals[i])}</div>${aoTree(f,M).h}</div>`).join("");
     return {q:`Consider the interpretation I = { ${Is} }. Select the formulas that are true under I (there could be more than one):`,o:fs.map(show1),a:vals.map((v,i)=>v?i:-1).filter(i=>i>=0),m:1,
-      e:`<p>Each ∀ is an AND node (all its branches T) and each ∃ an OR node (one T branch is enough). A ¬ in front of a quantifier inverts its result.</p>`+e,eh:1};
+      e:tr('<p>Each ∀ is an AND node (all its branches T) and each ∃ an OR node (one T branch is enough). A ¬ in front of a quantifier inverts its result.</p>')+e,eh:1};
   }
   return genAO();
 }
@@ -383,8 +384,8 @@ function unifStatement(){
 function genUnify(){
   let st; do{ st=[0,1,2,3].map(unifStatement); }while(!st.some(s=>s.v)||st.every(s=>s.v));
   return {q:"Let X, Y, Z, U, V be variables, a, b constants and f, g, h functions. Select the correct answers (there could be more than one):",o:st.map(s=>s.s),a:st.map((s,i)=>s.v?i:-1).filter(i=>i>=0),m:1,
-    e:st.map((s,i)=>`<div class="aowrap"><b>${"abcd"[i]})</b> ${s.v?"True":"False"}. Algorithm on {${esc(s.pr.map(showT).join(", "))}}:${mguHTML(s.pr)}</div>`).join("")+
-      `<p class="small muted">Common traps: not applying δ to the earlier bindings (μ<sub>i+1</sub> = μ<sub>i</sub>δ is a <b>composition</b>), forgetting a binding, or missing a symbol clash.</p>`,eh:1};
+    e:st.map((s,i)=>tr('<div class="aowrap"><b>{a})</b> {b}. Algorithm on {{c}}:{d}</div>', { a: "abcd"[i], b: s.v?tr('True'):tr('False'), c: esc(s.pr.map(showT).join(", ")), d: mguHTML(s.pr) })).join("")+
+      tr('<p class="small muted">Common traps: not applying δ to the earlier bindings (μ<sub>i+1</sub> = μ<sub>i</sub>δ is a <b>composition</b>), forgetting a binding, or missing a symbol clash.</p>'),eh:1};
 }
 function genMGU(){
   for(let k=0;k<300;k++){
@@ -433,9 +434,7 @@ function genCompose(){
     const wrong=uniq(cands.filter(c=>!ok(c)).map(c=>c[0]+" = "+showS(c[1])));
     if(wrong.length<3) continue;
     const o=[right[0]+" = "+showS(right[1])].concat(shuffle(wrong).slice(0,3)), ord=shuffle([0,1,2,3]);
-    const e=`<p>σ₁σ₂ is computed in two steps: (1) apply σ₂ to the <b>terms</b> of σ₁ (and drop any X/X pairs that appear); (2) add the pairs of σ₂ whose variable is <b>not</b> in σ₁.</p>
-      <ul><li>σ₁ = ${esc(showS(s1))}, σ₂ = ${esc(showS(s2))}</li><li>σ₁σ₂: ${esc(s1.map(([x,t])=>x+"/"+showT(t)+"σ₂ = "+x+"/"+showT(applyS(t,s2))).join(" · "))} ⇒ <b>${esc(showS(c12))}</b></li>
-      <li>σ₂σ₁: ${esc(s2.map(([x,t])=>x+"/"+showT(t)+"σ₁ = "+x+"/"+showT(applyS(t,s1))).join(" · "))} ⇒ <b>${esc(showS(c21))}</b></li></ul><p class="small muted">Composition is not commutative: σ₁σ₂ ≠ σ₂σ₁ in general.</p>`;
+    const e=tr('<p>σ₁σ₂ is computed in two steps: (1) apply σ₂ to the <b>terms</b> of σ₁ (and drop any X/X pairs that appear); (2) add the pairs of σ₂ whose variable is <b>not</b> in σ₁.</p>\n      <ul><li>σ₁ = {a}, σ₂ = {b}</li><li>σ₁σ₂: {c} ⇒ <b>{d}</b></li>\n      <li>σ₂σ₁: {e} ⇒ <b>{f}</b></li></ul><p class="small muted">Composition is not commutative: σ₁σ₂ ≠ σ₂σ₁ in general.</p>', { a: esc(showS(s1)), b: esc(showS(s2)), c: esc(s1.map(([x,t])=>x+"/"+showT(t)+"σ₂ = "+x+"/"+showT(applyS(t,s2))).join(" · ")), d: esc(showS(c12)), e: esc(s2.map(([x,t])=>x+"/"+showT(t)+"σ₁ = "+x+"/"+showT(applyS(t,s1))).join(" · ")), f: esc(showS(c21)) });
     return {q:`Given σ₁ = ${showS(s1)} and σ₂ = ${showS(s2)} (X, Y, Z, T variables), select the correct statement:`,o:ord.map(i=>o[i]),a:ord.indexOf(0),ns:1,e,eh:1};
   }
   return genCompose();
@@ -458,22 +457,22 @@ function genSkolem(){
     const right=build(before), opts=uniq([right,build(()=>[]),build(allU),build(after),build(i=>pref.slice(0,i).map(q=>q[1]))]);
     if(opts.length<4) continue;
     const o=[right].concat(shuffle(opts.slice(1)).slice(0,3)), ord=shuffle([0,1,2,3]);
-    const expl=pref.map((q,i)=>q[0]==="∃"?`<li>∃${q[1]}: ${before(i).length?`is in the scope of ${before(i).map(x=>"∀"+x).join("")} ⇒ Skolem function of ${before(i).join(", ")}`:"has no ∀ in front of it ⇒ new Skolem constant"}</li>`:"").join("");
+    const expl=pref.map((q,i)=>q[0]==="∃"?`<li>∃${q[1]}: ${before(i).length?tr('is in the scope of {a} ⇒ Skolem function of {b}', { a: before(i).map(x=>"∀"+x).join(""), b: before(i).join(", ") }):tr('has no ∀ in front of it ⇒ new Skolem constant')}</li>`:"").join("");
     return {q:"Eliminate the existential quantifiers (Skolem normal form) of the prenex formula:",c:pref.join("")+" ["+kern+"]",o:ord.map(i=>o[i]),a:ord.indexOf(0),ns:1,
-      e:`<p>Each ∃ is replaced by a new symbol that depends only on the ∀s <b>to its left</b>:</p><ul>${expl}</ul><p>Result: <code>${esc(right)}</code>. It is <b>equisatisfiable</b> with the original (not equivalent).</p>`,eh:1};
+      e:tr('<p>Each ∃ is replaced by a new symbol that depends only on the ∀s <b>to its left</b>:</p><ul>{expl}</ul><p>Result: <code>{a}</code>. It is <b>equisatisfiable</b> with the original (not equivalent).</p>', { expl, a: esc(right) }),eh:1};
   }
   return genSkolem();
 }
 
 const GEN={
-  clas:{t:"p2",name:"Classify a formula",desc:"Valid, satisfiable or unsatisfiable, with its truth table.",make:genClassify},
-  sound:{t:"p2",name:"Arguments by contradiction",desc:"Sound or not? With the countermodel when there is one.",make:genSound},
-  cf0:{t:"p3",name:"Clausal form (L0)",desc:"Remove →, De Morgan, distribute and simplify.",make:genClausal0},
-  ao:{t:"q2",name:"AND/OR trees",desc:"Which formulas are true under a finite interpretation.",make:genAO},
-  unif:{t:"q3",name:"Unification statements",desc:"Mgu or not unifiable, as in the mock exams.",make:genUnify},
-  mgu:{t:"q3",name:"Compute the mgu",desc:"The unification algorithm step by step.",make:genMGU},
-  comp:{t:"q3",name:"Composition σ₁σ₂",desc:"Apply σ₂ to σ₁ and add what is missing.",make:genCompose},
-  sko:{t:"q3",name:"Skolemization",desc:"Skolem constants and functions.",make:genSkolem}
+  clas:{t:"p2",name:tr('Classify a formula'),desc:tr('Valid, satisfiable or unsatisfiable, with its truth table.'),make:genClassify},
+  sound:{t:"p2",name:tr('Arguments by contradiction'),desc:tr('Sound or not? With the countermodel when there is one.'),make:genSound},
+  cf0:{t:"p3",name:tr('Clausal form (L0)'),desc:tr('Remove →, De Morgan, distribute and simplify.'),make:genClausal0},
+  ao:{t:"q2",name:tr('AND/OR trees'),desc:tr('Which formulas are true under a finite interpretation.'),make:genAO},
+  unif:{t:"q3",name:tr('Unification statements'),desc:tr('Mgu or not unifiable, as in the mock exams.'),make:genUnify},
+  mgu:{t:"q3",name:tr('Compute the mgu'),desc:tr('The unification algorithm step by step.'),make:genMGU},
+  comp:{t:"q3",name:tr('Composition σ₁σ₂'),desc:tr('Apply σ₂ to σ₁ and add what is missing.'),make:genCompose},
+  sko:{t:"q3",name:tr('Skolemization'),desc:tr('Skolem constants and functions.'),make:genSkolem}
 };
 
 export { uniq, tokenize, parse0, show0, vars0, ev0, interps, classify, equiv, countermodel, consistent, clausal0, showClauses, cnfToF, sameClauses, parse1, show1, showT, freeVars, ev1, aoTree, mgu, mguHTML, compose, applyS, showS, sameS, isUnifier, Var, Cst, Fn, At, truthTableHTML, GEN };

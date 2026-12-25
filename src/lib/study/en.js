@@ -37,6 +37,7 @@ export default {
   reviews: "reviews",
   mistakesCards: (mistakes, cards) => `${mistakes} in “My mistakes” · ${cards} flashcards`,
   exam: "Exam",
+  isToday: "Today",
   past: "Past",
   days: "days",
   date: "Date:",
@@ -58,7 +59,7 @@ export default {
   noExams: "You have not taken any yet. Once you have seen half the bank, take one every few days.",
   goToExam: "Go to Mock exam",
   howItWorks: "How it works",
-  progressSaved: "Progress is saved in this browser and, if you sign in with Google, in your account, so it follows you to every device. Shortcuts: <span class=\"kbd\">1</span>–<span class=\"kbd\">5</span> pick an option, <span class=\"kbd\">Q</span> <span class=\"kbd\">W</span> <span class=\"kbd\">E</span> set how sure you are, <span class=\"kbd\">Enter</span> moves on and <span class=\"kbd\">Space</span> flips a flashcard.",
+  progressSaved: (options) => `Progress is saved in this browser and, if you sign in with Google, in your account, so it follows you to every device. Shortcuts: <span class="kbd">1</span>–<span class="kbd">${options}</span> pick an option, <span class="kbd">Q</span> <span class="kbd">W</span> <span class="kbd">E</span> set how sure you are, <span class="kbd">Enter</span> moves on and <span class="kbd">Space</span> flips a flashcard.`,
   reset: "Delete all progress",
   resetSure: "Sure? Click again to delete everything",
   calibrateMore: "Mark how sure you are on every question: after about 10 “Unsure” answers you will know whether answering them in the exam pays off.",
@@ -199,6 +200,5 @@ export default {
   // Format and options that depend on the language
   locale: "en-GB",
   decimal: ".",
-  letters: "ABCDE",
   severalRight: "Select one or more options.",
 };

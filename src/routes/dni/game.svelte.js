@@ -3,6 +3,8 @@ import { LETTERS, typedLetter } from '#lib/dni/dni.js';
 import { saveJSON } from '#lib/saved.js';
 import { randomGroups } from './groups.js';
 import { Voice } from './voice.svelte.js';
+import { decimal } from '#lib/lang.js';
+import { tr } from './i18n.js';
 
 const STORE_KEY = 'dni.v1';
 const HISTORY_MAX = 200;
@@ -50,7 +52,7 @@ export class Game {
   set(changes) { Object.assign(this.settings, changes); this.save(); }
   pickVoice(voiceURI) { this.set({ voiceURI }); this.voice.load(); }
   clearHistory() {
-    if (!confirm('¿Borrar todos los tiempos guardados?')) return;
+    if (!confirm(tr('¿Borrar todos los tiempos guardados?'))) return;
     this.history = [];
     this.save();
   }
@@ -116,4 +118,4 @@ export class Game {
   };
 }
 
-export const seconds = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(2).replace('.', ',') + ' s');
+export const seconds = (ms) => (ms == null ? '—' : decimal((ms / 1000).toFixed(2)) + ' s');

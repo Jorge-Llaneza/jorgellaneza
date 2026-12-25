@@ -66,3 +66,4 @@ a.alt {
   text-underline-offset: 3px;
 }
 a.alt:hover { color: var(--text); }
+html:not([data-lang="es"]) [lang="es"], html[data-lang="es"] body [lang="en"] { display: none; }

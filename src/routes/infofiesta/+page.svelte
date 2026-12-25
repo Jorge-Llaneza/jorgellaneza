@@ -7,6 +7,7 @@
   import Digits from './Digits.svelte';
   import { createFx } from './fx.js';
   import css from './styles.css?inline';
+  import { tr } from './i18n.js';
 
   // Saturday 14 Nov 2026, 23:00 in Madrid (CET, UTC+1 — DST already over).
   let target = Date.parse('2026-11-14T23:00:00+01:00');
@@ -18,8 +19,8 @@
   let beats = $state(0), shakes = $state(0);
   let shocks = $state.raw([]);       // shock waves on their way: { id, x, y }
   const done = $derived(left === 0);
-  const units = $derived(left === null ? [] : [['days', 'Días', Math.floor(left / 86400)], ['hours', 'Horas', Math.floor(left / 3600) % 24], ['mins', 'Minutos', Math.floor(left / 60) % 60], ['secs', 'Segundos', left % 60]].map(([key, label, n]) => ({ key, label, text: pad(n) })));
-  const title = $derived(left === null ? 'INFOFIESTA' : done ? '¡INFOFIESTA!' : (left >= 86400 ? units[0].text.replace(/^0/, '') + 'd ' : '') + units.slice(1).map((u) => u.text).join(':') + ' · INFOFIESTA');
+  const units = $derived(left === null ? [] : [['days', tr('Días'), Math.floor(left / 86400)], ['hours', tr('Horas'), Math.floor(left / 3600) % 24], ['mins', tr('Minutos'), Math.floor(left / 60) % 60], ['secs', tr('Segundos'), left % 60]].map(([key, label, n]) => ({ key, label, text: pad(n) })));
+  const title = $derived(left === null ? 'INFOFIESTA' : done ? tr('¡INFOFIESTA!') : (left >= 86400 ? units[0].text.replace(/^0/, '') + 'd ' : '') + units.slice(1).map((u) => u.text).join(':') + ' · INFOFIESTA');
 
   let canvas, clock, heading, flash, fx, reduced;
   const timers = new Set();
@@ -92,18 +93,18 @@
 
 <Head
   title={title}
-  description="Cuenta atrás para la INFOFIESTA: sábado 14 de noviembre, 23:00 (hora peninsular)."
+  description={tr('Cuenta atrás para la INFOFIESTA: sábado 14 de noviembre, 23:00 (hora peninsular).')}
   robots="noindex"
   cover
   themeColor="#111111"
   fonts="Anton|Inter:wght@500;700"
-  og={{"title":"INFOFIESTA","description":"Sábado 14 de noviembre, 23:00. Empieza la cuenta atrás.","url":"https://jorgellaneza.es/infofiesta/"}}
+  og={{"title":"INFOFIESTA","description":tr('Sábado 14 de noviembre, 23:00. Empieza la cuenta atrás.'),"url":"https://jorgellaneza.es/infofiesta/"}}
   twitter={{}}
 />
 <Styles {css} />
 <svelte:document onvisibilitychange={tick} />
 
-<HomeLink title="Volver a jorgellaneza.es" />
+<HomeLink title={tr('Volver a jorgellaneza.es')} />
 <canvas id="fx" aria-hidden="true" bind:this={canvas}></canvas>
 <div class="floor" aria-hidden="true"></div>
 <div class="beams" aria-hidden="true">
@@ -112,14 +113,14 @@
 <div class="vignette" aria-hidden="true"></div>
 
 <main class="stage" {@attach retrigger('shake', () => shakes)}>
-  <p class="eyebrow">Sábado <b>14</b> de noviembre · <b>{done ? 'ya es la hora' : '23:00'}</b></p>
+  <p class="eyebrow">{tr('Sábado')} <b>14</b> {tr('de noviembre ·')} <b>{done ? tr('ya es la hora') : '23:00'}</b></p>
 
   <div class="title-wrap" {@attach retrigger('beat', () => beats)}>
     <div class="halo" aria-hidden="true"></div>
     <h1 data-text="INFOFIESTA" aria-label="INFOFIESTA" bind:this={heading}>{#if left !== null}{#each 'INFOFIESTA' as ch, i}<span class="l" style:--i={i} aria-hidden="true">{ch}</span>{/each}{/if}</h1>
   </div>
 
-  <p class="sr">{done ? '¡Ya ha empezado la INFOFIESTA!' : 'Cuenta atrás hasta el sábado 14 de noviembre de 2026 a las 23:00, hora peninsular española.'}</p>
+  <p class="sr">{done ? tr('¡Ya ha empezado la INFOFIESTA!') : tr('Cuenta atrás hasta el sábado 14 de noviembre de 2026 a las 23:00, hora peninsular española.')}</p>
 
   <div class="clock" aria-hidden="true" bind:this={clock} {@attach retrigger('beat', () => beats)}>
     {#each units as { key, label, text }, i (key)}
@@ -127,9 +128,9 @@
       <div class="unit {key}"><div class="num"><Digits {text} live={started && !reduced} /></div><div class="lbl">{label}</div></div>
     {/each}
   </div>
-  <p class="party">¡Que empiece la fiesta!</p>
+  <p class="party">{tr('¡Que empiece la fiesta!')}</p>
 
-  <p class="foot">Hora peninsular española</p>
+  <p class="foot">{tr('Hora peninsular española')}</p>
 </main>
 
 <div id="final" aria-hidden="true">{#if final}{#key left}<span class="go">{left}</span>{/key}{/if}</div>
