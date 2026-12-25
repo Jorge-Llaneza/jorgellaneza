@@ -1,256 +1,133 @@
 :root {
   --bg: #2b2b2b;
-  --surface: #32373c;
+  --surface: #383d43;
   --text: #ebebeb;
-  --muted: #9a9a9a;
+  --muted: #c4c7ca;
   --accent: #5a87e1;
+  --line: #9dbbf5;
   --accent-2: #1ea05f;
   --accent-2-hi: #3fd08a;
-  --border: rgba(255, 255, 255, 0.12);
+  --dock: 62px; /* the row of buttons at the foot of the first screen */
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  min-height: 100vh;
-  background:
-    radial-gradient(circle at 12% 8%, rgba(90, 135, 225, 0.14), transparent 40%),
-    radial-gradient(circle at 92% 95%, rgba(30, 160, 95, 0.12), transparent 45%),
-    var(--bg);
-  background-color: var(--bg);
+  background: var(--bg);
   color: var(--text);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  line-height: 1.5;
+  font-family: "Archivo", -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
-a { color: inherit; text-decoration: none; }
-.wrap {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: max(56px, env(safe-area-inset-top)) 24px max(40px, env(safe-area-inset-bottom));
-}
+a { color: inherit; }
+.wrap { max-width: 1800px; margin: 0 auto; padding: 0 28px max(28px, env(safe-area-inset-bottom)); }
+/* A message from the account or the backup takes a line: the tiles make room for it. */
+.wrap:has(.status:not(:empty)) { --dock: 98px; }
 
-header { margin-bottom: clamp(32px, 6vh, 56px); }
-.eyebrow {
-  display: block;
-  color: var(--accent-2-hi);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  margin-bottom: 12px;
-}
-h1 {
-  display: inline-block;
-  font-family: "Anton", "Inter", sans-serif;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  font-size: clamp(2.4rem, 7vw, 4.2rem);
-  line-height: 1;
-  margin: 0;
-  color: var(--text);
-}
-.intro {
-  margin: 14px 0 0;
-  max-width: 34ch;
-  color: var(--muted);
-  font-size: 1.1rem;
-}
-.intro b { color: var(--text); font-weight: 500; }
-
-.sites { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
-.sites li { border-bottom: 1px solid var(--border); }
-.site {
-  position: relative;
+.tiles {
+  min-height: calc(100vh - var(--dock));
+  min-height: calc(100svh - var(--dock));
+  padding-top: max(24px, env(safe-area-inset-top));
   display: grid;
-  grid-template-columns: 7.5rem 1fr auto 2.5rem;
-  align-items: center;
-  gap: 24px;
-  padding: 26px 12px;
-  transition: background-color 0.2s;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 14px;
 }
-.site::before {
-  content: "";
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 3px;
-  background: linear-gradient(var(--accent), var(--accent-2));
-  transform: scaleY(0);
-  transition: transform 0.25s;
-}
-.site:hover, .site:focus-visible { background-color: rgba(255, 255, 255, 0.035); }
-.site:hover::before, .site:focus-visible::before { transform: scaleY(1); }
-.site:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+header { align-self: center; padding-right: 10px; }
+h1, .tile h2, .backup h2 { margin: 0; font-family: "Anton", "Archivo", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.01em; }
+h1 { font-size: clamp(2.1rem, 4.6vw, 5rem); line-height: 1.02; }
+header p { margin: 14px 0 0; color: var(--muted); font-size: 1.06rem; }
 
-.date {
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-.name {
-  display: block;
-  font-family: "Anton", "Inter", sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  font-size: clamp(1.9rem, 5vw, 3.4rem);
-  line-height: 1;
-}
-.desc {
-  display: block;
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 0.98rem;
-  max-width: 52ch;
-}
-.tag {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
-  border: 1px solid rgba(90, 135, 225, 0.45);
-  border-radius: 999px;
-  padding: 5px 12px;
-  white-space: nowrap;
-}
-.tag.green { color: var(--accent-2-hi); border-color: rgba(30, 160, 95, 0.5); }
-.arrow {
-  font-size: 1.6rem;
-  color: var(--muted);
-  transition: transform 0.2s, color 0.2s;
-  justify-self: end;
-}
-.site:hover .arrow, .site:focus-visible .arrow { transform: translateX(6px); color: var(--text); }
-
-footer {
-  position: relative;
-  margin-top: clamp(80px, 14vh, 140px);
-  padding-top: 28px;
+.tile {
   display: flex;
+  flex-direction: column;
   justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 0.8rem;
+  gap: 10px;
+  padding: 22px;
+  background: var(--surface);
+  border-radius: 4px;
+  text-decoration: none;
 }
-footer::before {
-  content: "";
-  position: absolute;
-  left: 0; top: 0;
-  width: 48px;
-  height: 3px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+.tile svg {
+  flex: none;
+  width: clamp(72px, 19vh, 170px);
+  aspect-ratio: 1;
+  margin: -4px 0 0 -10px;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-footer span { max-width: 62ch; }
-footer span a { color: var(--accent); border-bottom-color: rgba(90, 135, 225, 0.6); font-weight: 500; }
-footer span a:hover { color: #8fb0ef; border-color: #8fb0ef; }
-footer a { border-bottom: 1px solid var(--border); transition: color 0.2s, border-color 0.2s; }
-footer a:hover { color: var(--text); border-color: var(--accent); }
-footer > a {
+.tile .fill { fill: var(--accent-2); }
+.tile h2 { font-size: clamp(1.9rem, 2.4vw, 2.7rem); line-height: 1.1; }
+.tile p { margin: 7px 0 0; color: #d3d6d9; font-size: 1.06rem; line-height: 1.35; }
+.tile:hover, .tile:focus-visible { background: var(--accent); color: #14181f; }
+.tile:hover p, .tile:focus-visible p { color: #14181f; }
+.tile:hover svg, .tile:focus-visible svg { stroke: #14181f; }
+.tile:hover .fill, .tile:focus-visible .fill { fill: #ebebeb; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* The two sections dissolve into the dock, so that their buttons share the row and their texts go under it. */
+.dock { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding-top: 8px; }
+.account, .account > div, .backup { display: contents; }
+.dock .status { order: 0; flex: 0 0 100%; margin: 0; padding: 6px 0; color: var(--text); font-size: 0.95rem; }
+.dock .status:empty { display: none; }
+.dock .status.ok { color: var(--accent-2-hi); }
+.dock .status.err { color: #f0a3a3; }
+.dock .signedin .lead { order: 1; margin: 0; color: var(--muted); font-size: 0.95rem; }
+.account button { order: 2; }
+.backup .actions { order: 3; display: flex; gap: 0 28px; }
+.github { order: 4; }
+.dock button, .github {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  align-self: center;
+  padding: 0;
+  background: none;
+  border: 0;
   color: var(--text);
-  font-size: 0.95rem;
-  font-weight: 500;
-  padding: 10px 18px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
-}
-footer > a:hover { border-color: var(--accent); background-color: rgba(90, 135, 225, 0.1); }
-footer > a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.backup {
-  margin-top: clamp(56px, 10vh, 96px);
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 16px 32px;
-}
-.backup h2 {
-  margin: 0 0 6px;
-  font-family: "Anton", "Inter", sans-serif;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  font-size: 1.6rem;
-  line-height: 1;
-}
-.backup p { margin: 0; color: var(--muted); max-width: 56ch; }
-.backup .kept { margin-top: 10px; font-size: 0.9rem; }
-.backup .kept b { color: var(--text); font-weight: 500; }
-.backup .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.backup button {
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--text);
-  background: transparent;
-  padding: 10px 18px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  cursor: pointer;
-  transition: border-color 0.2s, background-color 0.2s;
-}
-.backup button:hover { border-color: var(--accent); background-color: rgba(90, 135, 225, 0.1); }
-.backup button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.backup button:disabled { opacity: 0.5; cursor: default; }
-.backup .status { grid-column: 1 / -1; min-height: 1.5em; font-size: 0.9rem; color: var(--muted); }
-.backup .status.ok { color: var(--accent-2-hi); }
-.backup .status.err { color: #e88; }
-
-.account {
-  margin: 28px 0 20px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 10px 28px;
-  padding: 18px 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: 12px;
-}
-.account[hidden] { display: none; }
-.account p { margin: 0; color: var(--muted); max-width: 60ch; }
-.account .lead { color: var(--text); font-weight: 600; font-size: 1.05rem; margin-bottom: 4px; }
-.account .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.account button {
   font: inherit;
   font-size: 0.95rem;
   font-weight: 600;
-  color: #fff;
-  background: var(--accent);
-  padding: 11px 20px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s;
 }
-.account button:hover { background: #4a76cf; }
-.account button.ghost { color: var(--text); background: transparent; border-color: var(--border); font-weight: 500; }
-.account button.ghost:hover { border-color: var(--accent); background-color: rgba(90, 135, 225, 0.1); }
-.account button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.account button:disabled { opacity: 0.5; cursor: default; }
-.account .status { grid-column: 1 / -1; font-size: 0.9rem; color: var(--muted); }
-.account .status:empty { display: none; }
-.account .status.ok { color: var(--accent-2-hi); }
-.account .status.err { color: #e88; }
+.dock button:hover, .github:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.dock button:disabled { opacity: 0.5; cursor: default; }
 
-@media (max-width: 720px) {
-  .wrap { padding-left: 16px; padding-right: 16px; }
-  .site { grid-template-columns: 1fr auto; gap: 10px 16px; padding: 22px 8px; }
-  .date { grid-column: 1; grid-row: 1; }
-  .tag { grid-column: 2; grid-row: 1; justify-self: end; }
-  .site > div { grid-column: 1 / -1; grid-row: 2; }
-  .arrow { display: none; }
-  .backup, .account { grid-template-columns: 1fr; }
-  .account { padding: 16px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .site::before, .arrow { transition: none; }
+/* Under the first screen. */
+.account:not(.signedin) .lead { order: 5; }
+.account p:not(.lead, .status), .account:not(.signedin) .lead, .backup > div:not(.actions) { order: 5; flex: 0 0 100%; padding-right: max(0px, 100% - 68ch); margin: 0; color: var(--muted); }
+.account:not(.signedin) .lead { margin-top: 48px; color: var(--text); font-weight: 600; }
+.account.signedin p:not(.lead, .status) { margin-top: 48px; }
+.backup > div:not(.actions) { order: 6; margin-top: 32px; }
+.backup h2 { margin-bottom: 8px; color: var(--text); font-size: 1.6rem; line-height: 1.1; }
+.backup p { margin: 0; }
+.backup .kept { margin-top: 10px; }
+.backup .kept b { color: var(--text); font-weight: 600; }
+
+footer { margin-top: 48px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; color: var(--muted); font-size: 0.95rem; }
+footer > span { max-width: 68ch; }
+footer a { text-underline-offset: 3px; }
+footer a:hover { color: #fff; }
+
+@media (max-width: 760px) {
+  :root { --dock: 48px; }
+  .wrap { padding-left: 10px; padding-right: 10px; }
+  .wrap:has(.status:not(:empty)) { --dock: 96px; }
+  .tiles { padding-top: max(10px, env(safe-area-inset-top)); grid-template-columns: 1fr 1fr; gap: 8px; }
+  header { padding: 0 0 0 6px; }
+  header p { margin-top: 8px; font-size: 0.88rem; }
+  .tile { gap: 6px; padding: 12px; }
+  .tile svg { width: 40px; margin: -2px 0 0 -4px; }
+  .tile h2 { font-size: 1.3rem; }
+  .tile p { margin-top: 4px; font-size: 0.88rem; line-height: 1.28; }
+  .dock { justify-content: space-between; gap: 0 10px; padding-top: 2px; }
+  .backup .actions { gap: 0 10px; }
+  .dock button, .github { font-size: 0.8rem; }
+  .dock .status { padding: 6px 6px 2px; font-size: 0.85rem; line-height: 1.3; }
+  .dock .signedin .lead { order: 5; flex: 0 0 100%; margin-top: 40px; color: var(--text); overflow-wrap: anywhere; }
+  .account.signedin p:not(.lead, .status) { margin-top: 0; }
+  .backup > div:not(.actions), .account p:not(.status), footer { padding: 0 6px; }
 }

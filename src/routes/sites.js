@@ -1,17 +1,18 @@
-// The apps on the front page, newest first.
+// The apps on the front page, in the order of the tiles. `icon` is the inside of a 64x64 SVG drawn
+// with strokes; .fill marks what takes the second colour.
 export const SITES = [
-  { href: '/music/', date: '2026-12-09', name: 'Music', tag: 'Study tool',
-    desc: 'Piano practice. Notes is for sight-reading: a note appears on the staff and you play it on a MIDI keyboard, a real piano through the mic or the piano on screen. Escalas names a scale and a tempo, and charts every note’s velocity, timing and legato so you can see which finger hits too hard. Sesión runs the daily practice hour stage by stage, with a bell at each change (both in Spanish).' },
-  { href: '/cpmfinal/', date: '2026-12-10', name: 'CPM · Final', tag: 'Study tool',
-    desc: 'The theory final of Comunicación Persona-Máquina at Uniovi, all eight units plus the labs: 482 questions from both midterms, from Swing, usability and event handling to JavaHelp and internationalization. Fitts, Hick, GOMS, classpath, JavaHelp and ResourceBundle exercises generated on the spot, and +4/−1 mock exams. In Spanish.' },
-  { href: '/com/', date: '2026-11-17', name: 'COM · Logic', tag: 'Study tool',
-    desc: 'The logic midterm of Computability at Uniovi: 306 questions from the slides and past exams, AND/OR trees, unification and Skolem exercises generated on the spot, natural deduction proofs with gaps, and timed mock exams with penalties. Questions you got right stay away for days.' },
-  { href: '/avldance/', date: '2026-11-13', name: 'AVL Dembow', tag: 'Animation', green: true,
-    desc: 'Three dancers act out an AVL right rotation on a crowded dance floor in Oviedo: 10 ← 20 ← 30 becomes 10 ← 20 → 30, with their pointing arms as the edges. Perreo synthesized in the browser, so turn the sound on.' },
-  { href: '/aleman/', date: '2026-11-01', name: 'Alemán', tag: 'Study tool',
-    desc: 'Three German vocabulary games for Spanish speakers: nouns with der/die/das colour-coded by gender, verbs, and the small words that turn up in every sentence (noch, fast, gegenüber).' },
-  { href: '/teaching/', date: '2026-10-27', name: 'MP Productions Teaching', tag: 'Study tool',
-    desc: 'MIPS64 pipeline blitz, a data structures dojo with Dijkstra, Floyd and AVL drills, and an arcade of circuit, logic and GUI games.' },
-  { href: '/mpproductions/', date: '2026-10-08', name: 'MP Productions', tag: 'Music', green: true,
-    desc: 'Music production, mixing and releases. Portfolio and a contact form that actually sends.' },
+  { href: '/music/', name: 'Music', desc: 'Five ways to find out which finger is lying.',
+    icon: '<path d="M22 47V17l28-7v30M22 27l28-7"/><ellipse class="fill" cx="15.5" cy="48" rx="7.5" ry="6"/><ellipse class="fill" cx="43.5" cy="41" rx="7.5" ry="6"/>' },
+  { href: '/aleman/', name: 'Alemán', desc: 'Five games, three genders, no mercy from the dative.',
+    icon: '<path class="fill" d="M8 10h48v34H31L18 56V44H8z"/><path d="M25 38V24a7 7 0 0 1 14 0c0 4-5 4-5 7s7 2 7 6-5 5-8 3"/>' },
+  { href: '/cpmfinal/', name: 'CPM · Final', desc: '482 questions, and a −1 for guessing.',
+    icon: '<rect x="7" y="10" width="50" height="40" rx="3"/><path d="M7 21h50"/><path class="fill" d="M30 28l20 19-9 .8 5 9.2-5 2.5-5-9.2-6 6.2z"/>' },
+  { href: '/com/', name: 'COM · Logic', desc: 'Proofs with holes in them, on purpose.',
+    icon: '<path class="fill" d="M20 30h24L32 54z"/><path d="M10 10l22 44 22-44"/>' },
+  { href: '/teaching/', name: 'Teaching', desc: 'Race a MIPS64 pipeline, run Dijkstra by hand.',
+    icon: '<path d="M23 6v9M32 6v9M41 6v9M23 49v9M32 49v9M41 49v9M6 23h9M6 32h9M6 41h9M49 23h9M49 32h9M49 41h9"/><rect x="15" y="15" width="34" height="34" rx="3"/><path class="fill" d="M27 24l13 8-13 8z"/>' },
+  { href: '/avldance/', name: 'AVL Dembow', desc: '10, 20, 30 and a right rotation, danced.',
+    icon: '<path d="M28 18L17 32M36 18l11 14M14 45v7l-6 7M14 52l7 6M50 45v7l6 7M50 52l-7 6M32 21v13l-5 9M32 34l5 9"/><circle class="fill" cx="32" cy="13" r="7"/><circle class="fill" cx="14" cy="38" r="7"/><circle class="fill" cx="50" cy="38" r="7"/>' },
+  { href: '/mpproductions/', name: 'MP Productions', desc: 'Mixing, releases and a form that really sends.',
+    icon: '<path d="M14 8v48M32 8v48M50 8v48"/><rect class="fill" x="7" y="34" width="14" height="10" rx="2"/><rect class="fill" x="25" y="16" width="14" height="10" rx="2"/><rect class="fill" x="43" y="27" width="14" height="10" rx="2"/>' }
 ];

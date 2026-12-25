@@ -39,7 +39,7 @@
 </script>
 
 {#if account.state !== 'off'}
-  <section class="account" id="account" aria-label="Google account">
+  <section class={['account', { signedin: signedIn }]} id="account" aria-label="Google account">
     <div>
       {#if !signedIn}
         <p class="lead">Keep your progress on every device</p>

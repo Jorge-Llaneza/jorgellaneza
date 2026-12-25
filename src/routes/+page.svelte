@@ -9,7 +9,6 @@
   import css from './styles.css?inline';
 
   onReady(() => { account.prepare(); });
-  const day = (iso) => { const [y, m, d] = iso.split('-'); return `${+d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`; };
 </script>
 
 <Head
@@ -20,40 +19,35 @@
   icon="/favicon.svg"
   appTitle="Llaneza's playground"
   installable
-  fonts="Anton|Inter:wght@400;500;600"
+  fonts="Anton|Archivo:wght@400;600"
   og={{"title":"Llaneza’s playground","description":"Static sites hung off jorgellaneza.es. Do not take most of them seriously.","url":"https://jorgellaneza.es/"}}
   twitter={{}}
 />
 <Styles {css} />
 
   <div class="wrap">
-    <header>
-      <span class="eyebrow">jorgellaneza.es</span>
-      <h1>Llaneza&rsquo;s playground</h1>
-      <p class="intro">A handful of static sites built for one-off reasons. <b>Do not take most of them seriously.</b></p>
-    </header>
-
-    <Account />
-
-    <main>
-      <ul class="sites">
-        {#each SITES as { href, date, name, desc, tag, green } (href)}
-          <li>
-            <a class="site" {href}>
-              <time class="date" datetime={date}>{day(date)}</time>
-              <div>
-                <span class="name">{name}</span>
-                <span class="desc">{desc}</span>
-              </div>
-              <span class={['tag', { green }]}>{tag}</span>
-              <span class="arrow" aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        {/each}
-      </ul>
+    <main class="tiles">
+      <header>
+        <h1>Llaneza&rsquo;s playground</h1>
+        <p>Do not take most of it seriously.</p>
+      </header>
+      {#each SITES as { href, name, desc, icon } (href)}
+        <a class="tile" {href}>
+          <svg viewBox="0 0 64 64" aria-hidden="true">{@html icon}</svg>
+          <div>
+            <h2>{name}</h2>
+            <p>{desc}</p>
+          </div>
+        </a>
+      {/each}
     </main>
 
-    <Backup />
+    <!-- One row of buttons at the foot of the first screen; what they do is explained below it. -->
+    <div class="dock">
+      <Account />
+      <Backup />
+      <a class="github" href="https://github.com/Jorge-Llaneza">My GitHub</a>
+    </div>
 
     <footer>
       <span>Site fully vibe coded with Claude Code (Kinda obvious, isn't it?). Although I do have some nice hand-crafted projects on my <a href="https://github.com/Jorge-Llaneza">personal github</a></span>
