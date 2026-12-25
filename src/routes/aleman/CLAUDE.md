@@ -11,7 +11,7 @@ Spanish-language German trainer for the user, who is a Spanish speaker learning 
 | `verbos/` | Verbs (`VERBOS`). Theme: yellow Autobahn sign, route Aachen → Berlin (`CITIES`). Directions: `esde`, `dees`, `perf` (hat/ist + Partizip II, its own mode; skips the verbs whose participle `konjugation/` already asks, whose saved `perf` levels stay untouched). |
 | `worts/` | Everything else: adverbs, prepositions, conjunctions, adjectives (`WORTS`). Forked from `verbos` and re-themed: Alpine red/green, route Basel → Wien. Directions: `esde`, `dees`. |
 | `endungen/` | Declension of adjectives and possessives (not vocabulary; see its own section below). Theme: Berlin U-Bahn blue station sign, line U2 Pankow → Ruhleben (`STATIONS`). |
-| `konjugation/` | Irregular verbs by family (`VERBS`, `FAMILIES`; own section below). Theme: split-flap station board, the only light one; route Kiel → Zürich. |
+| `konjugation/` | Irregular verbs by family (`VERBS`, `FAMILIES`; own section below). Theme: orange train sign, one colour per tense (orange `pres`, ivory `prat`, petrol `pp`) on the sign and in the family tables; route Kiel → Zürich. |
 
 Each game has `+page.svelte`, `styles.css` (its theme), `game.js` or `game.svelte.js` (its data, texts and special cards, as the `spec` of the shared class) and `data.js` here, and its icons and manifest in `static/aleman/<game>/`. What they share is in `src/lib/german/`, so a change to common behaviour is made once:
 

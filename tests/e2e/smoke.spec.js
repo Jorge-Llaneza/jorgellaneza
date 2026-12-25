@@ -9,6 +9,7 @@ for (const path of PAGES) test('page ' + path, async ({ page, request }) => {
 	await page.setViewportSize({ width: 360, height: 740 });
 	expect((await page.goto(path)).status()).toBe(200);
 	await page.waitForSelector('#svelte-announcer', { state: 'attached' });
+	if (!WITHOUT[path]?.includes('h1')) await page.waitForSelector('h1', { state: 'attached' }); // an app paints itself once its data has arrived
 	const head = await page.evaluate(() => ({
 		title: document.title, lang: document.documentElement.lang, viewport: !!document.querySelector('meta[name=viewport]'), h1: document.querySelectorAll('h1').length,
 		description: document.querySelector('meta[name=description]')?.content ?? '',

@@ -49,7 +49,7 @@ async function open(browser, save) {
 async function play(page) {
 	const seen = new Set();
 	for (let n = 0; n < 40 && !(await page.$('#screen-result')); n++) {
-		const infinitive = await page.getAttribute('.flaps', 'aria-label');
+		const infinitive = await page.innerText('.sign-word');
 		const v = VERBS.find((x) => x.de === infinitive);
 		const dir = await page.getAttribute('.sign', 'data-dir');
 		const sentence = !!(await page.$('.sign-sentence'));
@@ -76,10 +76,10 @@ test('practising a closed family opens it, and it is saved', async ({ browser })
 	await expect(async () => {
 		if (!(await family.locator('.btn-fam').isVisible())) await family.locator('summary').click({ timeout: 1000 });
 		await family.locator('.btn-fam').click({ timeout: 1000 });
-		await page.waitForSelector('.flaps', { timeout: 1000 });
+		await page.waitForSelector('.sign-word', { timeout: 1000 });
 	}).toPass({ timeout: 30_000 });
 	expect([...await play(page)]).toEqual(['choose']);
-	await page.click('.btn-ghost:text("Volver a la estación")');
+	await page.click('.btn-ghost:text("Volver a la ruta")');
 	await page.reload();
 	await expect(page.locator('.fams .shut')).toHaveCount(FAMILIES.length - 2);
 	expect(page.errors).toEqual([]);
@@ -90,7 +90,7 @@ test('later levels are typed, and then asked in a sentence', async ({ browser })
 	const old = Date.now() - 90 * DAY;
 	const mastery = Object.fromEntries(cards.map(([v, d], k) => [`${v.de}:${d}`, { m: k % 2 ? 2 : 4, s: old, t: old }]));
 	const page = await open(browser, { xp: 900, mastery, open: FAMILIES.map((f) => f.id) });
-	await until(() => page.click('.btn-go', { timeout: 1000 }), page.locator('.flaps'));
+	await until(() => page.click('.btn-go', { timeout: 1000 }), page.locator('.sign-word'));
 	expect([...await play(page)].sort()).toEqual(['sentence', 'type']);
 	expect(page.errors).toEqual([]);
 	await page.close();

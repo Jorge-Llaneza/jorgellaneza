@@ -3,9 +3,8 @@
   import CardCorner from '#lib/german/components/CardCorner.svelte';
   import { restart } from '#lib/restart.js';
   import { TENSES } from './game.svelte.js';
-  import Flaps from './Flaps.svelte';
 
-  /** El panel: el tiempo que se pide, el infinitivo (que gira a la forma al corregir) y la persona o la frase con su hueco. */
+  /** El cartel: el tiempo que se pide, el infinitivo (que cambia a la forma al corregir) y la persona o la frase con su hueco. */
   let { game } = $props();
   const { Q } = $derived(game);
   const { dir } = $derived(Q.card);
@@ -13,7 +12,7 @@
 
 <div class={['sign', game.mood]} data-dir={dir} {@attach restart(() => game.shakes)}>
   <span class="sign-dir">{TENSES[dir]}</span>
-  <Flaps word={Q.answered ? Q.form : Q.word.de} tone={Q.answered && (game.mood.includes('good') ? 'good' : 'bad')} />
+  <div class="sign-word" lang="de">{Q.answered ? Q.form : Q.word.de}</div>
   <span class="sign-es">{Q.word.es}</span>
   {#if Q.sentence}
     <p class="sign-sentence" lang="de">{#each Q.sentence as p}{#if p.gap}<span class={['gap', { filled: Q.answered }]}>{Q.answered ? p.gap : ''}</span>{:else}{p.text}{/if}{/each}</p>

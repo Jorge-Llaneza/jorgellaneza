@@ -24,8 +24,11 @@ test('progress made on one device is there on the other, and playing on goes up 
 	const b = await device(browser, fake, {});
 	await signIn(b);
 	await expect.poll(() => saved(b, 'verben-v1')).toBe(DATA['verben-v1']);
-	await open(b, NEW + '/aleman/verbos/');
-	await until(() => b.locator('.btn-go').click({ timeout: 1000 }), b.locator('.sign-word'));
+	// The front page may be loading itself again with what has just arrived, and that wins over going to another one.
+	await until(async () => {
+		if (!b.url().endsWith('/aleman/verbos/')) await open(b, NEW + '/aleman/verbos/');
+		await b.locator('.btn-go').click({ timeout: 1000 });
+	}, b.locator('.sign-word'));
 	await b.keyboard.press('Escape');
 	await b.goto(NEW + '/');
 	await expect(b.locator('#sync-out')).toBeVisible();

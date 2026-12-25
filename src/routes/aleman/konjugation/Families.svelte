@@ -12,7 +12,7 @@
 
 {#snippet form(i, dir, text)}
   {@const m = game.getM({ i, dir })}
-  <td class={{ gold: m >= MAX_M }}><span lang="de">{text}</span><span class="meter" role="img" aria-label="Nivel {m} de {MAX_M}">{#each { length: MAX_M } as _, j}<i class={{ on: j < m }}></i>{/each}</span></td>
+  <td class={{ gold: m >= MAX_M }} data-dir={dir}><span lang="de">{text}</span><span class="meter" role="img" aria-label="Nivel {m} de {MAX_M}">{#each { length: MAX_M } as _, j}<i class={{ on: j < m }}></i>{/each}</span></td>
 {/snippet}
 
 <section class="block">
@@ -37,7 +37,7 @@
             <p>{f.rule}</p>
             <div class="fam-table">
               <table>
-                <thead><tr><th>Infinitiv</th><th>{TENSES.pres} (er)</th><th>{TENSES.prat}</th><th>Perfekt</th></tr></thead>
+                <thead><tr><th>Infinitiv</th><th data-dir="pres">{TENSES.pres} (er)</th><th data-dir="prat">{TENSES.prat}</th><th data-dir="pp">Perfekt</th></tr></thead>
                 <tbody>
                   {#each verbsOf(f.id) as { v, i }}
                     <tr>

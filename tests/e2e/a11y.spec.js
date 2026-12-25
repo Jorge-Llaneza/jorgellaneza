@@ -10,7 +10,6 @@ const STUDY = ['color-contrast: b'], TILES = ['color-contrast: .tile-tr', 'label
 const KNOWN = {
 	'/': ['color-contrast: #sync-in', 'color-contrast: p'],
 	'/aleman/': ['color-contrast: a'],
-	'/aleman/konjugation/': ['color-contrast: .eyebrow', 'color-contrast: .fam-pattern', 'color-contrast: span'],
 	'/aleman/verbos/': TILES,
 	'/aleman/worts/': ['color-contrast: .go-sub', ...TILES],
 	'/aleman/sustantivos/': ['color-contrast: .tile-art', 'label-content-name-mismatch: .long.tile.fresh', ...TILES],

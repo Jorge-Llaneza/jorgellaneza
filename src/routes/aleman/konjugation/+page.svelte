@@ -30,7 +30,7 @@
   title="Konjugation — {n} verbos irregulares alemanes"
   description="{n} verbos irregulares alemanes por familias: presente, Präteritum y participio con hat o ist. Primero eliges, luego escribes y al final completas frases."
   cover
-  themeColor="#d9dcd6"
+  themeColor="#1c1b1d"
   installable
   fonts="Barlow+Condensed:wght@500;600;700;800|Barlow:wght@400;500;600"
   og={{"title":"Konjugation","description":`fahren, fährt, fuhr, ist gefahren: ${n} verbos irregulares alemanes en ${FAMILIES.length} familias.`,"url":"https://jorgellaneza.es/aleman/konjugation/"}}
@@ -59,8 +59,8 @@
       <ModeButton {game} mode="survival" name="Überleben" warn={game.warns.survival}>Tres vidas, todo escrito. El reloj se acorta con cada acierto.</ModeButton>
     </ul>
 
+    <Route {game} title="Ruta" />
     <Families {game} />
-    <Route {game} title="Strecke" />
     <HomeEnd {game} />
   {/snippet}
 
@@ -98,7 +98,7 @@
   {/snippet}
 
   {#snippet result()}
-    <ResultScreen {game} arrival={{ label: 'Nächster Halt' }} home="Volver a la estación" warns={game.resultWarns}>
+    <ResultScreen {game} arrival={{ label: 'Nueva parada' }} home="Volver a la ruta" warns={game.resultWarns}>
       {#snippet mistake({ card, given })}
         {@const v = VERBS[card.i]}
         <span class="m-dir">{game.spec.dirShort[card.dir]}</span><div><div class="m-main" lang="de">{v.de} · {#if card.dir === 'pres'}<b>er {v.pres.er}</b>{:else if card.dir === 'prat'}<b>{v.prat}</b>{:else}<b>{perfect(v)}</b>{/if}</div><div class="m-sub">{v.es}{#if given}{' · tú: '}<s>{given}</s>{/if}</div></div>
