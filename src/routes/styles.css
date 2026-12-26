@@ -44,7 +44,9 @@ header p { margin: 14px 0 0; color: var(--muted); font-size: 1.06rem; }
   gap: 10px;
   padding: 22px;
   background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--surface);
   border-radius: 4px;
+  transition: background-color 0.2s, box-shadow 0.2s;
   text-decoration: none;
 }
 .tile svg {
@@ -62,18 +64,23 @@ header p { margin: 14px 0 0; color: var(--muted); font-size: 1.06rem; }
 .tile .fill { fill: var(--icon-fill); stroke: var(--surface); }
 .tile .ink { stroke: var(--surface); }
 .tile h2 { font-size: clamp(1.9rem, 2.4vw, 2.7rem); line-height: 1.1; }
-.tile p { margin: 11px 0 0; color: #d3d6d9; font-size: 1.06rem; line-height: 1.35; }
-/* The tile or button under the pointer or the keyboard: an amber line grows under its name. */
+.tile p { margin: 6px 0 0; color: #d3d6d9; font-size: 1.06rem; line-height: 1.35; }
+/* The tile or button under the pointer or the keyboard turns warm, and an amber line grows under its name.
+   --surface is changed, not the background, so that the gaps inside the icons follow. */
+.tile:is(:hover, :focus-visible), .dock button:not(.gsi, :disabled):is(:hover, :focus-visible), .github:is(:hover, :focus-visible) {
+  --surface: #413e39;
+  box-shadow: inset 0 0 0 1px #8f7130;
+}
 .mark {
-  padding-bottom: 3px;
-  background: linear-gradient(var(--icon-fill), var(--icon-fill)) 0 100% / 0 3px no-repeat;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+  display: block;
+  width: fit-content;
+  padding-bottom: 6px;
+  background: linear-gradient(var(--icon-fill), var(--icon-fill)) 0 100% / 0 2px no-repeat;
   transition: background-size 0.2s;
 }
-.tile:is(:hover, :focus-visible) .mark { background-size: 100% 3px; }
+.tile:is(:hover, :focus-visible) .mark { background-size: 100% 2px; }
 :is(.dock button, .github):is(:hover, :focus-visible) .label { background-size: 100% 2px; }
-@media (prefers-reduced-motion: reduce) { .mark, .dock .label { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tile, .dock button, .github, .mark, .dock .label { transition: none; } }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* The two sections dissolve into the dock, so that their buttons share the row and their texts go under it. */
@@ -96,8 +103,9 @@ header p { margin: 14px 0 0; color: var(--muted); font-size: 1.06rem; }
   gap: 10px;
   padding: 0 12px;
   background: var(--surface);
-  border: 0;
+  box-shadow: inset 0 0 0 1px var(--surface);
   border-radius: 4px;
+  transition: background-color 0.2s, box-shadow 0.2s;
   color: var(--text);
   font: inherit;
   font-weight: 600;
@@ -147,7 +155,8 @@ footer a:hover { color: #fff; }
   .tile { gap: 6px; padding: 12px; }
   .tile svg { width: 40px; margin: -2px 0 0 -4px; }
   .tile h2 { font-size: 1.3rem; }
-  .tile p { margin-top: 4px; font-size: 0.88rem; line-height: 1.28; }
+  .mark { padding-bottom: 4px; }
+  .tile p { margin-top: 0; font-size: 0.88rem; line-height: 1.28; }
   /* Google's button keeps its words; the others are left with their icons. */
   .dock { grid-template-columns: minmax(0, 1fr) repeat(3, 44px); gap: 0 6px; padding-top: 8px; }
   .dock button, .github { height: 44px; padding: 0 10px; }
