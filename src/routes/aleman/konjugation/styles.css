@@ -420,3 +420,8 @@
 @media (max-width: 420px) {
   .xp { display: none; }
 }
+
+/* Barra de nivel: el color de cada tiempo, como en las tablas de familias. */
+.lvl { --fill: var(--signal); }
+.lvl[data-dir="prat"] { --fill: var(--ivory); }
+.lvl[data-dir="pp"] { --fill: var(--petrol-hi); }

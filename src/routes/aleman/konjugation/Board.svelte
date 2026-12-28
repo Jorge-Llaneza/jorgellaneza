@@ -1,6 +1,7 @@
 <script>
   import Rich from '#lib/components/Rich.svelte';
   import CardCorner from '#lib/german/components/CardCorner.svelte';
+  import LevelBar from '#lib/german/components/LevelBar.svelte';
   import { restart } from '#lib/restart.js';
   import { TENSES } from './game.svelte.js';
 
@@ -21,5 +22,6 @@
     {#if Q.line}<Rich parts={Q.line} />
     {:else if !Q.sentence}{#if dir === 'pp'}<b>hat</b> o <b>ist</b> + participio{:else}<b>{Q.person}</b> …{/if}{/if}
   </span>
+  <LevelBar {game} />
   <CardCorner {game} />
 </div>
