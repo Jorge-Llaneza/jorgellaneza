@@ -56,6 +56,7 @@ class VocabQuestion extends Question {
  * - words, dirs (sentidos de la colección), mixDirs, dirShort, dirName, masteredText, pace (ms de espera en
  *   Blitz tras acierto y fallo), marksAnswered? (la pantalla lleva la clase .answered durante la corrección),
  *   plainKeysOnly? (las teclas de las opciones no valen con Ctrl, Alt o Meta).
+ * - defs? ({ de: descripción en alemán }): se pregunta en vez del español en el salto del nivel 4 al 5.
  * - startDir? (sentido de partida), cardKey? (clave de la carta), cardItem? y freshRank? (ver createMastery),
  *   unit? ([singular, plural] de lo que sube de nivel; por defecto, palabras).
  * - modes: { blitz: { dirs, cap }, survival: { dirs }, … }; los que llevan `drill` son de cartas fijas.
@@ -152,12 +153,18 @@ export class VocabGame extends Game {
       // esta pregunta es el repaso periódico (si se acierta, el plazo vuelve a empezar).
       revision: this.isRevision(card),
     });
+    Q.def = this.defFor(Q);
     this.prepare(Q);
     if (Q.mc) Q.options = this.choices(Q) || this.buildChoices(Q);
     this.Q = Q;
     this.say(this.sayQuestion(Q));
   }
   say(text) { if (text) this.speak(text); }
+  /** La descripción en alemán, si acertar ahora lleva la carta al nivel máximo (ES → DE, escribiendo). */
+  defFor({ card, word, type }) {
+    const last = type === "type" && card.dir === "esde" && this.getM(card) === MAX_M - 1 && this.canRise(card);
+    return (last && this.spec.defs?.[word.de]) || null;
+  }
 
   buildChoices({ card: { dir }, word }) {
     const label = (w) => this.label(w, dir);
@@ -231,7 +238,8 @@ export class VocabGame extends Game {
       }
     } else {
       if (partial) pts = PARTIAL_PTS;
-      this.setM(card, this.getM(card) - (partial ? 1 : 2));
+      // Fallar la pregunta con descripción no baja de nivel; el plazo para subir sí empieza de nuevo.
+      this.setM(card, this.getM(card) - (Q.def ? 0 : partial ? 1 : 2));
       this.countMiss({ card, given: res.kind === "skip" || res.kind === "timeout" ? "" : given }, card, R.mode !== "blitz" && R.mode !== "survival");
     }
     this.addPoints(pts);

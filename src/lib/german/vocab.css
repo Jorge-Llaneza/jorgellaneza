@@ -211,3 +211,6 @@
 @keyframes lvl-won { from { transform: scaleX(0); } 60% { transform: scaleY(2); } }
 @keyframes lvl-lost { from { background: var(--fill); } 40% { background: var(--stop); } }
 @media (prefers-reduced-motion: reduce) { .lvl i { animation: none !important; } }
+
+/* Descripción en alemán en lugar de la palabra (salto del nivel 4 al 5) */
+.card-def { font-family: var(--display); font-weight: 700; font-size: clamp(1.35rem, 5vw, 2.1rem); line-height: 1.2; max-width: 24ch; text-wrap: balance; }

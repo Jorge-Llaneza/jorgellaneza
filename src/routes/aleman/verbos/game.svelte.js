@@ -6,6 +6,7 @@ import { WordsGame } from '#lib/german/words.js';
 import { b } from '#lib/rich.js';
 import { VERBS } from '../konjugation/data.js';
 import { VERBOS } from './data.js';
+import { DEFS } from './defs.js';
 
 /** «hat gegangen» */
 export const perfect = (v) => `${v.aux} ${v.pp}`;
@@ -40,6 +41,7 @@ export class VerbsGame extends WordsGame {
     super({
       storeKey: "verben-v1",
       words: VERBOS,
+      defs: DEFS,
       stops: [
         "Aachen", "Köln", "Bonn", "Koblenz", "Mainz", "Frankfurt", "Heidelberg", "Stuttgart", "München",
         "Nürnberg", "Würzburg", "Kassel", "Hannover", "Bremen", "Hamburg", "Leipzig", "Dresden", "Berlin",

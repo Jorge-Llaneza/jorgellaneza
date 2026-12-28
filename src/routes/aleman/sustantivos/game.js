@@ -5,6 +5,7 @@ import { shuffle } from '#lib/random.js';
 import { b } from '#lib/rich.js';
 import { ARTS, checkDe, checkEs, checkPlural, esParts, fakePlurals, full, plForms, plFull, sharesOk, splitArticle } from './check.js';
 import { SUSTANTIVOS as NOUNS } from './data.js';
+import { DEFS } from './defs.js';
 
 const DIRS = ["esde", "dees", "genus", "plural"];
 const STOPS = [
@@ -44,6 +45,7 @@ export class NounsGame extends VocabGame {
     super({
       storeKey: "substantive-v1",
       words: NOUNS,
+      defs: DEFS,
       dirs: DIRS,
       mixDirs: DIRS,
       // La maestría se guarda por palabra ("Ort:genus"), no por posición, para poder

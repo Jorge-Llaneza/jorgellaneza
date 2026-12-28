@@ -37,6 +37,8 @@ Rules that matter when editing data:
 
 Word counts in titles, metadata and the hub come from the length of the arrays; nothing to update after adding words.
 
+Each vocabulary game also has `defs.js`: `DEFS`, a simple German description per word, keyed by `de`. When an ES→DE card is at level 4 and can go up, it is asked with that description instead of the Spanish (`defFor` in `vocab.svelte.js`). Failing it keeps level 4 and restarts the wait. Every new word needs one, without the answer or a word of its family; `tests/unit/german-defs.test.js` checks it.
+
 ## Game logic (`src/lib/german/`)
 
 Each game saves one JSON object under its KV key: `substantive-v1`, `verben-v1` or `woerter-v1`. All three keys are in `kv.js`'s `SYNCED` set, so progress syncs to Firestore when the user is signed in. Pages under `/aleman/` are the ones where sync runs.

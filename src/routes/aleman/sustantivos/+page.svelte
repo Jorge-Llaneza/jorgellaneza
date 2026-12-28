@@ -89,8 +89,9 @@
     <div class={['ticket', game.mood]} data-dir={dir} data-reveal={revealed ? word.art : null} {@attach restart(() => game.shakes)}>
       <div class="ticket-stub"><span>{TICKET_DIR[dir]}</span></div>
       <div class="ticket-body">
-        <span class="ticket-label">{DIR_LABEL[dir]}</span>
-        <div class="ticket-word">{#if dir === 'esde'}{word.es}{:else}{#if dir !== 'genus' || revealed}<span class="w-art {word.art}">{word.art}</span>{/if}{word.de}{/if}</div>
+        <span class="ticket-label">{Q.def ? 'Beschreibung' : DIR_LABEL[dir]}</span>
+        {#if Q.def}<div class="card-def" lang="de">{Q.def}</div>
+        {:else}<div class="ticket-word">{#if dir === 'esde'}{word.es}{:else}{#if dir !== 'genus' || revealed}<span class="w-art {word.art}">{word.art}</span>{/if}{word.de}{/if}</div>{/if}
         <span class="ticket-hint"><Rich parts={Q.line ?? game.hintLine(Q)} /></span>
       </div>
       <LevelBar {game} />

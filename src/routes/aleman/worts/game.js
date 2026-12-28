@@ -1,10 +1,12 @@
 import { MC_CAP } from '#lib/german/vocab.svelte.js';
 import { WordsGame } from '#lib/german/words.js';
 import { WORTS } from './data.js';
+import { DEFS } from './defs.js';
 
 export const createGame = () => new WordsGame({
   storeKey: "woerter-v1",
   words: WORTS,
+  defs: DEFS,
   // Ruta por los Alpes, de Suiza a Austria.
   stops: [
     "Basel", "Zürich", "Luzern", "St. Gallen", "Vaduz", "Bregenz", "Innsbruck",

@@ -80,7 +80,7 @@ export class WordsGame extends VocabGame {
     });
   }
 
-  hintLine(Q) { return Q.card.dir === "esde" ? Q.word.hint : ""; }
+  hintLine(Q) { return Q.card.dir === "esde" && !Q.def ? Q.word.hint : ""; }
   placeholder(Q) { return Q.card.dir === "esde" ? this.spec.placeholder : "en español"; }
   tileNote(w) { return w.es; }
 

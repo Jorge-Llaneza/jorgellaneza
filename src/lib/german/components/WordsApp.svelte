@@ -28,8 +28,9 @@
   {#snippet face(w)}<span class="tile-de">{w.de}</span><span class="tile-tr">{game.tileNote(w)}</span>{/snippet}
   {#snippet board()}
     <div class={['sign', game.mood]} data-dir={Q.card.dir} {@attach restart(() => game.shakes)}>
-      <span class="sign-dir">{game.spec.dirLabel[Q.card.dir]}</span>
-      <div class="sign-word">{Q.card.dir === 'esde' ? Q.word.es : Q.word.de}</div>
+      <span class="sign-dir">{Q.def ? 'Beschreibung' : game.spec.dirLabel[Q.card.dir]}</span>
+      {#if Q.def}<div class="card-def" lang="de">{Q.def}</div>
+      {:else}<div class="sign-word">{Q.card.dir === 'esde' ? Q.word.es : Q.word.de}</div>{/if}
       <span class="sign-hint"><Rich parts={Q.line ?? game.hintLine(Q)} /></span>
       <LevelBar {game} />
       <CardCorner {game} />
