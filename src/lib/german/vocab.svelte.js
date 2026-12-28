@@ -160,10 +160,15 @@ export class VocabGame extends Game {
     this.say(this.sayQuestion(Q));
   }
   say(text) { if (text) this.speak(text); }
-  /** La descripción en alemán, si acertar ahora lleva la carta al nivel máximo (ES → DE, escribiendo). */
+  /**
+   * La descripción en alemán (ES → DE, escribiendo, desde el nivel 4): si acertar ahora lleva la carta al
+   * nivel máximo y en los repasos (el de los 21 días, los reintentos de la ronda y «Repasar fallos»).
+   */
   defFor({ card, word, type }) {
-    const last = type === "type" && card.dir === "esde" && this.getM(card) === MAX_M - 1 && this.canRise(card);
-    return (last && this.spec.defs?.[word.de]) || null;
+    const m = this.getM(card);
+    if (type !== "type" || card.dir !== "esde" || m < MAX_M - 1) return null;
+    const asks = this.isRevision(card) || card.retries > 0 || this.R.mode === "review" || (m < MAX_M && this.canRise(card));
+    return (asks && this.spec.defs?.[word.de]) || null;
   }
 
   buildChoices({ card: { dir }, word }) {
@@ -238,8 +243,8 @@ export class VocabGame extends Game {
       }
     } else {
       if (partial) pts = PARTIAL_PTS;
-      // Fallar la pregunta con descripción no baja de nivel; el plazo para subir sí empieza de nuevo.
-      this.setM(card, this.getM(card) - (Q.def ? 0 : partial ? 1 : 2));
+      // Fallar una pregunta con descripción no baja del nivel 4; el plazo para subir sí empieza de nuevo.
+      this.setM(card, Q.def ? MAX_M - 1 : this.getM(card) - (partial ? 1 : 2));
       this.countMiss({ card, given: res.kind === "skip" || res.kind === "timeout" ? "" : given }, card, R.mode !== "blitz" && R.mode !== "survival");
     }
     this.addPoints(pts);

@@ -37,7 +37,7 @@ Rules that matter when editing data:
 
 Word counts in titles, metadata and the hub come from the length of the arrays; nothing to update after adding words.
 
-Each vocabulary game also has `defs.js`: `DEFS`, a simple German description per word, keyed by `de`. When an ES→DE card is at level 4 and can go up, it is asked with that description instead of the Spanish (`defFor` in `vocab.svelte.js`). Failing it keeps level 4 and restarts the wait. Every new word needs one, without the answer or a word of its family; `tests/unit/german-defs.test.js` checks it.
+Each vocabulary game also has `defs.js`: `DEFS`, a simple German description per word, keyed by `de`. A typed ES→DE card at level 4 or 5 is asked with that description instead of the Spanish when it can go up to 5, on its 21-day review, and when it comes back as a mistake (retry or Repaso) (`defFor` in `vocab.svelte.js`). Failing it leaves level 4 and restarts the wait. Every new word needs one, without the answer or a word of its family; `tests/unit/german-defs.test.js` checks it.
 
 ## Game logic (`src/lib/german/`)
 
