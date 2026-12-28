@@ -249,4 +249,11 @@ export const DEFS = {
   "koordinieren": "die Arbeit mehrerer Leute aufeinander abstimmen",
   "informieren": "jemandem Auskunft über etwas geben",
   "nerven": "umgangssprachlich: jemanden ständig stören",
+"wecken": "jemanden aus dem Schlaf holen",
+  "prüfen": "gut kontrollieren, ob alles richtig ist",
+  "füllen": "etwas hineintun, bis kein Platz mehr ist",
+  "ausfüllen": "in ein Formular alle Angaben schreiben",
+  "bestellen": "im Restaurant oder im Internet sagen, was man haben will",
+  "liefern": "Waren zum Kunden nach Hause bringen",
+  "umtauschen": "etwas Gekauftes zurückgeben und etwas anderes dafür nehmen",
 };

@@ -204,4 +204,13 @@ export const DEFS = {
   "klasse": "umgangssprachlich: prima, spitze",
   "genug": "so viel, wie man braucht",
   "riesig": "extrem groß",
+"teuer": "es kostet viel Geld",
+  "günstig": "es kostet wenig, ein gutes Angebot",
+  "oval": "fast rund, aber länger als breit, wie ein Ei",
+  "fröhlich": "gut gelaunt, mit einem Lachen",
+  "genau": "ganz präzise, ohne Fehler",
+  "geduldig": "so ist jemand, der lange warten kann, ohne sich zu ärgern",
+  "kaputt": "es funktioniert nicht mehr",
+  "schmutzig": "nicht sauber, voller Flecken",
+  "im Voraus": "früher als nötig, zum Beispiel zahlen, bevor man etwas bekommt",
 };
