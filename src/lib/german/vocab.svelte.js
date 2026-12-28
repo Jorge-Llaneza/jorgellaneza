@@ -40,6 +40,7 @@ class VocabQuestion extends Question {
   picked = $state.raw(null);      // opción tocada
   ok = $state(null);              // null hasta corregir una respuesta escrita
   insta = $state(false);
+  before = $state.raw(null);      // nivel de la carta antes de responder, para animar la barra
   options = $state.raw([]);
   constructor(init) { super(); Object.assign(this, init); this.left = this.limit; }
   get mc() { return this.type === "mc"; }
@@ -205,6 +206,7 @@ export class VocabGame extends Game {
     if (Q.answered) return;
     Q.answered = true;
     const { card } = Q;
+    Q.before = this.getM(card);
     const elapsed = (performance.now() - Q.start) / 1000;
     const ok = OK_KINDS.includes(res.kind);
     const partial = PARTIAL_KINDS.includes(res.kind);
@@ -295,6 +297,7 @@ export class VocabGame extends Game {
     Q.insta = true;
     const { cardKey } = this.spec;
     const key = cardKey(Q.card);
+    Q.before = this.getM(Q.card);
     this.setM(Q.card, MAX_M);
     R.queue = R.queue.filter((c) => cardKey(c) !== key);
     const before = R.mistakes.length;

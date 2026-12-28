@@ -379,3 +379,7 @@
 @media (max-width: 420px) {
   .xp { display: none; }
 }
+
+.lvl { --fill: var(--sign-yellow); }
+.lvl[data-dir="dees"] { --fill: var(--autobahn-hi); }
+.lvl[data-dir="perf"] { --fill: #fff; }

@@ -447,3 +447,7 @@ body:has(#screen-result[data-active="true"]) main {
   #screen-result .res-actions > * { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; text-align: center; justify-content: center; align-items: center; }
   #screen-result .res-actions .go-main { font-size: 1.25rem; }
 }
+
+/* El rojo de la lista no se ve sobre la barra oscura: aquí va más claro. */
+.lvl { --fill: #ff6f66; }
+.lvl[data-dir="dees"] { --fill: var(--secondary-hi); }

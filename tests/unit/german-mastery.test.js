@@ -115,3 +115,20 @@ describe('how many words can move up now', () => {
 		expect(M.upInfo(all, 2)).toEqual({ n: 0, next: Infinity });
 	});
 });
+
+describe('can it go up now', () => {
+	const c = { i: 0, dir: 'a' };
+	test('a new card can, and so can one whose time has passed', () => {
+		expect(M.canRise(c)).toBe(true);
+		put(c, 3, GAP[3]);
+		expect(M.canRise(c)).toBe(true);
+	});
+	test('not before its time, at the cap of the mode or at the top', () => {
+		put(c, 3, GAP[3] - 1);
+		expect(M.canRise(c)).toBe(false);
+		put(c, 2, DAY);
+		expect(M.canRise(c, 2)).toBe(false);
+		put(c, MAX_M, GAP[MAX_M]);
+		expect(M.canRise(c)).toBe(false);
+	});
+});

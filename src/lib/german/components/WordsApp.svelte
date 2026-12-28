@@ -1,6 +1,7 @@
 <script>
   import Rich from '#lib/components/Rich.svelte';
   import CardCorner from './CardCorner.svelte';
+  import LevelBar from './LevelBar.svelte';
   import VocabApp from './VocabApp.svelte';
   import { restart } from '#lib/restart.js';
 
@@ -30,6 +31,7 @@
       <span class="sign-dir">{game.spec.dirLabel[Q.card.dir]}</span>
       <div class="sign-word">{Q.card.dir === 'esde' ? Q.word.es : Q.word.de}</div>
       <span class="sign-hint"><Rich parts={Q.line ?? game.hintLine(Q)} /></span>
+      <LevelBar {game} />
       <CardCorner {game} />
     </div>
   {/snippet}

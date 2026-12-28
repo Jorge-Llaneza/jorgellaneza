@@ -40,6 +40,8 @@ export function createMastery({ store, key, item, freshRank }) {
     }
     seenM(c);
   }
+  /** Un acierto limpio ahora la subiría de nivel. */
+  function canRise(c, cap = MAX_M) { const st = state(c); return getM(c) < cap && (!st || isDue(st, Date.now())); }
   /** Está en el nivel máximo y ya le toca el repaso periódico. */
   function isRevision(c) { const st = state(c); return !!(st && st.m === MAX_M && isDue(st, Date.now())); }
 
@@ -106,5 +108,5 @@ export function createMastery({ store, key, item, freshRank }) {
     return { n: due + Math.min(fresh, NEW_CAP), next };
   }
 
-  return { state, getM, setM, seenM, creditM, isRevision, pickCards, upInfo };
+  return { state, getM, setM, seenM, creditM, canRise, isRevision, pickCards, upInfo };
 }

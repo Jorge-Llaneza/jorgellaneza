@@ -694,3 +694,17 @@ h2 { margin: 0 0 6px; font-family: var(--display); font-weight: 700; font-size: 
   .track { margin-top: 8px; }
 }
 @media (max-width: 420px) { .xp { display: none; } }
+
+.lvl { left: 54px; right: 0; bottom: 0; padding: 5px 14px; border-radius: 0 0 14px 0; --fill: var(--brass); }
+.lvl[data-dir="dees"] { --fill: var(--paper); }
+.lvl[data-dir="plural"] { --fill: var(--foam); }
+.lvl[data-dir="genus"] i:nth-child(1), .lvl[data-dir="genus"] i:nth-child(4) { --fill: var(--der); }
+.lvl[data-dir="genus"] i:nth-child(2), .lvl[data-dir="genus"] i:nth-child(5) { --fill: var(--die); }
+.lvl[data-dir="genus"] i:nth-child(3) { --fill: var(--das); }
+.ticket-body { padding-bottom: 30px; }
+.ticket .rev-stamp { bottom: 24px; }
+@media (max-width: 640px) {
+  .lvl { left: 40px; padding: 4px 12px; }
+  .ticket-body { padding-bottom: 22px; }
+  .ticket .rev-stamp { bottom: 19px; }
+}

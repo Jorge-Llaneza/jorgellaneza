@@ -3,6 +3,7 @@
   import Rich from '#lib/components/Rich.svelte';
   import Styles from '#lib/components/Styles.svelte';
   import CardCorner from '#lib/german/components/CardCorner.svelte';
+  import LevelBar from '#lib/german/components/LevelBar.svelte';
   import ModeButton from '#lib/german/components/ModeButton.svelte';
   import VocabApp from '#lib/german/components/VocabApp.svelte';
   import { restart } from '#lib/restart.js';
@@ -92,6 +93,7 @@
         <div class="ticket-word">{#if dir === 'esde'}{word.es}{:else}{#if dir !== 'genus' || revealed}<span class="w-art {word.art}">{word.art}</span>{/if}{word.de}{/if}</div>
         <span class="ticket-hint"><Rich parts={Q.line ?? game.hintLine(Q)} /></span>
       </div>
+      <LevelBar {game} />
       <CardCorner {game} />
     </div>
   {/snippet}
