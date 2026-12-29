@@ -56,6 +56,7 @@ class VocabQuestion extends Question {
  * - words, dirs (sentidos de la colección), mixDirs, dirShort, dirName, masteredText, pace (ms de espera en
  *   Blitz tras acierto y fallo), marksAnswered? (la pantalla lleva la clase .answered durante la corrección),
  *   plainKeysOnly? (las teclas de las opciones no valen con Ctrl, Alt o Meta).
+ * - defsEs? ({ de: su traducción }): se enseña al fallar esa pregunta.
  * - defs? ({ de: descripción en alemán }): se pregunta en vez del español en el salto del nivel 4 al 5.
  * - startDir? (sentido de partida), cardKey? (clave de la carta), cardItem? y freshRank? (ver createMastery),
  *   unit? ([singular, plural] de lo que sube de nivel; por defecto, palabras).
@@ -297,6 +298,7 @@ export class VocabGame extends Game {
     if (res.lower && (res.kind === "exact" || res.kind === "noart")) {
       also("En alemán los sustantivos van en mayúscula: ", b(this.spelled(Q, res)), ".");
     }
+    if (!ok && Q.def) also("La descripción decía: «", this.spec.defsEs[word.de], "».");
     if (!ok && R.mode === "survival" && res.kind !== "timeout") also("Pierdes una vida.");
     return msg;
   }
