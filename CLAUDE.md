@@ -59,6 +59,7 @@ Everything is in Spanish and English except the five German games (`/aleman/*`; 
 
 ## Working on a site
 
+- **Never touch `teaching/`** (`static/teaching/`) unless explicitly told to: someone else maintains it. This holds for repo-wide changes too (refactors, translations, styling, changes to `kv.js` or the Firebase config). If a change would need one there, say so instead of making it.
 - What two apps have in common goes in `src/lib/`; what only one uses stays in its route. Before changing a file in `src/lib/`, check every app that imports it. `teaching/` is the exception: it is self-contained and takes nothing from `src/`.
 - Page-specific CSS is one `styles.css` per page, not scoped to each component. Shared CSS is chained with `@import '#lib/....css'` at the top.
 - `sistemamayor`: word/number pairs live only in `data.js` (`SISTEMA_MAYOR`); quiz behavior (timing, scoring, shuffling, pause) lives only in `trainer.svelte.js`. To change a single word mapping, edit just `data.js`.
