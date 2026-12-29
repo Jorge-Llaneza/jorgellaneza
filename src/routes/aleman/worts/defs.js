@@ -213,4 +213,10 @@ export const DEFS = {
   "kaputt": "es funktioniert nicht mehr",
   "schmutzig": "nicht sauber, voller Flecken",
   "im Voraus": "früher als nötig, zum Beispiel zahlen, bevor man etwas bekommt",
+"leer": "es ist nichts darin",
+  "kühl": "ein bisschen kalt, aber angenehm",
+  "kostenlos": "man muss nichts dafür bezahlen",
+  "völlig": "ganz und gar, zu hundert Prozent",
+  "bewusst": "so handelt, wer genau weiß, was er tut",
+  "einzeln": "nicht zusammen in einer Gruppe, sondern getrennt",
 };

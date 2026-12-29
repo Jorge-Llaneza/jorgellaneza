@@ -212,4 +212,10 @@ export const DEFS_ES = {
   "kaputt": "ya no funciona",
   "schmutzig": "no limpio, lleno de manchas",
   "im Voraus": "antes de lo necesario, por ejemplo pagar antes de recibir algo",
+"leer": "no hay nada dentro",
+  "kühl": "un poco frío, pero agradable",
+  "kostenlos": "no hay que pagar nada por ello",
+  "völlig": "del todo, al cien por cien",
+  "bewusst": "así actúa quien sabe bien lo que hace",
+  "einzeln": "no juntos en un grupo, sino aparte",
 };

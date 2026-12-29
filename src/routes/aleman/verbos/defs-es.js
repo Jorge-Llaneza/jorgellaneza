@@ -255,4 +255,7 @@ export const DEFS_ES = {
   "bestellen": "decir en el restaurante o en internet lo que se quiere",
   "liefern": "llevar la mercancía a casa del cliente",
   "umtauschen": "devolver algo comprado y coger otra cosa a cambio",
+"überfliegen": "leer un texto solo deprisa y sin detalle",
+  "ankreuzen": "marcar en el papel con una X",
+  "loslösen": "quitar con cuidado algo que está pegado",
 };

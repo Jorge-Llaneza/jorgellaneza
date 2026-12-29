@@ -256,4 +256,7 @@ export const DEFS = {
   "bestellen": "im Restaurant oder im Internet sagen, was man haben will",
   "liefern": "Waren zum Kunden nach Hause bringen",
   "umtauschen": "etwas Gekauftes zurückgeben und etwas anderes dafür nehmen",
+"überfliegen": "einen Text nur schnell und ungenau lesen",
+  "ankreuzen": "auf dem Papier mit einem X markieren",
+  "loslösen": "etwas, das festklebt, vorsichtig abmachen",
 };
