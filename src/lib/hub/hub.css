@@ -14,12 +14,13 @@ a { color: inherit; text-decoration: none; }
   margin: 0 auto;
   padding: max(10px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 14px;
 }
-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 16px; }
 h1, h2 { margin: 0; font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1.1; }
-h1 { font-size: clamp(2.4rem, 8vh, 5rem); }
+h1 { font-size: clamp(2rem, min(8vh, 13vw), 5rem); }
 .home-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--muted); font-size: 0.92rem; white-space: nowrap; }
 .home-link:hover { color: #fff; }
 
