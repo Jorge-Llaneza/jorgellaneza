@@ -89,7 +89,7 @@
           <div>
             <div class="fb-de" lang="de">{#if Q.card.dir === 'pp'}<b>{perfect(v)}</b>{:else}{Q.sentence ? '' : `${Q.person} `}<b>{Q.form}</b>{/if}</div>
             <div class="fb-row" lang="de">{v.de} · {v.pres ? `${v.pres.er} · ` : ''}{v.prat} · {perfect(v)}</div>
-            {#if !Q.sentence}<p class="fb-ex" lang="de">{#each parts(v.ex[Q.card.dir]) as p}{#if p.gap}<b>{p.gap}</b>{:else}{p.text}{/if}{/each}</p>{/if}
+            {#if !Q.sentence}<p class="fb-ex" lang="de">{#each parts(Q.example.text) as p}{#if p.gap}<b>{p.gap}</b>{:else}{p.text}{/if}{/each}</p>{/if}
             <div class="fb-note"><b>{familyOf(v).pattern}.</b> {v.note || ''}</div>
           </div>
         </div>

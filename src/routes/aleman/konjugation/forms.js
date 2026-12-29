@@ -22,6 +22,9 @@ export function formOf(v, dir, person) {
   return { answer: v.pp, alt: v.alt?.pp || [] };
 }
 
+/** Las formas distintas de un tiempo (du isst y er isst son una sola). El participio no cambia: ninguna. */
+export const formsOf = (v, dir) => [...new Set(personsOf(v, dir).map((p) => formOf(v, dir, p).answer))];
+
 /** Raíz del infinitivo: fahr-, wander-. */
 const stemOf = (v) => (v.de === "sein" ? "sei" : v.de === "tun" ? "tu" : v.de.replace(/en$/, ""));
 const INSEPARABLE = /^(be|ge|er|ver|ent|emp|über)/;

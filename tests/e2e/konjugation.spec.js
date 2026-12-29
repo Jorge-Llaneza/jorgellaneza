@@ -1,7 +1,8 @@
 // aleman/konjugation: rounds played to the end. Its data and rules are in tests/unit.
 import { test, expect } from '@playwright/test';
 import { FAMILIES, VERBS } from '../../src/routes/aleman/konjugation/data.js';
-import { formOf, parts, perfect } from '../../src/routes/aleman/konjugation/forms.js';
+import { MORE } from '../../src/routes/aleman/konjugation/data-more.js';
+import { formOf, formsOf, parts, perfect } from '../../src/routes/aleman/konjugation/forms.js';
 import { VERBOS } from '../../src/routes/aleman/verbos/data.js';
 import { NEW, until } from './site.js';
 
@@ -54,7 +55,10 @@ async function play(page) {
 		const dir = await page.getAttribute('.sign', 'data-dir');
 		const sentence = !!(await page.$('.sign-sentence'));
 		const person = sentence || dir === 'pp' ? null : await page.innerText('.sign-hint b');
-		const right = dir === 'pp' ? perfect(v) : sentence ? parts(v.ex[dir]).find((p) => p.gap).gap : `${person} ${formOf(v, dir, person).answer}`;
+		// The sentence on screen is the one whose words around the gap are all there.
+		const shown = sentence ? await page.innerText('.sign-sentence') : '';
+		const asked = sentence && [v.ex[dir], ...(MORE[v.de]?.[dir] || []).map(([text]) => text)].find((s) => parts(s).every((p) => p.gap || shown.includes(p.text.trim())));
+		const right = dir === 'pp' ? perfect(v) : sentence ? parts(asked).find((p) => p.gap).gap : `${person} ${formOf(v, dir, person).answer}`;
 		if (await page.$('.choices')) {
 			seen.add('choose');
 			await page.click(`.choice:text-is("${right}")`);
@@ -92,6 +96,28 @@ test('later levels are typed, and then asked in a sentence', async ({ browser })
 	const page = await open(browser, { xp: 900, mastery, open: FAMILIES.map((f) => f.id) });
 	await until(() => page.click('.btn-go', { timeout: 1000 }), page.locator('.sign-word'));
 	expect([...await play(page)].sort()).toEqual(['sentence', 'type']);
+	expect(page.errors).toEqual([]);
+	await page.close();
+});
+
+test('a card waits for all its forms before the sentences', async ({ browser }) => {
+	const old = Date.now() - 90 * DAY;
+	const mastery = Object.fromEntries(cards.map(([v, d]) => [`${v.de}:${d}`, { m: 3, s: old, t: old }]));
+	const page = await open(browser, { xp: 900, mastery, open: FAMILIES.map((f) => f.id) });
+	await until(() => page.click('.btn-go', { timeout: 1000 }), page.locator('.sign-word'));
+	await play(page);
+	const saved = () => page.evaluate(() => new Promise((ok) => {
+		const r = indexedDB.open('jorgellaneza');
+		r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('konjugation-v1'); q.onsuccess = () => ok(JSON.parse(q.result)); };
+	}));
+	await expect.poll(async () => Object.values((await saved()).mastery).filter((c) => c.t > old).length).toBeGreaterThan(0);
+	const save = await saved();
+	for (const [v, d] of cards) {
+		const card = save.mastery[`${v.de}:${d}`];
+		if (card.t === old) continue;
+		const forms = d === 'pp' ? 1 : formsOf(v, d).length;
+		expect(card.m, `${v.de}:${d}`).toBe(forms > 1 ? 3 : 4);
+	}
 	expect(page.errors).toEqual([]);
 	await page.close();
 });

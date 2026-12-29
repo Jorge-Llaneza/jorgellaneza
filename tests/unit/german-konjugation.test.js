@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
+import { EX_ES } from '../../src/routes/aleman/konjugation/data-es.js';
 import { FAMILIES, VERBS } from '../../src/routes/aleman/konjugation/data.js';
-import { checkForm, decoys, formOf, parts, perfect, personsOf } from '../../src/routes/aleman/konjugation/forms.js';
+import { MORE } from '../../src/routes/aleman/konjugation/data-more.js';
+import { checkForm, decoys, formOf, formsOf, parts, perfect, personsOf } from '../../src/routes/aleman/konjugation/forms.js';
 
 const DIRS = ['pres', 'prat', 'pp'];
 const cards = VERBS.flatMap((v) => DIRS.filter((d) => d !== 'pres' || v.pres).map((d) => [v, d]));
@@ -35,4 +37,23 @@ test('a wrong vowel or ending is a mistake, a slip in the consonants is not', ()
 	expect(kind('dürfen', 'prat', 'er', 'dürfte')).toBe('wrong');
 	expect(kind('treffen', 'pp', undefined, 'getrofen')).toBe('typo');
 	expect(kind('backen', 'prat', 'wir', 'buken')).toBe('exact');
+});
+
+test('every sentence has its translation, and none is left over', () => {
+	const sentences = VERBS.flatMap((v) => Object.entries(v.ex).filter(([, ex]) => ex).map(([t]) => `${v.de}:${t}`));
+	const translated = Object.entries(EX_ES).flatMap(([de, ex]) => Object.entries(ex).filter(([, es]) => es).map(([t]) => `${de}:${t}`));
+	expect(translated.sort()).toEqual(sentences.sort());
+});
+
+test('every form of the present and the past has a sentence of its own', () => {
+	for (const de of Object.keys(MORE)) expect(VERBS.some((v) => v.de === de), de).toBe(true);
+	for (const v of VERBS) {
+		for (const dir of ['pres', 'prat']) {
+			const more = MORE[v.de]?.[dir] || [];
+			if (dir === 'pres' && !v.pres) { expect(more, v.de).toEqual([]); continue; }
+			for (const [, es] of more) expect(es, v.de).toBeTruthy();
+			const asked = [v.ex[dir], ...more.map(([text]) => text)].map((text) => parts(text).find((p) => p.gap).gap.toLowerCase());
+			expect(asked.sort(), `${v.de} ${dir}`).toEqual(formsOf(v, dir).sort());
+		}
+	}
 });

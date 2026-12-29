@@ -3,8 +3,10 @@ import { MAX_M } from '#lib/german/mastery.js';
 import { MC_CAP, VocabGame } from '#lib/german/vocab.svelte.js';
 import { pick, shuffle } from '#lib/random.js';
 import { b } from '#lib/rich.js';
+import { EX_ES } from './data-es.js';
+import { MORE } from './data-more.js';
 import { FAMILIES, VERBS } from './data.js';
-import { checkForm, decoys, formOf, parts, perfect, personsOf, plain, regular } from './forms.js';
+import { checkForm, decoys, formOf, formsOf, parts, perfect, personsOf, plain, regular } from './forms.js';
 
 export const TENSES = { pres: "Präsens", prat: "Präteritum", pp: "Partizip II" };
 const DIRS = Object.keys(TENSES);
@@ -13,6 +15,13 @@ const OPEN_SHARE = 2 / 3;    // parte de la última familia que hay que tener en
 const ORDER = Object.fromEntries(FAMILIES.map((f, k) => [f.id, k]));
 
 export const familyOf = (v) => FAMILIES[ORDER[v.fam]];
+
+/** Las frases de un verbo en un tiempo: [{ text, es, form }]. */
+export const sentencesOf = (v, dir) => [[v.ex[dir], EX_ES[v.de][dir]], ...(MORE[v.de]?.[dir] || [])]
+  .map(([text, es]) => {
+    const form = parts(text).findLast((p) => p.gap).gap;
+    return { text, es, form: form[0].toLowerCase() + form.slice(1) };
+  });
 
 const STOPS = [
   "Kiel", "Neumünster", "Hamburg", "Lüneburg", "Uelzen", "Celle", "Hannover", "Göttingen", "Kassel",
@@ -62,7 +71,7 @@ export class ConjugationGame extends VocabGame {
       cardItem: (c) => `${VERBS[c.i].de}:${c.dir}`,
       freshRank: (c) => ORDER[VERBS[c.i].fam] * 100 + Math.random() * 100,
       unit: ["forma", "formas"],
-      counters: { typedCorrect: 0, umlautCorrect: 0, sentences: 0, open: [FAMILIES[0].id] },
+      counters: { typedCorrect: 0, umlautCorrect: 0, sentences: 0, forms: {}, open: [FAMILIES[0].id] },
       migrate(s) { s.open = FAMILIES.map((f) => f.id).filter((id, k) => !k || s.open.includes(id)); },
       achievements,
 
@@ -86,6 +95,25 @@ export class ConjugationGame extends VocabGame {
       resetText: "¿Borrar XP, rachas, logros, familias abiertas y el dominio de todos los verbos?",
       texts: { question: "forma", flawlessSub: "Ni un fallo. Las formas suben de nivel." },
     });
+    // A las frases solo se pasa habiendo acertado todas las formas de la carta (S.forms).
+    const credit = this.creditM;
+    this.creditM = (card, cap = MAX_M) => {
+      this.noteForm(card, this.Q.form);
+      if (this.missing(card).length) cap = Math.min(cap, Math.max(SENTENCE_LVL - 1, this.getM(card)));
+      credit(card, cap);
+    };
+  }
+
+  // ---------------------------------------------------------------- formas acertadas
+  /** Las formas de la carta que aún no se han acertado nunca. */
+  missing({ i, dir }) {
+    const done = this.S.forms[this.spec.cardKey({ i, dir })] || [];
+    return formsOf(VERBS[i], dir).filter((f) => !done.includes(f));
+  }
+  noteForm(card, form) {
+    if (!this.missing(card).includes(form)) return;
+    const key = this.spec.cardKey(card);
+    this.S.forms[key] = [...(this.S.forms[key] || []), form];
   }
 
   // ---------------------------------------------------------------- familias y cartas
@@ -142,19 +170,16 @@ export class ConjugationGame extends VocabGame {
     return this.R.mode !== "blitz" && this.R.mode !== "survival" && this.getM(card) >= SENTENCE_LVL ? "satz" : null;
   }
   prepare(Q) {
-    const { word: v, card: { dir } } = Q;
+    const { word: v, card } = Q;
+    const { dir } = card;
     this.pickAux(null);
-    if (Q.type === "satz") {
-      const sentence = parts(v.ex[dir]);
-      const gaps = sentence.filter((p) => p.gap).map((p) => p.gap);
-      const form = gaps[gaps.length - 1];
-      Object.assign(Q, { sentence, form: form[0].toLowerCase() + form.slice(1) });
-      // la persona de la frase, por la forma que lleva
-      if (dir !== "pp") Q.person = personsOf(v, dir).find((p) => formOf(v, dir, p).answer === Q.form);
-    } else {
-      if (dir !== "pp") Q.person = pick(personsOf(v, dir));
-      Q.form = formOf(v, dir, Q.person).answer;
-    }
+    // se pregunta una forma que aún no se haya acertado; si ya están todas, cualquiera
+    const missing = this.missing(card);
+    const form = dir === "pp" ? v.pp : pick(missing.length ? missing : formsOf(v, dir));
+    const example = sentencesOf(v, dir).find((s) => dir === "pp" || s.form === form);
+    Object.assign(Q, { example, form: dir === "pp" && Q.type === "satz" ? example.form : form });
+    if (dir !== "pp") Q.person = pick(personsOf(v, dir).filter((p) => formOf(v, dir, p).answer === form));
+    if (Q.type === "satz") Q.sentence = parts(example.text);
   }
   /** ¿Hay que elegir hat o ist? */
   asksAux(Q) { return Q.typed && Q.card.dir === "pp"; }
@@ -211,8 +236,21 @@ export class ConjugationGame extends VocabGame {
     return res.regular ? [b(given), " sería lo regular, y ", b(v.de), " es irregular."]
       : Q.typed ? ["Has escrito ", b(given), "."] : null;
   }
+  /** Si no se acierta del todo dentro de una frase, su traducción. */
+  message(res, ok, given) {
+    const msg = super.message(res, ok, given);
+    const { sentence, example, word, card } = this.Q;
+    const also = (text) => msg.push(`${msg.length ? " " : ""}${text}`);
+    if (res.kind !== "exact" && sentence) also(`La frase decía: «${example.es}»`);
+    const missing = this.missing(card);
+    if (ok && missing.length && this.getM(card) === SENTENCE_LVL - 1) {
+      const who = missing.map((f) => personsOf(word, card.dir).filter((p) => formOf(word, card.dir, p).answer === f).join("/"));
+      also(`Para pasar a las frases te falta acertar: ${who.join(", ")}.`);
+    }
+    return msg;
+  }
   sayQuestion() { return ""; }
-  sayAnswer(Q) { return Q.type === "satz" ? plain(Q.word.ex[Q.card.dir]) : this.answerOf(Q); }
+  sayAnswer(Q) { return Q.type === "satz" ? plain(Q.example.text) : this.answerOf(Q); }
   spoken() { return this.sayAnswer(this.Q); }
   spokenWord(v) { return `${v.pres ? `er ${v.pres.er}, ` : ""}${v.de}, ${v.prat}, ${perfect(v)}`; }
   hintFor(Q) { return { answer: Q.form, letters: Q.form.length }; }

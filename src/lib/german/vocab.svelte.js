@@ -162,13 +162,13 @@ export class VocabGame extends Game {
   }
   say(text) { if (text) this.speak(text); }
   /**
-   * La descripción en alemán (ES → DE, escribiendo, desde el nivel 4): si acertar ahora lleva la carta al
-   * nivel máximo y en los repasos (el de los 21 días, los reintentos de la ronda y «Repasar fallos»).
+   * La descripción en alemán (ES → DE, escribiendo): siempre en el nivel máximo; en el 4, si acertar ahora
+   * la sube y en los reintentos de la ronda y «Repasar fallos».
    */
   defFor({ card, word, type }) {
     const m = this.getM(card);
     if (type !== "type" || card.dir !== "esde" || m < MAX_M - 1) return null;
-    const asks = this.isRevision(card) || card.retries > 0 || this.R.mode === "review" || (m < MAX_M && this.canRise(card));
+    const asks = m === MAX_M || card.retries > 0 || this.R.mode === "review" || this.canRise(card);
     return (asks && this.spec.defs?.[word.de]) || null;
   }
 
@@ -298,7 +298,7 @@ export class VocabGame extends Game {
     if (res.lower && (res.kind === "exact" || res.kind === "noart")) {
       also("En alemán los sustantivos van en mayúscula: ", b(this.spelled(Q, res)), ".");
     }
-    if (!ok && Q.def) also("La descripción decía: «", this.spec.defsEs[word.de], "».");
+    if (res.kind !== "exact" && Q.def) also("La descripción decía: «", this.spec.defsEs[word.de], "».");
     if (!ok && R.mode === "survival" && res.kind !== "timeout") also("Pierdes una vida.");
     return msg;
   }

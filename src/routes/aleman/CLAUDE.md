@@ -37,7 +37,7 @@ Rules that matter when editing data:
 
 Word counts in titles, metadata and the hub come from the length of the arrays; nothing to update after adding words.
 
-Each vocabulary game also has `defs.js`: `DEFS`, a simple German description per word, keyed by `de`. A typed ES→DE card at level 4 or 5 is asked with that description instead of the Spanish when it can go up to 5, on its 21-day review, and when it comes back as a mistake (retry or Repaso) (`defFor` in `vocab.svelte.js`). Failing it leaves level 4 and restarts the wait. `defs-es.js` (`DEFS_ES`, same keys) has its Spanish translation, shown when that question is failed. Every new word needs both; the German one without the answer or a word of its family; `tests/unit/german-defs.test.js` checks it.
+Each vocabulary game also has `defs.js`: `DEFS`, a simple German description per word, keyed by `de`. A typed ES→DE card is asked with that description instead of the Spanish always at level 5, and at level 4 when it can go up or comes back as a mistake (retry or Repaso) (`defFor` in `vocab.svelte.js`). Failing it leaves level 4 and restarts the wait. `defs-es.js` (`DEFS_ES`, same keys) has its Spanish translation, shown unless that question is answered exactly right. Every new word needs both; the German one without the answer or a word of its family; `tests/unit/german-defs.test.js` checks it.
 
 ## Game logic (`src/lib/german/`)
 
@@ -69,7 +69,9 @@ Not a vocabulary game: it shares the look of the game loop (XP, stations, streak
 - **Verbs** (`data.js`) come from `Verbos.md`; a verb that is only there with a prefix (mitnehmen) is here as its base (nehmen). Each has a sentence per card, with the form in braces (`pp`: auxiliary and participle). `both` = the other auxiliary is right too when there is no sentence.
 - **Families** (`FAMILIES`) open in order: the next one when every open form has been seen and two thirds are at level 2 (`openNext`, at the end of a round), or any of them by practising it (mode `fam`). Training, Blitz and Überleben only use open ones (`S.open`).
 - **Questions:** choose up to level 2, then type, and from level 4 (`SENTENCE_LVL`) fill in the sentence. The wrong options are made by `decoys` (`forms.js`): the regularised form, other persons, other vowels. A wrong vowel, umlaut or ending is always a mistake; only a consonant slip counts as a typo (`checkForm`).
+- `data-es.js` (`EX_ES`) has the Spanish translation of every sentence, shown when that question is failed. A new or edited sentence needs its translation.
 - `sie` is never asked, because it can be singular or plural.
+- **All forms before sentences:** a `pres` or `prat` card has one level, but it only passes level 3 once every distinct form (`formsOf`: du isst and er isst are one) has been answered right; they are kept in `S.forms` and the missing ones are asked first. `data-more.js` (`MORE`, each with its translation) has a sentence for every form the one in `data.js` doesn't use; a new verb needs them.
 - **Tests:** `npm test` checks the data (sentences against forms, options); run it after touching `data.js`. `npm run test:e2e -- konjugation` plays rounds.
 
 ## Checking changes
