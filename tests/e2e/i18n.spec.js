@@ -62,7 +62,7 @@ test('from page to page without reloading, each one in its language', async ({ p
 	await language(page, 'es');
 	await page.goto(NEW + '/');
 	await page.locator('.tile[href="/music/"]').click();
-	await expect(page.locator('h1')).toHaveText('Música.');
+	await expect(page.locator('h1')).toHaveText('Música');
 	expect(await page.locator('head style').count()).toBe(1);
 	await page.locator('.home-link').click();
 	await expect(page.locator('h1')).toContainText('Llaneza');

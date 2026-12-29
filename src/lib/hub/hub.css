@@ -1,0 +1,77 @@
+/* The palette and type of the front page. */
+:root { --bg: #2b2b2b; --surface: #383d43; --text: #ebebeb; --muted: #c4c7ca; --icon-line: #f2f2f2; --icon-fill: #ffb000; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Archivo", -apple-system, BlinkMacSystemFont, sans-serif; line-height: 1.35; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+
+/* One screen. The minimum is for a window too low to hold five rows: then it scrolls. */
+.hub {
+  max-width: 1800px;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 340px;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+}
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+h1, h2 { margin: 0; font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1.1; }
+h1 { font-size: clamp(2.4rem, 8vh, 5rem); }
+.home-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--muted); font-size: 0.92rem; white-space: nowrap; }
+.home-link:hover { color: #fff; }
+
+main { min-height: 0; }
+ul { display: flex; gap: 14px; height: 100%; margin: 0; padding: 0; list-style: none; }
+li { flex: 1 1 0; display: flex; min-width: 0; min-height: 0; transition: flex-grow 0.25s; }
+li:hover, li:focus-within { flex-grow: 1.55; }
+li a {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere; /* until its font arrives, a long name must not widen the page */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 22px 18px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--surface);
+  border-radius: 4px;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+/* --surface is changed, not the background, so that the gaps inside the icons follow. */
+li a:is(:hover, :focus-visible) { --surface: #413e39; box-shadow: inset 0 0 0 1px #8f7130; }
+svg { flex: none; width: min(100%, 190px, 26vh); aspect-ratio: 1; align-self: center; margin: auto 0; fill: none; stroke: var(--icon-line); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.fill { fill: var(--icon-fill); stroke: var(--surface); }
+h2 { font-size: clamp(1.5rem, 2.5vw, 2.6rem); }
+.mark { display: inline-block; padding-bottom: 4px; background: linear-gradient(var(--icon-fill), var(--icon-fill)) 0 100% / 0 2px no-repeat; transition: background-size 0.2s; }
+li a:is(:hover, :focus-visible) .mark { background-size: 100% 2px; }
+li p { margin: 4px 0 0; color: #d3d6d9; }
+li i { font-style: normal; }
+li .foot { margin-top: 8px; color: var(--icon-fill); font-size: 0.85rem; font-weight: 600; }
+
+.note { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.note a { text-decoration: underline; text-underline-offset: 3px; }
+.note a:hover { color: #fff; }
+
+@media (max-width: 900px) {
+  ul { flex-direction: column; gap: 8px; }
+  li:hover, li:focus-within { flex-grow: 1; }
+  li a { flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; padding: 4px 14px; }
+  svg { width: min(72px, 8.5vh); margin: 0; }
+  li p { margin-top: 0; font-size: 0.9rem; line-height: 1.25; }
+  li .foot { display: none; }
+}
+@media (max-width: 600px) {
+  .hub { gap: 8px; padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+  .note { font-size: 0.76rem; }
+}
+/* A phone on its side: names only. */
+@media (max-height: 500px) {
+  h1 { font-size: 2rem; }
+  li p, .note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { li, li a, .mark { transition: none; } }

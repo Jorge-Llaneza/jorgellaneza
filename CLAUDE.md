@@ -29,6 +29,7 @@ Shared code in `src/lib/`:
 - `components/` (`Head`: title, metadata, icons, fonts; `Styles`; `HomeLink`; `LangSwitch`; `Rich`: text with marks; `ArmedButton`: asks before a destructive click; `RedirectPage`), `kv.js` (saved data), `account.js` (the Google session, reactive), `ready.js`, `saved.js`, `restart.js` (attachments that replay a CSS animation), `wake-lock.js`, `load-script.js`, `rich.js`, `html.js`, `dates.js`, `math.js`, `random.js`, `lang.js`, `home-link.css`.
 - `german/`: `Game` (rounds, clock, lives, levels), `VocabGame` and `WordsGame` on top of it, components and styles of the four German games.
 - `study/`: `StudyBase` (also used by `archivo`), `Study`, `StudyApp.svelte` and its components, texts (`es.js`, `en.js`, chosen in `texts.js`) and styles of `com`, `cpm2` and `cpmfinal`; `study/cpm/` is what the two CPM apps share (questions of topics 6-8, generators, summaries).
+- `hub/`: the column menu of `/music/` and `/aleman/` (the front page's palette, one screen; rows on a narrow one). Each hub's `+page.svelte` has its list of apps, icons included.
 - `music/`: MIDI (reactive), microphone pitch detection, piano and click sounds, `Chips.svelte`, styles.
 - `dni/`: keypad, letters and styles of `dni` and `dniletter`.
 

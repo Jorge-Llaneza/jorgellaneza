@@ -8,7 +8,6 @@ const name = (rule, target) => `${rule}: ${target.join(' ').split(' > ').at(-1).
 /** What was already there when these tests were written. Take a line out once it's fixed; don't add new ones. */
 const STUDY = ['color-contrast: b'], TILES = ['color-contrast: .tile-tr', 'label-content-name-mismatch: .tile.fresh', 'label-content-name-mismatch: button'];
 const KNOWN = {
-	'/aleman/': ['color-contrast: a'],
 	'/aleman/verbos/': TILES,
 	'/aleman/worts/': ['color-contrast: .go-sub', ...TILES],
 	'/aleman/sustantivos/': ['color-contrast: .tile-art', 'label-content-name-mismatch: .long.tile.fresh', ...TILES],
