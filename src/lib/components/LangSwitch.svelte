@@ -1,30 +1,33 @@
 <script>
-  // Changes the language of the whole site and loads the page again: off is English, on is Spanish.
-  // It is only on the front page, next to its title. It takes the colour of the text around it.
-  import { LANGS, fallbackLang, setLang } from '#lib/lang.js';
+  // Changes the language of the whole site and loads the page again. It is only on the front page,
+  // next to its title. It takes the colour of the text around it.
+  import { LANGS, lang, setLang } from '#lib/lang.js';
 
   let { source } = $props(); // language the app is written in, for the prerendered page
-  let on = $state((fallbackLang ?? source) === 'es');
+  let on = $state(lang ?? source);
 
-  function flip() {
-    on = !on; // so that it moves at once, before the page is back
-    setLang(on ? 'es' : 'en');
+  function choose(to) {
+    if (to === on) return;
+    on = to; // so that it shows at once, before the page is back
+    setLang(to);
   }
 </script>
 
-<button type="button" class="lang-switch" role="switch" aria-checked={on} aria-label={LANGS.es} onclick={flip}>
-  <span class="name" aria-hidden="true">EN</span>
-  <span class="track"></span>
-  <span class="name" aria-hidden="true">ES</span>
-</button>
+<div class="lang-switch" role="group" aria-label={Object.values(LANGS).join(' / ')}>
+  {#each Object.entries(LANGS) as [code, name] (code)}
+    <button type="button" lang={code} aria-label="{code.toUpperCase()} {name}" aria-pressed={on === code} onclick={() => choose(code)}><span>{code.toUpperCase()}</span></button>
+  {/each}
+</div>
 
 <style>
-  .lang-switch {
+  .lang-switch { display: flex; margin-left: -10px; }
+  button {
     all: unset;
     box-sizing: border-box;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 9px;
+    justify-content: center;
+    min-width: 44px;
     min-height: 44px;
     color: inherit;
     font-size: 0.88rem;
@@ -33,27 +36,9 @@
     line-height: 1;
     cursor: pointer;
   }
-  .track {
-    box-sizing: border-box;
-    width: 42px;
-    height: 24px;
-    padding: 3px;
-    border: 2px solid currentColor;
-    border-radius: 12px;
-  }
-  .track::before {
-    content: "";
-    display: block;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: currentColor;
-    transition: transform 0.15s;
-  }
-  [aria-checked="true"] .track::before { transform: translateX(18px); }
-  /* The language in use stands out; the other one is still readable. */
-  .name { opacity: 0.65; }
-  [aria-checked="false"] .name:first-child, [aria-checked="true"] .name:last-child { opacity: 1; }
-  .lang-switch:focus-visible { outline: 2px solid currentColor; outline-offset: 0; }
-  @media (prefers-reduced-motion: reduce) { .track::before { transition: none; } }
+  /* The language in use stands out; the others are still readable. */
+  span { padding: 4px 0; border-bottom: 2px solid transparent; opacity: 0.65; }
+  button:hover span { opacity: 1; }
+  [aria-pressed="true"] span { border-color: currentColor; opacity: 1; }
+  button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 </style>

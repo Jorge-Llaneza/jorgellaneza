@@ -35,6 +35,10 @@ header { align-self: center; padding-right: 10px; }
 h1, .tile h2, .backup h2 { margin: 0; font-family: "Anton", "Archivo", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.01em; }
 h1 { font-size: clamp(2.1rem, 4.6vw, 5rem); line-height: 1.02; }
 header p { margin: 14px 0 0; color: var(--muted); font-size: 1.06rem; }
+header .wip { margin-top: 0; font-size: 0.88rem; }
+.wip a { text-underline-offset: 3px; }
+.wip a:hover { color: #fff; }
+footer .wip { display: none; }
 
 .tile {
   min-width: 0; overflow-wrap: anywhere; /* until its font arrives, a long name must not widen the page */
@@ -151,7 +155,9 @@ footer a:hover { color: #fff; }
   .tiles { padding-top: max(10px, env(safe-area-inset-top)); grid-template-columns: 1fr 1fr; gap: 8px; }
   header { padding: 0 0 0 6px; }
   header p { margin-top: 6px; font-size: 0.88rem; line-height: 1.28; }
-  header .lang-switch.lang-switch { margin: -6px 0 -12px; } /* 44 px to tap in the height of a line */
+  header .wip { display: none; }
+  footer .wip { display: block; margin: 0; }
+  header .lang-switch.lang-switch { margin: -6px 0 -12px -10px; } /* 44 px to tap in the height of a line */
   .tile { gap: 6px; padding: 12px; }
   .tile svg { width: 40px; margin: -2px 0 0 -4px; }
   .tile h2 { font-size: 1.3rem; }

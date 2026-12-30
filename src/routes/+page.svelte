@@ -14,6 +14,8 @@
   onReady(() => { account.prepare(); });
 </script>
 
+{#snippet wip()}{tr('Translations are a work in progress. Leave your suggestions on')} <a href="https://github.com/Jorge-Llaneza/jorgellaneza/issues">GitHub issues</a>.{/snippet}
+
 <Head
   title={tr('Llaneza’s playground')}
   description={tr('Static sites hung off jorgellaneza.es: a handful of study tools and a music production page.')}
@@ -34,6 +36,7 @@
         <h1>{tr('Llaneza’s playground')}</h1>
         <p>{tr('Do not take most of it seriously.')}</p>
         <LangSwitch source="en" />
+        <p class="wip">{@render wip()}</p>
       </header>
       {#each SITES as { href, name, desc, icon } (href)}
         <a class="tile" {href}>
@@ -54,6 +57,8 @@
     </div>
 
     <footer>
+      <!-- On a phone the note about the translations doesn't fit under the switch. -->
+      <p class="wip">{@render wip()}</p>
       <span>{tr('Site fully vibe coded with Claude Code (Kinda obvious, isn\'t it?). Although I do have some nice hand-crafted projects on my')} <a href="https://github.com/Jorge-Llaneza">{tr('personal github')}</a></span>
       <a href="https://github.com/Jorge-Llaneza/jorgellaneza">{tr('Source on GitHub')} <span aria-hidden="true">&rarr;</span></a>
     </footer>

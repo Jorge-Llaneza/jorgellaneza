@@ -3,7 +3,7 @@ import { expect, language, NEW, PAGES, test } from './site.js';
 
 // What is the same in both languages on purpose: names and what people type.
 const SAME = {
-	'/': /^(CPM · Final|AVL Dembow)$/,
+	'/': /^(CPM · Final|AVL Dembow|GitHub issues|AST Asturianu|English \/ Español \/ Asturianu)$/,
 	'/aleman/': /^der die das$|→/,
 	'/mpproductions/': /^(La Compiladita|Súbeme el Voltaje)$/,
 	'/dniletter/': /^TRWAG/,
@@ -40,12 +40,14 @@ for (const url of TRANSLATED) test(`${url} in both languages`, async ({ page }) 
 
 test('the switch on the front page changes the language of every app, and it lasts', async ({ page }) => {
 	await open(page, '/', 'en');
-	const spanish = page.getByRole('switch', { name: 'Español' });
-	await expect(spanish).not.toBeChecked();
-	await spanish.click();
-	await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-	await expect(spanish).toBeChecked();
-	for (const url of ['/', '/com/', '/music/notes/']) { await page.goto(NEW + url); await expect(page.locator('html')).toHaveAttribute('lang', 'es'); }
+	for (const [name, lang] of [['Español', 'es'], ['Asturianu', 'ast'], ['English', 'en']]) {
+		const button = page.getByRole('button', { name });
+		await expect(button).toHaveAttribute('aria-pressed', 'false');
+		await button.click();
+		await expect(page.locator('html')).toHaveAttribute('lang', lang);
+		await expect(button).toHaveAttribute('aria-pressed', 'true');
+		for (const url of ['/com/', '/music/notes/', '/']) { await page.goto(NEW + url); await expect(page.locator('html')).toHaveAttribute('lang', lang); }
+	}
 });
 
 test('without a choice, the language of the browser; the German games, always in Spanish', async ({ browser }) => {

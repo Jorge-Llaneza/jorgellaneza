@@ -6,8 +6,8 @@
 // and leaves it in <html data-lang>, and it doesn't change until the page is loaded again: that is
 // why `tr` works anywhere, constants of a module included.
 
-// The ones the site offers. Asturian ('ast') is being prepared: only the cookie `lang=ast` selects it.
-export const LANGS = { es: 'Español', en: 'English' };
+// The ones the site offers. Asturian is unfinished, so it has to be chosen: the browser's list doesn't select it.
+export const LANGS = { en: 'English', es: 'Español', ast: 'Asturianu' };
 
 // What a language reads where it has no text of its own.
 const FALLBACK = { ast: 'es' };

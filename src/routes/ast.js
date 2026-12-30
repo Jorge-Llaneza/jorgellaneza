@@ -5,6 +5,7 @@ export default {
   'Llaneza\'s playground': 'El patiu de Llaneza',
   'Static sites hung off jorgellaneza.es. Do not take most of them seriously.': 'Webs estátiques colgaes de jorgellaneza.es. Nun te tomes en serio la mayoría.',
   'Do not take most of it seriously.': 'Nun te tomes en serio la mayoría.',
+  'Translations are a work in progress. Leave your suggestions on': 'Les traducciones tán n’obres. Dexa les tos suxerencies en',
   'My GitHub': 'El mio GitHub',
   'Site fully vibe coded with Claude Code (Kinda obvious, isn\'t it?). Although I do have some nice hand-crafted projects on my': 'Web fecha entera a base de vibe coding con Claude Code (nótase, ¿non?). Asina y too, tengo dellos proyeutos curiosos fechos a mano nel mio',
   'personal github': 'github personal',
