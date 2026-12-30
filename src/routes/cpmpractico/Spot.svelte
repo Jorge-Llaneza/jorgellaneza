@@ -12,5 +12,5 @@
 
 <button type="button" class="spot {extra} {verdict}" class:on aria-pressed={on} aria-disabled={app.checked} onclick={() => app.mark(id)}>
   {@render children()}
-  {#if verdict}<span class="tag" aria-hidden="true">{number || '✕'}</span><span class="sr">({said[verdict]})</span>{/if}
+  {#if verdict}<span class="tag" aria-hidden="true">{number || '✕'}</span><span class="sr">({said[verdict]}{number ? ', ' + number : ''})</span>{/if}
 </button>

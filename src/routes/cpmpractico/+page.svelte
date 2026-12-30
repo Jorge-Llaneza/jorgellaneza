@@ -17,10 +17,11 @@
   const Screen = $derived(SCREENS[app.screen]);
   let ready = $state(false);
   onReady(() => {
-    app.start();
+    const stop = app.start();
     app.nav = screenRoute({ open: app.open, close: app.menu });
     ready = true;
     app.nav.sync(true);
+    return stop;
   });
 </script>
 
@@ -28,6 +29,7 @@
   title={tr('CPM · Examen práctico')}
   description={tr('Para el segundo parcial práctico de Comunicación Persona-Máquina (Uniovi): código Swing para escribir de memoria y ventanas con fallos que señalar.')}
   themeColor={{ light: '#f5f6fa', dark: '#10131b' }}
+  robots="noindex, nofollow"
   installable
   fonts="IBM+Plex+Sans:wght@400;600;700|IBM+Plex+Mono:wght@400;600"
   og={{ title: tr('CPM · Examen práctico'), description: tr('Escribe Swing de memoria y encuentra los fallos de cada ventana.') }}
@@ -35,11 +37,13 @@
 <Styles {css} />
 <svelte:window onhashchange={() => { if (ready) app.nav.sync(); }} />
 
-{#if app.screen === 'menu'}
-  <HomeLink />
-{:else}
-  <HomeLink href="./" label={tr('CPM · Examen práctico')} onback={app.menu} />
-{/if}
+<div class="topbar">
+  {#if app.screen === 'menu'}
+    <HomeLink />
+  {:else}
+    <HomeLink href="./" label={tr('CPM · Examen práctico')} onback={app.menu} />
+  {/if}
+</div>
 <main>
   <Screen {app} {ready} />
 </main>

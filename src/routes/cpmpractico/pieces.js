@@ -18,18 +18,18 @@ const piece = (id, block, from, ask, code, checks) => ({ id, block, from, ask, c
 const lab = (n) => tr('Práctica {n}', { n });
 
 export const PIECES = [
-	piece('lazy', 'ventana', lab(2), tr('El getter de un botón Aceptar tal como lo pide el modo lazy, con mnemónico y listener.'),
-		String.raw`private JButton btAceptar;
+	piece('lazy', 'ventana', lab(2), tr('El getter de un botón Añadir tal como lo pide el modo lazy, con mnemónico y listener.'),
+		String.raw`private JButton btAñadir;
 
-private JButton getBtAceptar() {
-  if (btAceptar == null) {
-    btAceptar = new JButton("Aceptar");
-    btAceptar.setMnemonic('A');
-    btAceptar.addActionListener(e -> aceptar());
+private JButton getBtAñadir() {
+  if (btAñadir == null) {
+    btAñadir = new JButton("Añadir");
+    btAñadir.setMnemonic('A');
+    btAñadir.addActionListener(e -> añadir());
   }
-  return btAceptar;
+  return btAñadir;
 }`,
-		[tr('El campo se crea solo si es null'), tr('El getter devuelve siempre el campo'), tr('El listener llama a un método, sin lógica dentro')]),
+		[tr('El campo se crea solo si es null'), tr('El getter devuelve siempre el campo'), tr('El mnemónico, con setMnemonic'), tr('El listener llama a un método, sin lógica dentro')]),
 	piece('frame', 'ventana', lab(4), tr('Configura la ventana principal: título, icono, centrada, sin redimensionar, con su panel de contenido y btSiguiente como botón por defecto.'),
 		String.raw`setTitle("McDonald's España");
 setIconImage(Toolkit.getDefaultToolkit()
@@ -40,7 +40,7 @@ setLocationRelativeTo(null);
 setResizable(false);
 setContentPane(getPnPrincipal());
 getRootPane().setDefaultButton(getBtSiguiente());`,
-		[tr('setLocationRelativeTo(null) después de dar el tamaño'), tr('El icono se carga con getResource'), tr('El botón por defecto se pone en el rootPane')]),
+		[tr('Título, setResizable(false) y setContentPane'), tr('setLocationRelativeTo(null) después de dar el tamaño'), tr('El icono se carga con getResource'), tr('El botón por defecto se pone en el rootPane')]),
 	piece('label', 'ventana', lab(4), tr('Una etiqueta «Unidades:» con mnemónico, asociada a un spinner que no baja de 1.'),
 		String.raw`JSpinner spUnidades = new JSpinner(
     new SpinnerNumberModel(1, 1, 99, 1));
@@ -64,7 +64,7 @@ pnPedido.setBorder(new TitledBorder("Tipo de pedido"));
 pnPedido.add(rbLocal);
 pnPedido.add(rbLlevar);`,
 		[tr('Los dos en el mismo ButtonGroup'), tr('Uno sale marcado'), tr('Panel con TitledBorder'), tr('Cada radio tiene su mnemónico')]),
-	piece('image', 'ventana', lab(5), tr('Muestra en lbImagen la imagen del producto elegido (su código más .png), escalada al tamaño de la etiqueta.'),
+	piece('image', 'ventana', lab(5), tr('Muestra en lbImagen la imagen del producto elegido (en /img, su código más .png), escalada al tamaño de la etiqueta. La ventana ya se ve.'),
 		String.raw`private void mostrarImagen(Product p) {
   URL url = getClass().getResource("/img/" + p.getCode() + ".png");
   Image img = new ImageIcon(url).getImage().getScaledInstance(
@@ -84,8 +84,8 @@ pnPedido.add(rbLlevar);`,
   }
   return true;
 }`,
-		[tr('getPassword(), no getText()'), tr('Se compara con equals, no con =='), tr('Mensaje de tipo ERROR con título')]),
-	piece('close', 'ventana', tr('Usabilidad'), tr('Al cerrar la ventana con la X se pide confirmación antes de salir.'),
+		[tr('Comprueba que no estén vacías'), tr('getPassword(), no getText()'), tr('Se compara con equals, no con =='), tr('Mensaje de tipo ERROR con título')]),
+	piece('close', 'ventana', tr('Usabilidad'), tr('Al cerrar la ventana con la X se pide confirmación, con el mismo método que la opción Salir: confirmarSalida().'),
 		String.raw`setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 addWindowListener(new WindowAdapter() {
   @Override
@@ -93,7 +93,16 @@ addWindowListener(new WindowAdapter() {
     confirmarSalida();
   }
 });`,
-		[tr('DO_NOTHING_ON_CLOSE'), tr('WindowAdapter y windowClosing'), tr('La confirmación está en un método que también usa Salir')]),
+		[tr('DO_NOTHING_ON_CLOSE'), tr('WindowAdapter y windowClosing'), tr('Llama a confirmarSalida(), sin repetir el código')]),
+	piece('confirm', 'menus', tr('Usabilidad'), tr('Escribe confirmarSalida(): pregunta si se quiere salir y, solo si se dice que sí, cierra la aplicación.'),
+		String.raw`private void confirmarSalida() {
+  int respuesta = JOptionPane.showConfirmDialog(this,
+      "¿Seguro que quieres salir?", "McDonald's: Salir",
+      JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+  if (respuesta == JOptionPane.YES_OPTION)
+    System.exit(0);
+}`,
+		[tr('showConfirmDialog, no showMessageDialog'), tr('Se compara la respuesta con YES_OPTION'), tr('La ventana como padre'), tr('Título con la forma «Aplicación: Título»')]),
 
 	piece('receiver', 'eventos', tr('Tema 4'), tr('El botón Finalizar lo atiende una clase interna ProcesarFinalizar, con un único objeto receptor.'),
 		String.raw`private ProcesarFinalizar pF = new ProcesarFinalizar();
@@ -116,7 +125,7 @@ btFinalizar.addActionListener(pF);`,
     añadirAlPedido(Integer.parseInt(bt.getActionCommand()));
   }
 }`,
-		[tr('getSource() con su cast'), tr('El dato viaja en el actionCommand'), tr('Sirve para cualquier número de botones')]),
+		[tr('El dato sale del evento: getSource() con su cast, o e.getActionCommand()'), tr('El dato viaja en el actionCommand'), tr('Sirve para cualquier número de botones')]),
 	piece('dynamic', 'eventos', lab(11), tr('Crea en pnProductos un botón por producto de la carta, con tooltip y el listener común (accion).'),
 		String.raw`private void crearBotones() {
   pnProductos.removeAll();
@@ -131,7 +140,7 @@ btFinalizar.addActionListener(pF);`,
   pnProductos.revalidate();
   pnProductos.repaint();
 }`,
-		[tr('removeAll antes de volver a crear'), tr('actionCommand con la posición'), tr('Mismo objeto listener para todos'), tr('revalidate y repaint al final')]),
+		[tr('removeAll antes de volver a crear'), tr('actionCommand con la posición'), tr('Mismo objeto listener para todos'), tr('Tooltip en cada botón'), tr('revalidate y repaint al final')]),
 	piece('delete', 'eventos', lab(12), tr('Con la tecla Supr se quitan del pedido los artículos seleccionados en la JList lista.'),
 		String.raw`lista.addKeyListener(new KeyAdapter() {
   @Override
@@ -140,7 +149,18 @@ btFinalizar.addActionListener(pF);`,
       eliminarSeleccionados();
   }
 });`,
-		[tr('KeyAdapter sobre la lista'), tr('Comprueba VK_DELETE'), tr('El borrado va en un método, que actualiza total y botones')]),
+		[tr('KeyAdapter sobre la lista'), tr('Comprueba VK_DELETE'), tr('El borrado va en un método, sin lógica dentro del listener')]),
+	piece('remove', 'eventos', lab(12), tr('Escribe eliminarSeleccionados(): quita del pedido (mc.eliminar) y de modeloPedido los artículos elegidos en lista, que pueden ser varios, y actualiza el total y los botones.'),
+		String.raw`private void eliminarSeleccionados() {
+  int[] indices = lista.getSelectedIndices();
+  for (int i = indices.length - 1; i >= 0; i--) {
+    mc.eliminar(modeloPedido.get(indices[i]));
+    modeloPedido.remove(indices[i]);
+  }
+  actualizarTotal();
+  actualizarBotones();
+}`,
+		[tr('Se borra de atrás adelante, porque los índices se mueven'), tr('Se quita del pedido y también del modelo de la lista'), tr('Se actualizan el total y los botones')]),
 	piece('escape', 'eventos', tr('Usabilidad'), tr('En un diálogo, Escape hace lo mismo que Cancelar.'),
 		String.raw`getRootPane().registerKeyboardAction(
     e -> dispose(),
@@ -173,7 +193,7 @@ barra.add(mnPedido);
 barra.add(mnAyuda);
 setJMenuBar(barra);`,
 		[tr('Mnemónicos en menús y elementos'), tr('Acelerador con CTRL_DOWN_MASK'), tr('Salir el último, tras un separador'), tr('Ayuda el último menú de la barra')]),
-	piece('popup', 'menus', tr('Usabilidad'), tr('La JList lista tiene un menú contextual con Eliminar.'),
+	piece('popup', 'menus', tr('Usabilidad'), tr('La JList lista tiene un menú contextual con Eliminar, que ya existe en la barra con el mnemónico E.'),
 		String.raw`JMenuItem miEliminar = new JMenuItem("Eliminar");
 miEliminar.setMnemonic('E');
 miEliminar.addActionListener(e -> eliminarSeleccionados());
@@ -189,7 +209,7 @@ lista.setComponentPopupMenu(contextual);`,
       "McDonald's: Acerca de",
       JOptionPane.INFORMATION_MESSAGE);
 }`,
-		[tr('Título con la forma «Aplicación: Título»'), tr('Tipo INFORMATION'), tr('La ventana como padre')]),
+		[tr('Nombre, versión y autor'), tr('Título con la forma «Aplicación: Título»'), tr('Tipo INFORMATION'), tr('La ventana como padre')]),
 	piece('modal', 'menus', lab(3), tr('Abre el diálogo de registro, modal y centrado sobre la ventana principal.'),
 		String.raw`private void abrirRegistro() {
   RegistroDialog d = new RegistroDialog(this, mc);
@@ -199,7 +219,7 @@ lista.setComponentPopupMenu(contextual);`,
 }`,
 		[tr('Posición y modalidad antes de setVisible'), tr('Se le pasa el modelo que ya existe, no uno nuevo')]),
 
-	piece('surcharge', 'logica', lab(5), tr('El total del pedido, con 0,15 € más por la bolsa si es para llevar. Escríbelo donde toca.'),
+	piece('surcharge', 'logica', lab(5), tr('El total del pedido, con 0,15 € más por la bolsa si es para llevar. productos es la lista del pedido y paraLlevar, un boolean. Escríbelo donde toca.'),
 		String.raw`// en la clase Order, sin imports de Swing
 private static final double BOLSA = 0.15;
 private boolean paraLlevar;
@@ -211,10 +231,10 @@ public double getTotal() {
   return paraLlevar ? total + BOLSA : total;
 }`,
 		[tr('Está en la lógica, no en la ventana'), tr('Ni el recorrido ni la suma se hacen en la interfaz'), tr('El precio de la bolsa es una constante')]),
-	piece('result', 'logica', lab(5), tr('La lógica rechaza un artículo sin existencias y la ventana avisa. Escribe las dos partes.'),
+	piece('result', 'logica', lab(5), tr('La lógica rechaza un artículo si, con las unidades ya pedidas, se pasa de las que quedan (getStock()), y la ventana avisa. Escribe las dos partes.'),
 		String.raw`// lógica: devuelve si pudo, nunca abre un JOptionPane
 public boolean añadir(Product p, int unidades) {
-  if (unidades > p.getStock())
+  if (pedido.getUnidades(p) + unidades > p.getStock())
     return false;
   pedido.add(p, unidades);
   return true;
@@ -226,7 +246,7 @@ private void pulsarAñadir(Product p, int unidades) {
     JOptionPane.showMessageDialog(this, "No quedan suficientes",
         "Tienda: Pedido", JOptionPane.WARNING_MESSAGE);
 }`,
-		[tr('El método de lógica devuelve un resultado'), tr('Ningún JOptionPane en la lógica'), tr('La ventana decide el mensaje según lo devuelto')]),
+		[tr('Cuenta las unidades que ya estaban en el pedido'), tr('El método de lógica devuelve un resultado'), tr('Ningún JOptionPane en la lógica'), tr('La ventana decide el mensaje según lo devuelto')]),
 	piece('filtermodel', 'logica', lab(5), tr('La carta devuelve los artículos de un tipo como array.'),
 		String.raw`public Product[] getPorTipo(String tipo) {
   List<Product> filtrados = new ArrayList<>();
@@ -236,6 +256,19 @@ private void pulsarAñadir(Product p, int unidades) {
   return filtrados.toArray(new Product[0]);
 }`,
 		[tr('Un solo método para todos los tipos'), tr('Usa el atributo tipo, no un trozo del nombre'), tr('toArray, sin contar elementos antes'), tr('Está en la clase de la carta, no en la ventana')]),
+	piece('reset', 'logica', tr('Usabilidad'), tr('Al terminar un pedido, la aplicación queda lista para el siguiente. La ventana tiene cbProductos, spUnidades, modeloPedido, txNombre, btSiguiente y btEliminar.'),
+		String.raw`private void reiniciar() {
+  mc.nuevoPedido();
+
+  modeloPedido.clear();
+  cbProductos.setSelectedIndex(0);
+  spUnidades.setValue(1);
+  txNombre.setText("");
+  btSiguiente.setEnabled(false);
+  btEliminar.setEnabled(false);
+  cbProductos.requestFocusInWindow();
+}`,
+		[tr('El pedido se vacía en la lógica, no solo en la pantalla'), tr('Campos, combo y lista como al empezar'), tr('Los botones vuelven a su estado inicial'), tr('El foco vuelve al primer componente')]),
 
 	piece('jlist', 'reproductor', lab(8), tr('Una lista con su modelo y selección de varios rangos, dentro de un scroll.'),
 		String.raw`DefaultListModel<File> modelo = new DefaultListModel<>();
@@ -273,13 +306,14 @@ slVolumen.addChangeListener(e -> {
   player.setVolume(slVolumen.getValue());
   txVolumen.setText(String.valueOf(slVolumen.getValue()));
 });`,
-		[tr('ChangeListener, no ActionListener'), tr('setPaintTicks y setPaintLabels'), tr('El valor se ve en un campo')]),
+		[tr('ChangeListener, no ActionListener'), tr('setPaintTicks y setPaintLabels'), tr('Cambia el volumen y el valor se ve en un campo')]),
 	piece('chooser', 'reproductor', lab(9), tr('El selector de ficheros abre en la carpeta de música, solo deja elegir .mp3 y admite varios.'),
 		String.raw`private void abrirCanciones() {
   JFileChooser selector = new JFileChooser();
   selector.setMultiSelectionEnabled(true);
   selector.setFileFilter(
       new FileNameExtensionFilter("Archivos mp3", "mp3"));
+  selector.setAcceptAllFileFilterUsed(false);
   selector.setCurrentDirectory(
       new File(System.getProperty("user.home"), "Music"));
 
@@ -287,8 +321,8 @@ slVolumen.addChangeListener(e -> {
     for (File f : selector.getSelectedFiles())
       modeloLibreria.addElement(f);
 }`,
-		[tr('FileNameExtensionFilter'), tr('setMultiSelectionEnabled'), tr('Directorio inicial'), tr('Solo se añade con APPROVE_OPTION')]),
-	piece('tostring', 'reproductor', lab(9), tr('En las listas solo se ve el nombre de la canción, sin ruta ni extensión, pero se sigue guardando el fichero.'),
+		[tr('FileNameExtensionFilter'), tr('setAcceptAllFileFilterUsed(false): sin él sigue saliendo «Todos los archivos»'), tr('setMultiSelectionEnabled'), tr('Directorio inicial'), tr('Solo se añade con APPROVE_OPTION')]),
+	piece('tostring', 'reproductor', lab(9), tr('En las listas solo se ve el nombre de la canción, sin ruta ni extensión, pero se guarda el fichero. Dos canciones del mismo fichero son iguales.'),
 		String.raw`public class Cancion {
   private final File fichero;
 
@@ -303,11 +337,22 @@ slVolumen.addChangeListener(e -> {
   @Override
   public String toString() {
     String n = fichero.getName();
-    return n.substring(0, n.lastIndexOf('.'));
+    int punto = n.lastIndexOf('.');
+    return punto < 0 ? n : n.substring(0, punto);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    return o instanceof Cancion c && c.fichero.equals(fichero);
+  }
+
+  @Override
+  public int hashCode() {
+    return fichero.hashCode();
   }
 }`,
-		[tr('Una clase que envuelve el File'), tr('La JList pinta lo que devuelve toString'), tr('lastIndexOf, por si el nombre lleva puntos')]),
-	piece('random', 'reproductor', lab(9), tr('La opción Random reproduce una canción al azar de la lista.'),
+		[tr('Una clase que envuelve el File'), tr('La JList pinta lo que devuelve toString'), tr('lastIndexOf, por si el nombre lleva puntos o ninguno'), tr('equals y hashCode, para que contains encuentre las repetidas')]),
+	piece('random', 'reproductor', lab(9), tr('La opción Random reproduce una canción al azar de la lista y la deja seleccionada.'),
 		String.raw`private void aleatoria() {
   if (modeloLista.isEmpty())
     return;
@@ -334,18 +379,27 @@ pestañas.addTab("Bebida", new JScrollPane(lstBebida));
 pestañas.setMnemonicAt(0, KeyEvent.VK_C);
 pestañas.setMnemonicAt(1, KeyEvent.VK_B);`,
 		[tr('addTab con la lista dentro de un scroll'), tr('setMnemonicAt en cada pestaña')]),
-	piece('filterui', 'paneles', lab(12), tr('Un único método filtra los botones de producto: deja activos los del tipo pedido y todos si es null.'),
-		String.raw`private void filtrar(String tipo) {
-  Product[] carta = mc.getMenuProducts();
-  for (int i = 0; i < carta.length; i++)
-    pnProductos.getComponent(i).setEnabled(
-        tipo == null || carta[i].getType().equals(tipo));
+	piece('filterui', 'paneles', lab(12), tr('filtrar(String tipo) deja activos los botones cuyo producto es de ese tipo; con null, todos. pnProductos tiene un botón por producto, en el orden de la carta. Escribe también la parte de la lógica.'),
+		String.raw`// lógica: qué productos son del tipo
+public boolean[] getActivos(String tipo) {
+  boolean[] activos = new boolean[productos.size()];
+  for (int i = 0; i < activos.length; i++)
+    activos[i] = tipo == null
+        || productos.get(i).getType().equals(tipo);
+  return activos;
+}
+
+// ventana: solo habilita o deshabilita
+private void filtrar(String tipo) {
+  boolean[] activos = mc.getActivos(tipo);
+  for (int i = 0; i < activos.length; i++)
+    pnProductos.getComponent(i).setEnabled(activos[i]);
 }
 
 // cada botón de filtro
 btBebidas.addActionListener(e -> filtrar("Drink"));
 btTodos.addActionListener(e -> filtrar(null));`,
-		[tr('Un método con parámetro, no uno por tipo'), tr('Los que no tocan se deshabilitan'), tr('Hay una opción para verlos todos')]),
+		[tr('Un método con parámetro, no uno por tipo'), tr('Los tipos se comparan en la lógica, no en la ventana'), tr('Los que no tocan se deshabilitan'), tr('Hay una opción para verlos todos')]),
 	piece('layouts', 'paneles', lab(8), tr('Panel principal con la cabecera arriba, los productos en una rejilla de 3 columnas con huecos en el centro y dos botones a la derecha abajo.'),
 		String.raw`JPanel pnPrincipal = new JPanel(new BorderLayout());
 
@@ -358,7 +412,7 @@ pnBotones.add(btCancelar);
 pnPrincipal.add(lbCabecera, BorderLayout.NORTH);
 pnPrincipal.add(pnCentro, BorderLayout.CENTER);
 pnPrincipal.add(pnBotones, BorderLayout.SOUTH);`,
-		[tr('BorderLayout en el principal'), tr('GridLayout(0, 3) con hgap y vgap'), tr('FlowLayout.RIGHT para los botones')]),
+		[tr('BorderLayout en el principal: cabecera al norte, productos en el centro y botones al sur'), tr('GridLayout(0, 3) con hgap y vgap'), tr('FlowLayout.RIGHT para los botones')]),
 
 	piece('load', 'ayuda', lab(10), tr('Carga la ayuda: se abre con F1 y con el menú Contenidos, y el slider de volumen tiene ayuda contextual.'),
 		String.raw`private void cargarAyuda() {
@@ -407,7 +461,7 @@ pnPrincipal.add(pnBotones, BorderLayout.SOUTH);`,
 <!-- Index.xml -->
 <indexitem text="Volumen" target="volumen"/>`,
 		[tr('mapID une target con la página'), tr('tocitem e indexitem usan el mismo target'), tr('El target es el id que usa el Java')]),
-	piece('indexer', 'ayuda', lab(10), tr('El comando que genera la base de datos del buscador, desde la carpeta help.'),
+	piece('indexer', 'ayuda', lab(10), tr('El comando que genera la base de datos del buscador, desde la carpeta help. Las páginas están en Sources.'),
 		String.raw`java -jar ruta/a/jhindexer.jar Sources`,
 		[tr('Se ejecuta en help, sobre la carpeta de las páginas'), tr('Crea la carpeta JavaHelpSearch')]),
 
@@ -416,25 +470,26 @@ pnPrincipal.add(pnBotones, BorderLayout.SOUTH);`,
   ResourceBundle textos =
       ResourceBundle.getBundle("rcs/messages", locale);
   setTitle(textos.getString("window_title"));
-  btAceptar.setText(textos.getString("accept"));
-  btAceptar.setMnemonic(textos.getString("accept_mnemonic").charAt(0));
+  btAñadir.setText(textos.getString("add"));
+  btAñadir.setMnemonic(textos.getString("add_mnemonic").charAt(0));
   lbSaludo.setText(MessageFormat.format(
       textos.getString("hello"), usuario));
 }`,
 		[tr('getBundle con el nombre base y el Locale'), tr('Ningún texto escrito a mano en la ventana'), tr('El mnemónico también sale del fichero'), tr('MessageFormat para los huecos')]),
-	piece('properties', 'idiomas', tr('Seminario 5'), tr('Los ficheros de mensajes en español e inglés para: título, botón Aceptar y un saludo con nombre.'),
-		String.raw`# rcs/messages.properties (por defecto, en inglés)
+	piece('properties', 'idiomas', tr('Seminario 5'), tr('Los ficheros de mensajes en español e inglés para: título, botón Añadir con su mnemónico y un saludo con nombre.'),
+		String.raw`# rcs/messages.properties (por defecto)
+# y lo mismo en rcs/messages_en.properties
 window_title=Orders
-accept=Accept
-accept_mnemonic=A
+add=Add
+add_mnemonic=A
 hello=Hello, {0}
 
 # rcs/messages_es.properties
 window_title=Pedidos
-accept=Aceptar
-accept_mnemonic=A
+add=Añadir
+add_mnemonic=A
 hello=Hola, {0}`,
-		[tr('Hay fichero por defecto, sin sufijo'), tr('Mismas claves en todos'), tr('El hueco es {0}')]),
+		[tr('Hay fichero por defecto, sin sufijo'), tr('Hay messages_en: sin él, con Java en español, al pedir inglés sale el español'), tr('Mismas claves en todos'), tr('El hueco es {0}')]),
 	piece('formats', 'idiomas', tr('Tema 7'), tr('Muestra el total como moneda y la fecha de hoy según el Locale elegido.'),
 		String.raw`private void mostrarTotal(double total, Locale locale) {
   NumberFormat moneda = NumberFormat.getCurrencyInstance(locale);

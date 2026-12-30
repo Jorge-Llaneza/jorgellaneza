@@ -53,6 +53,15 @@ test('cpmpractico: a piece of code, a case with mistakes, and what is saved', as
 	await expect(page.locator('.spot.wrong')).toHaveCount(spotsOf(first).length - bad);
 	await expect(page.locator('.verdict')).not.toHaveClass(/clean/);
 
+	// Left halfway, it goes on where it was, also after a reload.
+	await page.locator('.home-link').click();
+	await expect(page.locator('#go-faults')).toContainText('1 de 6');
+	await page.reload();
+	await until(() => page.locator('#go-faults').click({ timeout: 1000 }), page.locator('.verdict'));
+	await expect(page.locator('.spot.hit')).toHaveCount(bad);
+	await page.locator('#next').click();
+	await expect(page.locator('h1')).toBeFocused();
+
 	await page.locator('.home-link').click();
 	await page.locator('.blocks button').nth(6).click();
 	await expect(page).toHaveURL(/#\/piezas\/ayuda$/);
@@ -60,8 +69,11 @@ test('cpmpractico: a piece of code, a case with mistakes, and what is saved', as
 	for (const p of block) {
 		await expect(page.locator('.solution')).toHaveCount(0);
 		await page.locator('textarea').fill('HelpSet hs;');
+		await page.reload();
+		await expect(page.locator('textarea')).toHaveValue('HelpSet hs;');
 		await page.locator('#reveal').click();
 		await expect(page.locator('.solution')).toHaveText(p.code);
+		await expect(page.locator('.solution')).toBeFocused();
 		for (const box of await page.locator('input[type=checkbox]').all()) await box.check();
 		await page.locator('#next').click();
 	}
@@ -69,8 +81,8 @@ test('cpmpractico: a piece of code, a case with mistakes, and what is saved', as
 	await page.locator('#to-menu').click();
 	await expect(page).toHaveURL(/\/cpmpractico\/$/);
 	await page.reload();
-	await expect(page.locator('.blocks li').nth(6)).toContainText(`${block.length} de ${block.length} al día`);
-	await expect(page.locator('section > .strip .due'), 'the case that went wrong').toHaveCount(1);
+	await expect(page.locator('.blocks li').nth(6)).toContainText(`Bien: ${block.length} de ${block.length}`);
+	await expect(page.locator('section > .strip .failed'), 'the case that went wrong').toHaveCount(1);
 });
 
 test('aleman/endungen: a round of gaps', async ({ page }) => {

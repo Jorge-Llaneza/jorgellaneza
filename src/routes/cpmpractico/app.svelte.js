@@ -5,8 +5,18 @@ import { CASES, grade } from './faults.js';
 import { graded, round, today } from './schedule.js';
 
 export const KEY = 'cpm-practico-v1';
+/** The rounds left halfway, by address, with what was written and marked. */
+const ROUNDS = 'cpm-practico-rondas-v1';
 export const EXAM = new Date(2027, 0, 11);
 const SIZE = 6;
+
+/** What was saved under a key, if it is an object. */
+function read(key) {
+	try {
+		const v = JSON.parse(KV.getItem(key));
+		return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+	} catch (e) { return {}; }
+}
 
 export class App {
 	/** 'menu', 'pieces', 'faults' or 'end'. */
@@ -28,13 +38,22 @@ export class App {
 	mode = $state('pieces');
 	round = $state('');
 	nav = null;
+	/** { address: { ids, index, clean, draft, revealed, ticked, marked, checked } } */
+	rounds = $state.raw({});
+	#tabs = null;
 
 	item = $derived(this.queue[this.index]);
 	result = $derived(this.checked ? grade(this.item, this.marked) : null);
 
 	start() {
 		this.day = today();
-		try { this.records = JSON.parse(KV.getItem(KEY)) ?? {}; } catch (e) { this.records = {}; }
+		this.records = read(KEY);
+		this.rounds = read(ROUNDS);
+		// Another tab's progress: without it, the last one to save would undo the other's.
+		if (!window.BroadcastChannel) return;
+		this.#tabs = new window.BroadcastChannel(KEY);
+		this.#tabs.onmessage = (e) => { this.records = { ...this.records, ...e.data }; };
+		return () => this.#tabs.close();
 	}
 
 	/** `id`: 'piezas', 'piezas/<block>' or 'fallos'. False if there is no such round. */
@@ -46,11 +65,13 @@ export class App {
 		const items = mode === 'fallos' ? CASES : block ? PIECES.filter((p) => p.block === block) : PIECES;
 		this.mode = mode === 'fallos' ? 'faults' : 'pieces';
 		// A block is practised whole; the mixed rounds, a few at a time.
-		this.queue = round(items, this.records, this.day, block ? items.length : SIZE);
 		this.round = id;
-		this.index = 0;
-		this.clean = 0;
-		this.#fresh();
+		if (!this.#resume(items)) {
+			this.queue = round(items, this.records, this.day, block ? items.length : SIZE);
+			this.index = 0;
+			this.clean = 0;
+			this.#fresh();
+		}
 		this.screen = this.mode;
 		this.nav?.enter(id);
 		scrollTo(0, 0);
@@ -62,12 +83,15 @@ export class App {
 		this.nav?.leave();
 	};
 
-	reveal = () => { this.revealed = true; };
+	write = (text) => { this.draft = text; this.#keep(); };
+
+	reveal = () => { this.revealed = true; this.#keep(); };
 
 	tick = (i) => {
 		const next = new Set(this.ticked);
 		if (!next.delete(i)) next.add(i);
 		this.ticked = next;
+		this.#keep();
 	};
 
 	mark = (key) => {
@@ -75,11 +99,13 @@ export class App {
 		const next = new Set(this.marked);
 		if (!next.delete(key)) next.add(key);
 		this.marked = next;
+		this.#keep();
 	};
 
 	check = () => {
 		this.checked = true;
 		this.#record(this.result.clean);
+		this.#keep();
 	};
 
 	/** From a piece, its grade is what is ticked when leaving it. */
@@ -88,14 +114,51 @@ export class App {
 		if (this.index + 1 < this.queue.length) {
 			this.index++;
 			this.#fresh();
-		} else this.screen = 'end';
+			this.#keep();
+		} else {
+			this.screen = 'end';
+			this.#keep(true);
+		}
 		scrollTo(0, 0);
 	};
 
 	#record(clean) {
 		if (clean) this.clean++;
-		this.records = { ...this.records, [this.item.id]: graded(this.records[this.item.id], clean, this.day) };
+		const change = { [this.item.id]: graded(this.records[this.item.id], clean, this.day) };
+		this.records = { ...this.records, ...change };
 		saveJSON(KEY, this.records);
+		this.#tabs?.postMessage(change);
+	}
+
+	/** { at, total } of a round left halfway, or null. */
+	halfway(id) {
+		const r = this.rounds[id];
+		return Array.isArray(r?.ids) && r.ids[r.index] ? { at: r.index + 1, total: r.ids.length } : null;
+	}
+
+	#keep(over = false) {
+		const { [this.round]: _, ...rest } = this.rounds;
+		this.rounds = over ? rest : { ...rest, [this.round]: {
+			ids: this.queue.map((x) => x.id), index: this.index, clean: this.clean, draft: this.draft, revealed: this.revealed,
+			ticked: [...this.ticked], marked: [...this.marked], checked: this.checked
+		} };
+		saveJSON(ROUNDS, this.rounds);
+	}
+
+	/** Goes on with the round where it was left. False if there is none, or it has something that no longer exists. */
+	#resume(items) {
+		if (!this.halfway(this.round)) return false;
+		const r = this.rounds[this.round], queue = r.ids.map((id) => items.find((x) => x.id === id));
+		if (queue.includes(undefined)) return false;
+		this.queue = queue;
+		this.index = r.index;
+		this.clean = Number(r.clean) || 0;
+		this.draft = String(r.draft ?? '');
+		this.revealed = !!r.revealed;
+		this.ticked = new Set(Array.isArray(r.ticked) ? r.ticked : []);
+		this.marked = new Set(Array.isArray(r.marked) ? r.marked : []);
+		this.checked = !!r.checked;
+		return true;
 	}
 
 	#fresh() {

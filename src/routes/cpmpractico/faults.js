@@ -18,13 +18,13 @@ export const CASES = [
 		{ type: 'field', label: '_Edad', input: 'text', value: '', why: tr('La etiqueta acaba en dos puntos.') },
 		{ type: 'field', label: 'Contraseña:', input: 'password', value: '••••••', why: tr('El campo no tiene mnemónico: se da en su etiqueta, con setDisplayedMnemonic y setLabelFor.') },
 		{ type: 'field', label: '_Repetir contraseña:', input: 'text', value: 'secreto1', why: tr('Una contraseña va en un JPasswordField, no se ve.') },
-		{ type: 'buttons', items: [{ text: 'Aceptar', default: true }, { text: 'Cancelar' }, { text: 'A_yuda' }] }
+		{ type: 'buttons', items: [{ text: 'Aceptar', default: true }, { text: 'Cancelar' }, { text: '_Ayuda' }] }
 	]),
 	win('order', tr('Ventana del pedido, todavía vacío'), [
 		{ type: 'titlebar', text: "McDonald's España" },
 		{ type: 'field', label: '_Productos:', input: 'combo', value: 'Big Mac' },
 		{ type: 'field', label: '_Unidades:', input: 'spinner', value: '0', why: tr('No se pueden pedir 0 unidades: el modelo del spinner empieza en 1.') },
-		{ type: 'list', label: 'Pe_dido:', items: [], empty: tr('(vacío)') },
+		{ type: 'list', label: 'Pe_dido:', items: [], empty: '(vacío)' },
 		{ type: 'buttons', items: [
 			{ text: '_Añadir' },
 			{ text: '_Eliminar', why: tr('Con el pedido vacío, Eliminar tiene que estar deshabilitado.') },
@@ -38,7 +38,7 @@ export const CASES = [
 		{ type: 'menu', title: 'Archivo', items: [
 			{ text: '_Nuevo pedido', accel: 'Ctrl+N' },
 			{ text: '_Salir', why: tr('Salir va el último de su menú, tras un separador.') },
-			{ text: '_Guardar', accel: 'Ctrl+G' },
+			{ text: '_Guardar', accel: 'Ctrl+S' },
 			{ text: 'Guardar como', why: tr('Le falta el mnemónico, y los puntos suspensivos: pide un nombre de fichero antes de actuar.') },
 			{ separator: true },
 			{ text: '_imprimir ticket', accel: 'Ctrl+P', why: tr('Los elementos de menú empiezan en mayúscula.') }
@@ -46,14 +46,14 @@ export const CASES = [
 	]),
 	win('radios', tr('Opciones de entrega'), [
 		{ type: 'titlebar', text: 'Tienda: Entrega' },
-		{ type: 'group', title: '', kind: 'radio', why: tr('Un grupo de radio buttons va en un panel con borde y título.'), items: [{ text: 'En _tienda', selected: true }, { text: 'A _domicilio' }] },
-		{ type: 'field', label: 'D_irección:', input: 'text', value: '', why: tr('Sin «A domicilio» elegido, la dirección y su etiqueta van deshabilitadas.') },
-		{ type: 'group', title: 'Extras', kind: 'check', items: [{ text: '_Envoltorio' }, { text: 'E_nvío urgente' }, { text: 'Factura', why: tr('Cada casilla necesita su mnemónico.') }] },
+		{ type: 'group', title: '', kind: 'radio', why: tr('Un grupo de radio buttons va en un panel con borde y título.'), items: [{ text: '_En tienda', selected: true }, { text: '_A domicilio' }] },
+		{ type: 'field', label: '_Dirección:', input: 'text', value: '', why: tr('Sin «A domicilio» elegido, la dirección y su etiqueta van deshabilitadas.') },
+		{ type: 'group', title: 'Extras', kind: 'check', items: [{ text: 'En_voltorio' }, { text: '_Bolsa' }, { text: 'Factura', why: tr('Cada casilla necesita su mnemónico.') }] },
 		{ type: 'buttons', items: [{ text: 'Aceptar', default: true }, { text: 'Cancelar' }] }
 	]),
 	win('confirm', tr('Confirmación al empezar de nuevo'), [
 		{ type: 'titlebar', text: 'Invasión: Nueva partida' },
-		{ type: 'text', text: tr('Se perderá la partida en curso.') },
+		{ type: 'text', text: 'Se perderá la partida en curso. ¿Quieres borrarla?' },
 		{ type: 'buttons', align: 'left', why: tr('La fila de botones de un diálogo va abajo y alineada a la derecha.'), items: [
 			{ text: '_Borrar partida', default: true, why: tr('El botón por defecto nunca es una acción destructiva.') },
 			{ text: 'Cancelar' }
@@ -61,13 +61,13 @@ export const CASES = [
 	]),
 	win('player', tr('Reproductor con la lista de reproducción vacía'), [
 		{ type: 'titlebar', text: 'EII Music Player' },
-		{ type: 'list', label: '_Librería:', items: ['Waves', 'Alive', 'Waves'], selected: 1, why: tr('La librería no debe tener canciones repetidas.') },
-		{ type: 'list', label: 'Lista de _reproducción:', items: [], empty: tr('(vacía)') },
+		{ type: 'list', label: '_Librería:', items: ['Waves', 'Alive', 'Moon'], selected: 1 },
+		{ type: 'list', label: 'Lista de _reproducción:', items: [], empty: '(vacía)' },
 		{ type: 'buttons', items: [
 			{ text: '_Añadir a la lista' },
 			{ text: '_Play', why: tr('Con la lista vacía no hay nada que reproducir: deshabilitado.') },
 			{ text: '_Stop', disabled: true },
-			{ text: 'S_iguiente', disabled: true },
+			{ text: 'Si_guiente', disabled: true },
 			{ text: '_Vaciar...', disabled: true, why: tr('Vaciar no pide más datos para completarse: sobran los puntos suspensivos.') }
 		] }
 	]),
@@ -76,9 +76,8 @@ export const CASES = [
 		l('  double total = 0;'),
 		l('  for (Product p : mc.getOrder())', tr('La ventana no recorre listas: eso es lógica.')),
 		l('    total += p.getPrice() * p.getUnits();', tr('La suma se hace en el modelo.')),
-		l('  if (rbLlevar.isSelected())'),
-		l('    total += 0.15;', tr('El precio de la bolsa va en la clase del pedido.')),
-		l('  txTotal.setText(String.format("%.2f €", total));'),
+		l('  total += rbLlevar.isSelected() ? 0.15 : 0;', tr('El precio de la bolsa va en la clase del pedido.')),
+		l('  txTotal.setText(moneda.format(total));'),
 		l('}')
 	]),
 	code('logic', tr('Clase de lógica'), [
@@ -103,7 +102,7 @@ export const CASES = [
 		l('  for (Product p : mc.getMenuProducts())', tr('El recorrido para filtrar va en la clase de la carta.')),
 		l('    if (p.getCode().startsWith("BE"))', tr('Para eso está el atributo tipo del artículo, no hay que mirar el código.')),
 		l('      lista.add(p);'),
-		l('  Product[] array = new Product[6];', tr('Un tamaño fijo revienta si la carta cambia: toArray(new Product[0]).')),
+		l('  Product[] array = new Product[6];', tr('Con menos de 6 bebidas quedan huecos null en el combo: toArray(new Product[0]).')),
 		l('  cbProductos.setModel(new DefaultComboBoxModel<>(lista.toArray(array)));', tr('Después falta setSelectedIndex(0), para que la imagen sea la del primer elemento.')),
 		l('}')
 	]),
@@ -122,8 +121,7 @@ export const CASES = [
 		l('}')
 	]),
 	code('buttons', tr('Botones creados en ejecución'), [
-		l('private void crearBotones() {', tr('Antes de volver a crear falta pnProductos.removeAll().')),
-		l('  Product[] carta = mc.getMenuProducts();'),
+		l('private void crearBotones(Product[] carta) {', tr('Antes de volver a crear falta pnProductos.removeAll().')),
 		l('  for (int i = 0; i < 18; i++) {', tr('El número de productos sale del array: carta.length.')),
 		l('    JButton bt = new JButton();', tr('El botón no tiene texto: después falta un tooltip.')),
 		l('    bt.setActionCommand(String.valueOf(i));'),
@@ -154,22 +152,28 @@ export const CASES = [
 	]),
 	code('password', tr('Validación del formulario'), [
 		l('String p1 = pf1.getText();', tr('En un JPasswordField se usa getPassword().')),
-		l('String p2 = String.valueOf(pf2.getPassword());'),
+		l('String p2 = String.valueOf(pf2.getPassword());', tr('Después falta comprobar que no estén vacías.')),
 		l('if (p1 != p2)', tr('Las cadenas se comparan con equals.')),
 		l('  JOptionPane.showMessageDialog(null,', tr('El padre es la ventana (this), para que salga centrado sobre ella.')),
 		l('      "No coinciden", "Tienda: Registro",'),
-		l('      JOptionPane.INFORMATION_MESSAGE);', tr('Es un error: ERROR_MESSAGE.'))
+		l('      JOptionPane.INFORMATION_MESSAGE);', tr('Es un error: ERROR_MESSAGE.')),
+		l('else'),
+		l('  mc.registrar(usuario, p1);')
 	])
 ];
 
-/** The parts of a case that can be tapped, in order: [{ key, why }]. */
+// What a student may take for a mistake: the only two buttons that go without a mnemonic.
+const spared = (x) => (x.default || x.text === 'Cancelar' ? tr('El botón por defecto y el de cancelar no llevan mnemónico.') : undefined);
+
+/** The parts of a case that can be tapped, in order: [{ key, why, name, note }]. `note`: why it is fine, if it may not look so. */
 export function spotsOf(c) {
-	if (c.kind === 'code') return c.lines.map((x, i) => ({ key: String(i), why: x.why, text: x.text })).filter((x) => x.text.trim());
+	if (c.kind === 'code') return c.lines.map((x, i) => ({ key: String(i), why: x.why, name: x.text.trim() })).filter((x) => x.name);
 	return c.parts.flatMap((p, i) => {
 		const own = p.type !== 'menubar' && p.type !== 'menu';
 		const items = (p.type === 'buttons' || p.type === 'menubar' || p.type === 'menu' || p.type === 'group' ? p.items : [])
-			.map((x, j) => ({ key: `${i}.${j}`, why: x.why, skip: x.separator })).filter((x) => !x.skip);
-		return [...(own ? [{ key: String(i), why: p.why }] : []), ...items];
+			.map((x, j) => ({ key: `${i}.${j}`, why: x.why, name: x.text?.replace('_', ''), note: p.type === 'buttons' ? spared(x) : undefined, skip: x.separator })).filter((x) => !x.skip);
+		const name = p.type === 'buttons' ? tr('Fila de botones') : p.type === 'group' ? p.title || tr('Panel de opciones') : (p.label ?? p.text)?.replace('_', '');
+		return [...(own ? [{ key: String(i), why: p.why, name }] : []), ...items];
 	});
 }
 

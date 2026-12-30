@@ -13,7 +13,7 @@
   {#each parts as p, i (i)}
     {@const id = String(i)}
     {#if p.type === 'titlebar'}
-      <Spot {app} {id} why={p.why} class="titlebar"><span>{p.text}</span><span class="x" aria-hidden="true">✕</span></Spot>
+      <Spot {app} {id} why={p.why} class="titlebar"><span><span class="icon" aria-hidden="true"></span>{p.text}</span><span class="x" aria-hidden="true">✕</span></Spot>
     {:else if p.type === 'field'}
       <Spot {app} {id} why={p.why} class="field">
         <span><Text text={p.label} /></span>
@@ -36,13 +36,13 @@
       </div>
     {:else if p.type === 'group'}
       <div class="group" class:titled={p.title}>
-        <Spot {app} {id} why={p.why} class="handle">{tr('panel')}</Spot>
+        <Spot {app} {id} why={p.why} class="handle">{tr('panel')}<span class="sr">({p.title ? tr('con borde y título') : tr('sin borde ni título')})</span></Spot>
         {#if p.title}<span class="legend">{p.title}</span>{/if}
-        {#each p.items as x, j (j)}<Spot {app} id="{i}.{j}" why={x.why} class={p.kind}><span class="box" class:selected={x.selected} aria-hidden="true"></span><Text text={x.text} /></Spot>{/each}
+        {#each p.items as x, j (j)}<Spot {app} id="{i}.{j}" why={x.why} class={p.kind}><span class="box" class:selected={x.selected} aria-hidden="true"></span><Text text={x.text} />{#if x.selected}<span class="sr">({tr('elegido')})</span>{/if}</Spot>{/each}
       </div>
     {:else if p.type === 'buttons'}
       <div class="buttons" class:left={p.align === 'left'}>
-        <Spot {app} {id} why={p.why} class="handle">{tr('fila')}</Spot>
+        <Spot {app} {id} why={p.why} class="handle">{tr('fila')}<span class="sr">({p.align === 'left' ? tr('a la izquierda') : tr('a la derecha')})</span></Spot>
         {#each p.items as x, j (j)}<Spot {app} id="{i}.{j}" why={x.why} class="btn{x.default ? ' default' : ''}{x.disabled ? ' off' : ''}"><Text text={x.text} />{#if x.default}<span class="sr">({tr('por defecto')})</span>{/if}{#if x.disabled}<span class="sr">({tr('deshabilitado')})</span>{/if}</Spot>{/each}
       </div>
     {/if}

@@ -45,6 +45,9 @@ test('windows have no mistakes besides the ones they own up to', () => {
 			}
 			for (const x of p.items ?? []) if (x.text) check(x.text, x.why, p.type === 'menu' ? 'menu' : 'window', !x.default && x.text !== 'Cancelar');
 		}
+		// The course's rule: the first letter, unless another component has it.
+		for (const text of c.parts.flatMap((p) => [p.label, ...(p.items ?? []).map((x) => x.text)]).filter((t) => t?.includes('_') && t[0] !== '_'))
+			expect([...letters.window, ...letters.menu], `${c.id}: "${text}" could use its first letter`).toContain(text[0].toLowerCase());
 		for (const l of Object.values(letters)) expect(new Set(l).size, `${c.id}: repeated mnemonic in ${l}`).toBe(l.length);
 	}
 });
@@ -59,16 +62,18 @@ test('a case is clean with every mistake marked and nothing else', () => {
 });
 
 test('what is right comes back after 1, 2 and 4 days; what is wrong, at once', () => {
-	let r;
+	let r, day = 100;
 	for (const gap of [1, 2, 4, 4]) {
-		r = graded(r, true, 100);
-		expect(r.due).toBe(100 + gap);
-		expect(stateOf(r, 100)).toBe('done');
-		expect(stateOf(r, 100 + gap)).toBe('due');
+		r = graded(r, true, day);
+		expect(r.due).toBe(day + gap);
+		expect(graded(r, true, day).due, 'again the same day: no further away').toBe(day + gap);
+		expect(stateOf(r, day)).toBe('done');
+		day += gap;
+		expect(stateOf(r, day)).toBe('due');
 	}
-	r = graded(r, false, 100);
-	expect(stateOf(r, 100)).toBe('due');
-	expect(graded(r, true, 100).due).toBe(101);
+	r = graded(r, false, day);
+	expect(stateOf(r, day)).toBe('failed');
+	expect(graded(r, true, day).due).toBe(day + 1);
 	expect(stateOf(undefined, 100)).toBe('new');
 });
 
@@ -78,6 +83,12 @@ test('a round takes first what failed, then what is new, then what is due', () =
 	expect(round(items, records, 100, 6).map((x) => x.id)).toEqual(['failed', 'new', 'due']);
 	expect(round(items, records, 100, 1).map((x) => x.id)).toEqual(['failed']);
 	expect(round([{ id: 'done' }], records, 100, 6), 'nothing pending: it can be practised anyway').toHaveLength(1);
+});
+
+test('what fails over and over does not keep the rest away', () => {
+	const items = Array.from({ length: 14 }, (_, i) => ({ id: 'x' + i })), records = {}, seen = new Set();
+	for (let n = 0; n < 4; n++) for (const it of round(items, records, 100, 6)) { seen.add(it.id); records[it.id] = graded(records[it.id], false, 100); }
+	expect(seen.size).toBe(14);
 });
 
 test('days are counted by the calendar', () => {

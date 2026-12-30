@@ -11,7 +11,10 @@
 }}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
-main{max-width:860px;margin:0 auto;padding:64px 16px 56px}
+/* The way back keeps a strip of its own, so that it never covers what is being read. */
+.topbar{position:sticky;top:0;z-index:5;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-left)) 6px;background:var(--bg)}
+main{max-width:860px;margin:0 auto;padding:8px 16px 56px}
+[tabindex="-1"]:focus{outline:none}
 h1{font-size:1.7rem;line-height:1.2;margin:0 0 8px}
 h1.ask{font-size:1.25rem;line-height:1.4;font-weight:600;margin:4px 0 14px;max-width:44em}
 h2{font-size:1.2rem;margin:0 0 4px}
@@ -35,12 +38,16 @@ button.main{background:var(--accent);border-color:var(--accent);color:var(--ink)
 .marks i{width:14px;height:8px;background:var(--none)}
 .marks .done{background:var(--ok)}
 .marks .due{background:var(--warn)}
+.marks .failed{background:var(--ko)}
 .count{color:var(--muted);font-size:.85rem;min-width:7.5em;text-align:right}
 section>.strip{display:flex}
 
 .compare{display:grid;gap:12px;margin-bottom:12px}
 textarea,.solution{font:13px/1.55 var(--mono);border:1px solid var(--border);border-radius:6px;padding:12px;width:100%;margin:0;tab-size:2}
 textarea{min-height:240px;background:var(--surface);color:var(--text);resize:vertical}
+/* Once compared, the whole answer shows, and on a phone nothing has to be scrolled sideways. */
+.revealed textarea{min-height:0;field-sizing:content}
+@media (max-width:600px){.solution{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}}
 textarea::placeholder{color:var(--muted);opacity:1}
 .solution{background:var(--code);overflow-x:auto}
 .solution code,.listing code{font:inherit}
@@ -75,6 +82,7 @@ label input{width:18px;height:18px;margin:3px 0 0;flex:none;accent-color:var(--a
 .window>*{margin:6px 12px}
 .window .spot:hover{background:#dfe6f7}
 .window .titlebar{display:flex;justify-content:space-between;width:100%;margin:0;padding:8px 12px;background:#fff;border-radius:6px 6px 0 0}
+.window .icon{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:3px;border:4px solid #3b5bdb;background:#fff}
 .window .field{display:grid;grid-template-columns:10em 1fr;gap:10px;align-items:center;width:calc(100% - 24px)}
 .window .list{align-items:start}
 .window .input{display:flex;justify-content:space-between;min-height:26px;padding:2px 6px;background:#fff;border:1px solid #7a8a99}
@@ -108,5 +116,17 @@ label input{width:18px;height:18px;margin:3px 0 0;flex:none;accent-color:var(--a
 .verdict li{display:flex;gap:10px;padding:4px 0}
 .verdict li>b{color:var(--ok)}
 .verdict .missed>b{color:var(--ko)}
+.verdict q{font-weight:600;overflow-wrap:anywhere}
+.verdict .fine>b{color:var(--muted)}
 .verdict em{color:var(--ko);font-style:normal;font-weight:600}
 @media (max-width:480px){.window .field{grid-template-columns:1fr;gap:2px}}
+
+/* High contrast takes shadows and backgrounds away: what is marked is said with the system's own colours. */
+@media (forced-colors:active){
+  .spot.on,.window .spot.on:hover,.listing .spot.on:hover{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .spot.on *{color:inherit;background:none}
+  .spot.miss{border:2px dashed CanvasText}
+  .tag,.spot.on .tag{border:1px solid CanvasText;background:Canvas;color:CanvasText}
+  .box.selected,.marks i{forced-color-adjust:none}
+  .box.selected{background:CanvasText;box-shadow:inset 0 0 0 3px Canvas}
+}
