@@ -24,7 +24,7 @@ Each game's back arrow points to `/aleman/`, not `/`. The hub has the `/` link.
 
 ## Word data (`data.js`)
 
-The words come from the user's study lists in `C:\Users\jorge\Desktop\JORGE\_Áreas\Aleman\` (`Sustantivos.md`, `Verbos.md`, `Preposiciones, conjunciones, adjetivos etc.md`). Two project skills handle them:
+The words come from the user's study lists (`Sustantivos.md`, `Verbos.md`, `Preposiciones, conjunciones, adjetivos etc.md`); the local, untracked skills below say where they are. Two project skills handle them:
 - `aleman-tutor`: the study loop that adds words to those lists.
 - `aleman-sync`: copies new list rows into the three `data.js`, bumps the counts, commits, pushes and polls the live site. Its `SKILL.md` has the exact entry format for each array.
 

@@ -140,7 +140,7 @@ Saves under the KV key `polirritmos-v1` (`{settings, items, log, ear}`). It does
 
 ## Sesión (`session/`)
 
-Spanish UI. A countdown timer for the user's daily practice plan (`C:\Users\jorge\Desktop\JORGE\_Proyectos\plan-estudio-diario.md`). The plan's eight stages are `DEFAULT_PLAN` in `plan.js` (the timer itself is `session.svelte.js`):
+Spanish UI. A countdown timer for the user's daily practice plan (`plan-estudio-diario.md`, in their own notes). The plan's eight stages are `DEFAULT_PLAN` in `plan.js` (the timer itself is `session.svelte.js`):
 
 | Stage | `min` (T=80) | `low` (T=50) | `w` (T>80) | `emerg` |
 | --- | --- | --- | --- | --- |
