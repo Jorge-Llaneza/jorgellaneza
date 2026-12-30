@@ -7,6 +7,8 @@ import { WORTS } from '../../src/routes/aleman/worts/data.js';
 import { Q_L0 } from '../../src/routes/com/data-l0.js';
 import { Q_L1 } from '../../src/routes/com/data-l1.js';
 import { Q0 } from '../../src/routes/cpmfinal/data0.js';
+import { CASES, spotsOf } from '../../src/routes/cpmpractico/faults.js';
+import { PIECES } from '../../src/routes/cpmpractico/pieces.js';
 import { Q1 } from '../../src/lib/study/cpm/data1.js';
 import { Q2 } from '../../src/lib/study/cpm/data2.js';
 import { databases } from '../fake-firestore.js';
@@ -37,6 +39,38 @@ for (const [path, key, list, word] of [['verbos', 'verben-v1', VERBOS, '.sign-wo
 	await page.reload();
 	await page.waitForTimeout(500);
 	expect((await saved(page, key)).xp).toBe(xp);
+});
+
+test('cpmpractico: a piece of code, a case with mistakes, and what is saved', async ({ page }) => {
+	await open(page, '/cpmpractico/');
+	await until(() => page.locator('#go-faults').click({ timeout: 1000 }), page.locator('.spot').first());
+	await expect(page).toHaveURL(/#\/fallos$/);
+	const first = CASES[0], bad = spotsOf(first).filter((s) => s.why).length;
+	// Everything marked: the mistakes are found, and the rest counts against it.
+	for (const s of await page.locator('.spot').all()) await s.click();
+	await page.locator('#check').click();
+	await expect(page.locator('.spot.hit')).toHaveCount(bad);
+	await expect(page.locator('.spot.wrong')).toHaveCount(spotsOf(first).length - bad);
+	await expect(page.locator('.verdict')).not.toHaveClass(/clean/);
+
+	await page.locator('.home-link').click();
+	await page.locator('.blocks button').nth(6).click();
+	await expect(page).toHaveURL(/#\/piezas\/ayuda$/);
+	const block = PIECES.filter((p) => p.block === 'ayuda');
+	for (const p of block) {
+		await expect(page.locator('.solution')).toHaveCount(0);
+		await page.locator('textarea').fill('HelpSet hs;');
+		await page.locator('#reveal').click();
+		await expect(page.locator('.solution')).toHaveText(p.code);
+		for (const box of await page.locator('input[type=checkbox]').all()) await box.check();
+		await page.locator('#next').click();
+	}
+	await expect(page.locator('h1')).toContainText(`${block.length} de ${block.length}`);
+	await page.locator('#to-menu').click();
+	await expect(page).toHaveURL(/\/cpmpractico\/$/);
+	await page.reload();
+	await expect(page.locator('.blocks li').nth(6)).toContainText(`${block.length} de ${block.length} al día`);
+	await expect(page.locator('section > .strip .due'), 'the case that went wrong').toHaveCount(1);
 });
 
 test('aleman/endungen: a round of gaps', async ({ page }) => {

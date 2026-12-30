@@ -59,7 +59,7 @@ test('the root page leads to every app, by itself or through its hub', async ({ 
 	}
 	const hidden = PAGES.filter((p) => !linked.has(p));
 	// Not listed on purpose: kept for old links, or only for who has the address (they ask search engines not to list them).
-	expect(hidden).toEqual(['/archivo/cpm-partial-exam-game/', '/cpm2/', '/dni/', '/dniletter/', '/ed/', '/infofiesta/', '/sistemamayor/']);
+	expect(hidden).toEqual(['/archivo/cpm-partial-exam-game/', '/cpm2/', '/cpmpractico/', '/dni/', '/dniletter/', '/ed/', '/infofiesta/', '/sistemamayor/']);
 });
 test('what GitHub Pages needs is there', () => {
 	expect(fs.readFileSync('build/CNAME', 'utf8').trim()).toBe('jorgellaneza.es');

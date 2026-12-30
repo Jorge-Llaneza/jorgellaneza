@@ -8,6 +8,7 @@ const SAME = {
 	'/mpproductions/': /^(La Compiladita|Súbeme el Voltaje)$/,
 	'/dniletter/': /^TRWAG/,
 	'/cpmfinal/': /^CPM · Final$/,
+	'/cpmpractico/': /^JavaHelp$/,
 	'/music/escalas/': /^Non legato$/
 };
 const TRANSLATED = PAGES.filter((p) => !/^\/aleman\/./.test(p));
