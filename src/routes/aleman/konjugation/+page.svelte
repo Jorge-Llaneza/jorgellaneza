@@ -98,7 +98,7 @@
   {/snippet}
 
   {#snippet result()}
-    <ResultScreen {game} arrival={{ label: 'Nueva parada' }} home="Volver a la ruta" warns={game.resultWarns}>
+    <ResultScreen {game} arrival={{ label: 'Nueva parada' }} warns={game.resultWarns}>
       {#snippet mistake({ card, given })}
         {@const v = VERBS[card.i]}
         <span class="m-dir">{game.spec.dirShort[card.dir]}</span><div><div class="m-main" lang="de">{v.de} · {#if card.dir === 'pres'}<b>er {v.pres.er}</b>{:else if card.dir === 'prat'}<b>{v.prat}</b>{:else}<b>{perfect(v)}</b>{/if}</div><div class="m-sub">{v.es}{#if given}{' · tú: '}<s>{given}</s>{/if}</div></div>

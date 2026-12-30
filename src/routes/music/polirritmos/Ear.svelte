@@ -44,7 +44,6 @@
 </script>
 
 <section class="screen" data-active="true">
-  <p class="crumb"><a href="#/">{tr('Ruta')}</a></p>
   <h2 tabindex="-1" {@attach app.heading}>{tr('De oído')}</h2>
   <p class="lead">{tr('Suena un polirritmo en bucle. Escucha una voz, cuéntala, y después la otra.')}</p>
   {#if q}

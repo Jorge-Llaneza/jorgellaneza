@@ -27,7 +27,7 @@
 <Styles {css} />
 <svelte:document onkeydown={app.onkeydown} onvisibilitychange={app.onvisibilitychange} />
 
-<HomeLink href="/music/" label={tr('Music')} title={tr('Volver a Music')} />
+<HomeLink href="/music/" label={tr('Música')} />
 <main class="app">
   {#if app.run}<Run {app} />{:else if app.done}<Done {app} />{:else}<Plan {app} />{/if}
 </main>

@@ -60,6 +60,7 @@ export class Trainer {
     describeError: (err) => (err && err.message) || tr('permission denied'),
     unnamed: tr('MIDI input'),
   });
+  nav = { enter() {}, leave() {} };
   mic = new NoteMic((midi) => this.round?.answer({ midi, source: 'mic' }));
 
   get settings() { return this.db.settings; }
@@ -148,6 +149,7 @@ export class Trainer {
   // ---------- sessions ----------
   play() {
     this.audio();
+    this.nav.enter('practica');
     const round = new Round(this);
     this.result = null;
     this.round = round;
@@ -172,7 +174,10 @@ export class Trainer {
   toMenu() {
     this.result = null;
     window.scrollTo(0, 0);
+    this.nav.leave();
   }
+  /** Out to the menu from anywhere; a round in progress is counted first. */
+  back = () => { if (this.round) this.finish(); this.toMenu(); };
 
   // ---------- keyboard ----------
   // Space held down turns the next letter into a flat, so Si♭ is typed as Si♭ and not as Shift + La.

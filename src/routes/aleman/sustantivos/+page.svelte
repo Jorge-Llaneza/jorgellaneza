@@ -48,7 +48,6 @@
   keysClass="keyrow"
   solutionClass="fb-noun"
   arrival={{ label: 'Nuevo puerto', class: 'big-stub' }}
-  back="Volver al puerto"
   mistakeSub={(w, card) => card.dir === 'plural' && `pl. ${plFull(w)}`}
 >
   {#snippet badge(L)}<span class="stub"><span class="stub-lvl">{L.lvl}</span><span id="lvl-port">{L.stop}</span></span>{/snippet}

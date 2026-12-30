@@ -54,20 +54,7 @@ button:disabled { cursor: default; }
   background: rgba(14, 20, 32, 0.95);
   border-bottom: 1px solid var(--line);
 }
-.home-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  min-width: 40px;
-  min-height: 40px;
-  margin-left: -8px;
-  text-decoration: none;
-  color: var(--muted);
-  font-size: 1.4rem;
-  line-height: 1;
-  border-radius: 8px;
-}
+.home-link { color: var(--muted); }
 .player { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
 .mini-sign {
   display: inline-flex;
@@ -348,8 +335,6 @@ button.mode:hover, button.mode:focus-visible { background: rgba(255, 255, 255, 0
 .link-btn:hover { color: var(--stop); }
 
 /* ---------- play ---------- */
-.quit { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: transparent; font-size: 1.4rem; line-height: 1; color: var(--muted); }
-.quit:hover { color: var(--text); }
 .hud-mode { font-family: var(--display); font-weight: 700; font-size: 1.2rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .hud-status { font-family: var(--display); font-weight: 700; font-size: 1.35rem; font-variant-numeric: tabular-nums; justify-self: center; }
 .hud-status.warn { color: var(--stop); }

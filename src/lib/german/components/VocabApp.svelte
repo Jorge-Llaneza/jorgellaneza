@@ -20,7 +20,7 @@
    */
   let {
     game, playerId, badge, hero, choice, options, go, modes, extra, routeTitle = 'Ruta', stopName, legend, tip, face,
-    tileClass, tileGender, tileName, board, placeholder, tap, before, keysClass, keys, solution, solutionClass, arrival, back,
+    tileClass, tileGender, tileName, board, placeholder, tap, before, keysClass, keys, solution, solutionClass, arrival,
     levelId, scroll, mistakeMain, mistakeSub = () => null
   } = $props();
   const { Q } = $derived(game);
@@ -72,7 +72,7 @@
   {/snippet}
 
   {#snippet result()}
-    <ResultScreen {game} {arrival} home={back} {levelId} {scroll} warns={game.resultWarns}>
+    <ResultScreen {game} {arrival} {levelId} {scroll} warns={game.resultWarns}>
       {#snippet mistake({ card, given })}
         {@const word = game.spec.words[card.i]}
         <span class="m-dir">{game.spec.dirShort[card.dir]}</span><div><div class="m-main">{@render mistakeMain(word)}</div><div class="m-sub">{mistakeSub(word, card) || word.es}{#if given}{' · tú: '}<s>{given}</s>{/if}</div></div>

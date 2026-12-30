@@ -1,9 +1,10 @@
 <script>
+  import HomeLink from '#lib/components/HomeLink.svelte';
   import { onReady } from '#lib/ready.js';
 
   /**
    * Cabecera y menú de una app de estudio; dentro, la página que toque (`pages`: { nombre: snippet }), que se monta
-   * de nuevo en cada visita. `T`: homeLink, streakTitle, themeTitle, theme, loading y nav ({ página: nombre }).
+   * de nuevo en cada visita. `T`: streakTitle, themeTitle, theme, loading y nav ({ página: nombre }).
    */
   let { app, T, badge, name, streak, bar, pages, noscript = '' } = $props();
   const { screen } = $derived(app);
@@ -14,8 +15,8 @@
 <svelte:document onkeydown={app.onkeydown} />
 
 <header>
+  <HomeLink />
   <div class="hwrap">
-    <a class="home" href="/" title={T.homeLink} aria-label={T.homeLink}>&larr;</a>
     <div class="brand"><span class="dot" aria-hidden="true">{badge}</span>{name}</div>
     <div class="spacer"></div>
     <span class="pill" title={T.streakTitle}>{streak(app.streak)}</span>

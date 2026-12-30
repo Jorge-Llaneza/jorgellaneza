@@ -104,7 +104,7 @@
 <Styles {css} />
 <svelte:document onvisibilitychange={tick} />
 
-<HomeLink title={tr('Volver a jorgellaneza.es')} />
+<HomeLink />
 <canvas id="fx" aria-hidden="true" bind:this={canvas}></canvas>
 <div class="floor" aria-hidden="true"></div>
 <div class="beams" aria-hidden="true">

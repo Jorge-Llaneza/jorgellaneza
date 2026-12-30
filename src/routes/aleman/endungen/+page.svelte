@@ -92,7 +92,6 @@
     <ResultScreen
       {game}
       arrival={{ label: 'Nächster Halt' }}
-      home="Volver a la línea"
       score={R.mode === 'raster' ? ['Tiempo', fmtTime(R.final)] : null}
       medal={R.mode === 'raster' ? R.medal : null}
     >

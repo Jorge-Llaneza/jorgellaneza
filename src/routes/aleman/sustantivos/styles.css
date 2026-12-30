@@ -289,7 +289,6 @@ h2 { margin: 0 0 6px; font-family: var(--display); font-weight: 700; font-size: 
 .link-btn:hover { color: var(--stop); }
 
 /* ---------- play ---------- */
-.quit:hover { color: var(--text); }
 .hud-mode { font-family: var(--display); font-weight: 700; font-size: 1.1rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .hud-status { font-family: var(--display); font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; justify-self: center; }
 .hud-status.warn { color: var(--stop); }

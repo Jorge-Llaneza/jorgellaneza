@@ -32,7 +32,6 @@
 <svelte:document {onkeydown} />
 
 <section class="screen" data-active="true">
-  <p class="crumb"><a href="#/">{tr('Ruta')}</a></p>
   <header class="item-head">
     <h2 tabindex="-1" {@attach app.heading}><span class={['ratio', { words: isWords(id) }]} id="item-ratio">{bigOf(id)}</span> <span class="item-name">{info ? (id[0] === 'g' ? labelOf(id) : info.name) : ''}</span></h2>
     <p>{info?.where ?? ''}</p>

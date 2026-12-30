@@ -3,7 +3,6 @@ export default {
   'Letra del DNI — Entrenador de velocidad': 'Lletra del DNI — Entrenador de velocidá',
   'Te sale un resto entre 0 y 22 y tecleas la letra del DNI que le toca. Se mide cada respuesta en milisegundos.': 'Sal un restu ente 0 y 22 y teclies la lletra del DNI que-y toca. Mídese cada respuesta en milisegundos.',
   'Resto 0–22 → letra del DNI. Cada respuesta cronometrada en milisegundos.': 'Restu 0–22 → lletra del DNI. Cada respuesta cronometrada en milisegundos.',
-  'Volver a jorgellaneza.es': 'Volver a jorgellaneza.es',
   'Ronda de 23': 'Ronda de 23',
   'Sprint 60 s': 'Sprint 60 s',
   'Puntos flojos': 'Puntos débiles',

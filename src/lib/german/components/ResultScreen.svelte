@@ -3,11 +3,11 @@
   import { levelPct } from '../progress.js';
 
   /**
-   * Pantalla de resultado. `arrival`: { label, class } del cartel de la parada nueva; `home`: el botón de volver;
+   * Pantalla de resultado. `arrival`: { label, class } del cartel de la parada nueva;
    * `warns`: avisos de pocas subidas ({ again, review }); `scroll`: logros y fallos en un cuadro con su propio
    * desplazamiento; `score`: [nombre, valor] si no son los puntos; `mistake(fallo)`: cómo se pinta un fallo.
    */
-  let { game, arrival, home, warns = {}, scroll = false, levelId, score, medal, mistake } = $props();
+  let { game, arrival, warns = {}, scroll = false, levelId, score, medal, mistake } = $props();
   const { R, title, sub, total, mistakes, mode, level: L, arrived } = $derived(game.result);
 
   // La barra se llena desde cero al llegar.
@@ -66,7 +66,7 @@
   <div class="res-actions">
     <button type="button" class="btn-go small" onclick={() => game.again()}><span class="go-main">Otra ronda</span><span class="go-sub kbd-hint">o pulsa Enter</span></button>
     {#if mistakes.length}<button type="button" class="btn-ghost" onclick={() => game.review()}>Repasar fallos</button>{/if}
-    <button type="button" class="btn-ghost" onclick={() => game.home()}>{home}</button>
+    <button type="button" class="btn-ghost" onclick={() => game.home()}>Volver al menú</button>
   </div>
   {#if warns.again}<p class="up-warn">{warns.again}</p>{/if}
   {#if warns.review}<p class="up-warn">{warns.review}</p>{/if}

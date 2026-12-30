@@ -516,3 +516,7 @@ footer {
   .hype { padding: 48px 0; }
   .newsletter { flex-direction: column; }
 }
+
+/* the way back, in its corner, with the logo beside it */
+.home-link { color: var(--text); background: rgba(43, 43, 43, 0.9); }
+.nav .wrap { padding-left: max(24px, calc(64px - max(0px, (100vw - 100%) / 2))); }

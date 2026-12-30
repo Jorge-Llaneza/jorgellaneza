@@ -10,7 +10,7 @@ import { tr } from './i18n.js';
 
 export const T = {
   // Cabecera
-  homeLink: tr('Volver a jorgellaneza.es'), streakTitle: tr('Días seguidos estudiando'), themeTitle: tr('Cambiar tema'), theme: tr('Cambiar tema'), loading: '',
+  streakTitle: tr('Días seguidos estudiando'), themeTitle: tr('Cambiar tema'), theme: tr('Cambiar tema'), loading: '',
   nav: { home: tr('Inicio'), learn: tr('Aprender'), practice: tr('Practicar'), flash: tr('Flashcards'), problems: tr('Cálculos'), exam: tr('Simulacro'), strategy: tr('Estrategia') },
   markRead: tr('Marcar como leído'),
 

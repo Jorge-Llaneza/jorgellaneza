@@ -3,7 +3,6 @@ export default {
   'Letra del DNI — Entrenador de velocidad': 'DNI letter — Speed trainer',
   'Te sale un resto entre 0 y 22 y tecleas la letra del DNI que le toca. Se mide cada respuesta en milisegundos.': 'You get a remainder from 0 to 22 and type the letter it gives in a DNI, the Spanish ID number. Every answer is timed in milliseconds.',
   'Resto 0–22 → letra del DNI. Cada respuesta cronometrada en milisegundos.': 'Remainder 0–22 → DNI letter. Every answer timed in milliseconds.',
-  'Volver a jorgellaneza.es': 'Back to jorgellaneza.es',
   'Ronda de 23': 'Round of 23',
   'Sprint 60 s': '60 s sprint',
   'Puntos flojos': 'Weak spots',

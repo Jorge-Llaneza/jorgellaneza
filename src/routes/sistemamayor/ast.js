@@ -1,7 +1,6 @@
 // Asturian for every text of this app. The key is the text as it is in the code.
 export default {
   'Sistema Mayor — Entrenador': 'Sistema Mayor — Entrenador',
-  'Volver a jorgellaneza.es': 'Volver a jorgellaneza.es',
   'Entrenador de memoria': 'Entrenador de memoria',
   'Se te mostrará un número. Escribe la palabra asociada en el sistema mayor, sin preocuparte por mayúsculas, acentos o puntuación.': 'Vas ver un númberu. Escribi la pallabra asociada nel sistema mayor (les pallabres tán en castellán), ensin esmolecete por mayúscules, acentos o puntuación.',
   'Ronda completa: los {TOTAL} números. Ronda rápida: {QUICK_COUNT} al azar. Modo cadena: se muestran 4 números de dos cifras, uno por segundo, y luego escribes las 4 palabras en orden. En orden aleatorio, y si fallas una palabra vuelve a aparecer más adelante hasta que la aciertes.': 'Ronda completa: los {TOTAL} númberos. Ronda rápida: {QUICK_COUNT} al azar. Mou cadena: salen 4 númberos de dos cifres, ún per segundu, y dempués escribes les 4 pallabres n’orde. L’orde ye aleatoriu, y si falles una pallabra vuelve a apaecer más alantre hasta que l’aciertes.',

@@ -2,7 +2,6 @@
 export default {
   'Tres bailarines hacen una rotación AVL a la derecha al ritmo de un perreo sintetizado: 10 ← 20 ← 30 pasa a 10 ← 20 → 30.': 'Tres baillarinos faen una rotación AVL a la derecha al ritmu d’un perreo sintetizáu: 10 ← 20 ← 30 pasa a 10 ← 20 → 30.',
   'Una rotación AVL bailada en el Joker, con perreo sintetizado en el navegador.': 'Una rotación AVL baillada nel Joker, con perreo sintetizáu nel navegador.',
-  'Volver a jorgellaneza.es': 'Volver a jorgellaneza.es',
   'AVL Dembow en el Joker': 'AVL Dembow nel Joker',
   '10 ← 20 ← 30 pasa a 10 ← 20 → 30. El brazo que apunta es la flecha.': '10 ← 20 ← 30 pasa a 10 ← 20 → 30. El brazu qu’apunta ye la flecha.',
   'Audio no disponible aquí': 'Audiu non disponible equí',

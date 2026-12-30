@@ -27,7 +27,11 @@ code,pre{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.
 pre{background:var(--code);border:1px solid var(--border);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:10px 0;line-height:1.45}
 :not(pre)>code{background:var(--code);padding:1px 5px;border-radius:5px}
 header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
-.hwrap{max-width:980px;margin:0 auto;padding:10px 16px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hwrap{max-width:980px;margin:0 auto;padding-top:10px;padding-right:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.home-link{color:var(--muted)}
+/* room for the arrow in the corner, with the name beside it */
+.hwrap{min-height:60px;padding-left:max(16px,calc(64px - max(0px,(100vw - 980px)/2)))}
+@media (max-width:520px){.hwrap{gap:6px;padding-right:12px}.hwrap .spacer{display:none}.hwrap .pill{margin-left:auto;white-space:nowrap;font-size:.75rem}}
 .brand{font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
 .brand .dot{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px}
 .home{display:grid;place-items:center;width:30px;height:30px;margin-left:-6px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:18px}

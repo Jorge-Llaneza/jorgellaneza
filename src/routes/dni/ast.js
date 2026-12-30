@@ -3,7 +3,6 @@ export default {
   'DNI a ciegas — Retención y cálculo': 'DNI a ciegues — Retención y cálculu',
   'Un DNI de 8 cifras aparece a trozos y en voz alta, luego se oculta. Retenlo, divide entre 23 y teclea la letra contra el reloj.': 'Un DNI de 8 cifres apaez a cachos y en voz alta, y dempués escuéndese. Retenlu, dividi ente 23 y teclia la lletra contra’l reló.',
   'Ocho cifras, a trozos y en voz alta. Luego, a ciegas: ¿qué letra le toca?': 'Ocho cifres, a cachos y en voz alta. Dempués, a ciegues: ¿qué lletra-y toca?',
-  'Volver a jorgellaneza.es': 'Volver a jorgellaneza.es',
   'Retención y cálculo · módulo 23': 'Retención y cálculu · módulu 23',
   'a ciegas': 'a ciegues',
   'Escucha.': 'Escucha.',

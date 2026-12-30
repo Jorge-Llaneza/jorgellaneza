@@ -226,7 +226,6 @@ export default {
   '<b>{due}</b> para repasar · <b>{fresh}</b> nuevas · {total} en total': '<b>{due}</b> to review · <b>{fresh}</b> new · {total} in total',
   'Intenta responder <b>en voz alta o por escrito</b> antes de girar la tarjeta. Después puntúa con honestidad: el sistema Leitner te volverá a mostrar antes lo que te cuesta.': 'Try to answer <b>out loud or in writing</b> before flipping the card. Then rate yourself honestly: the Leitner system will bring back sooner what you find hard.',
   'Objetivo: 8+': 'Goal: 8+',
-  'Volver a jorgellaneza.es': 'Back to jorgellaneza.es',
   'Días seguidos estudiando': 'Days in a row studying',
   'Cambiar tema': 'Switch theme',
   'Inicio': 'Home',

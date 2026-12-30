@@ -1,5 +1,6 @@
 <script>
   import { onReady } from '#lib/ready.js';
+  import { screenRoute } from '#lib/screen-route.js';
   import Overlays from './Overlays.svelte';
   import PlayHud from './PlayHud.svelte';
   import Combo from './Combo.svelte';
@@ -12,10 +13,18 @@
   let { game, topbar, home, board, answer, result, mode, detail, clock } = $props();
   const marked = $derived(game.spec.marksAnswered && game.Q?.answered);
 
-  onReady(() => game.start());
+  let ready = false;
+  onReady(() => {
+    const stop = game.start();
+    game.nav = screenRoute({ open: (id) => game.openRound(id), close: () => game.quitRound() });
+    ready = true;
+    game.nav.sync(true);
+    return stop;
+  });
 </script>
 
 <svelte:document onkeydown={game.onkeydown} />
+<svelte:window onhashchange={() => { if (ready) game.nav.sync(); }} />
 
 {@render topbar()}
 

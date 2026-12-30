@@ -1,20 +1,7 @@
 /* Los tres juegos de vocabulario. */
 @import './game.css';
 
-.home-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  min-width: 40px;
-  min-height: 40px;
-  margin-left: -8px;
-  text-decoration: none;
-  color: var(--muted);
-  font-size: 1.4rem;
-  line-height: 1;
-  border-radius: 8px;
-}
+.home-link { color: var(--muted); }
 .xp { display: flex; flex-direction: column; gap: 3px; flex: 1; max-width: 260px; min-width: 70px; }
 .xp-label { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .icon-btn {
@@ -111,15 +98,6 @@
 .link-btn { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 0.85rem; }
 
 /* ---------- play ---------- */
-.quit {
-  width: 36px; height: 36px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: transparent;
-  font-size: 1.4rem;
-  line-height: 1;
-  color: var(--muted);
-}
 .hud-score { font-size: 0.9rem; color: var(--muted); }
 .hud-score b.bump { animation: bump 0.3s; display: inline-block; }
 .combo {

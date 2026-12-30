@@ -34,7 +34,11 @@
 <svelte:window onhashchange={() => { if (app.view) app.route(); }} />
 <svelte:document onvisibilitychange={app.onvisibilitychange} />
 
-<HomeLink href="/music/" label={tr('Music')} title={tr('Volver a Music')} />
+{#if app.view && app.view.name !== 'menu'}
+  <HomeLink href="./" label={tr('Polirritmos')} onback={() => app.home()} />
+{:else}
+  <HomeLink href="/music/" label={tr('Música')} />
+{/if}
 <noscript><p style="padding:80px 24px">{tr('Esta página necesita JavaScript para sonar y para medir tus golpes.')}</p></noscript>
 <main class="app">
   {#key app.view}<Screen {app} />{/key}

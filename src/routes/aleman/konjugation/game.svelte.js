@@ -64,6 +64,7 @@ export class ConjugationGame extends VocabGame {
 
   constructor() {
     super({
+      name: "Konjugation",
       storeKey: "konjugation-v1",
       words: VERBS,
       startDir: "mix",
@@ -153,6 +154,7 @@ export class ConjugationGame extends VocabGame {
   freshText() { return "empiezas eligiendo, acabas completando frases"; }
 
   // ---------------------------------------------------------------- ronda
+  hasTable(mode, table) { return mode === "fam" ? Object.hasOwn(ORDER, table) : table === undefined; }
   startRound(mode, cards, table) {
     if (mode !== "fam") return super.startRound(mode, cards);
     this.openFamily(table);

@@ -3,14 +3,18 @@
   import { DAILY_GOAL } from '../game.svelte.js';
   import { levelPct } from '../progress.js';
 
-  /** Barra de arriba: vuelta al índice, nivel (`badge`: la señal con la parada), racha, objetivo y sonido. */
+  /** Barra de arriba: volver (a Alemán desde la portada; a la portada desde una ronda o su resultado), nivel (`badge`: la señal con la parada), racha, objetivo y sonido. */
   let { game, badge, id, voiceTitle = 'Pronunciación en alemán' } = $props();
   const L = $derived(game.level);
   const { streak, todayXp } = $derived(game);
 </script>
 
 <header class="topbar">
-  <HomeLink href="/aleman/" title="Volver a Alemán" arrowOnly />
+  {#if game.screen === 'home'}
+    <HomeLink href="/aleman/" label="Alemán" />
+  {:else}
+    <HomeLink href="./" label={game.spec.name} onback={() => game.quitRound()} />
+  {/if}
   <div class="player" {id} title="Nivel y experiencia">
     {@render badge(L)}
     <span class="xp">

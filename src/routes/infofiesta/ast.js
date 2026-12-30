@@ -7,7 +7,6 @@ export default {
   '¡INFOFIESTA!': '¡INFOFIESTA!',
   'Cuenta atrás para la INFOFIESTA: sábado 14 de noviembre, 23:00 (hora peninsular).': 'Cuenta atrás pa la INFOFIESTA: sábadu 14 de payares, 23:00 (hora peninsular).',
   'Sábado 14 de noviembre, 23:00. Empieza la cuenta atrás.': 'Sábadu 14 de payares, 23:00. Entama la cuenta atrás.',
-  'Volver a jorgellaneza.es': 'Volver a jorgellaneza.es',
   'Sábado': 'Sábadu',
   'de noviembre ·': 'de payares ·',
   'ya es la hora': 'yá ye la hora',

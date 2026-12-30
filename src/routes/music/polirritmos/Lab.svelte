@@ -39,7 +39,6 @@
 </script>
 
 <section class="screen" data-active="true">
-  <p class="crumb"><a href="#/">{tr('Ruta')}</a></p>
   <h2 tabindex="-1" {@attach app.heading}>{tr('Laboratorio')}</h2>
   <div class="lab-grid">
     <form onsubmit={(e) => { e.preventDefault(); if (p) app.go(itemHash(id)); }}>

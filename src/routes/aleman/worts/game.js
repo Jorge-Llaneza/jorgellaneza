@@ -5,7 +5,8 @@ import { DEFS } from './defs.js';
 import { DEFS_ES } from './defs-es.js';
 
 export const createGame = () => new WordsGame({
-  storeKey: "woerter-v1",
+  name: "Wörter",
+      storeKey: "woerter-v1",
   words: WORTS,
   defs: DEFS,
   defsEs: DEFS_ES,

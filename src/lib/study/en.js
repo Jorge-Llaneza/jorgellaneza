@@ -1,7 +1,6 @@
 /** English texts of the study apps (same keys as es.js). */
 export default {
   // Cabecera
-  homeLink: "Back to jorgellaneza.es",
   streakTitle: "Days in a row studying",
   themeTitle: "Switch light/dark theme",
   theme: "Switch theme",

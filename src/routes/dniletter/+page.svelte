@@ -27,7 +27,7 @@
 <Styles {css} />
 <svelte:document onkeydown={game.onkeydown} onvisibilitychange={game.onvisibilitychange} />
 
-<HomeLink title={tr('Volver a jorgellaneza.es')} />
+<HomeLink />
 <main class="scene">
   {#if game.round}<Play {game} />{:else if game.result}<Result {game} />{:else}<Home {game} bind:tableOpen />{/if}
 </main>

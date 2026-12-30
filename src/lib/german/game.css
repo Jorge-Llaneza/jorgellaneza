@@ -5,6 +5,7 @@ html { -webkit-text-size-adjust: 100%; }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; }
 [hidden] { display: none !important; }
+.topbar.topbar { padding-left: max(12px, env(safe-area-inset-left)); }
 .muted { color: var(--muted); }
 .small { font-size: 0.9rem; }
 .home-link:hover { color: var(--text); }

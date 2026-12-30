@@ -7,7 +7,6 @@ export default {
   '¡INFOFIESTA!': 'INFOFIESTA!',
   'Cuenta atrás para la INFOFIESTA: sábado 14 de noviembre, 23:00 (hora peninsular).': 'Countdown to INFOFIESTA: Saturday 14 November, 23:00 (Madrid time).',
   'Sábado 14 de noviembre, 23:00. Empieza la cuenta atrás.': 'Saturday 14 November, 23:00. The countdown starts.',
-  'Volver a jorgellaneza.es': 'Back to jorgellaneza.es',
   'Sábado': 'Saturday',
   'de noviembre ·': 'November ·',
   'ya es la hora': 'it\'s time',

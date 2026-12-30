@@ -73,6 +73,7 @@ export class EndingsGame extends Game {
 
   constructor() {
     super({
+      name: "Endungen",
       storeKey: "endungen-v1",
       counters: { raster: {}, stats: { gen: 0, strongGen: 0, euer: 0, answered: 0 } },
       prefs: { focus: "adj", peek: false },
@@ -139,6 +140,7 @@ export class EndingsGame extends Game {
   togglePeek() { this.S.peek = !this.S.peek; this.save(); }
 
   // ---------------------------------------------------------------- ronda
+  hasTable(mode, table) { return isRaster(mode) ? Object.hasOwn(TYPE_ES, table) : table === undefined; }
   startRound(mode, cards, table) {
     const cells = mode === "train" ? focusPool(this.S.focus) : mode === "blitz" ? ADJ_CELLS : EVERY_CELL;
     const pool = cells.map((k) => ({ k }));

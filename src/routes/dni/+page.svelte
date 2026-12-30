@@ -26,7 +26,7 @@
 <Styles {css} />
 <svelte:document onkeydown={game.onkeydown} />
 
-<HomeLink title={tr('Volver a jorgellaneza.es')} />
+<HomeLink />
 <main class="scene">
   {#if game.dni}
     <Play {game} />

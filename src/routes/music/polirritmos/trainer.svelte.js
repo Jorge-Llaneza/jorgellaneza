@@ -67,12 +67,18 @@ export class Trainer {
       if (auto) this.begin();
       return;
     }
+    this.before = this.cameFrom;
     this.cameFrom = h; // the page an exercise is opened from
     const name = { lab: 'lab', oido: 'ear', ajustes: 'settings' }[h];
     if (h.startsWith('i/') && PR.parse(h.slice(2))) this.openItem(h.slice(2));
     else if (name) { this.latMessage = ''; this.show({ name }, { lab: tr('Laboratorio'), ear: tr('De oído'), settings: tr('Ajustes') }[name]); }
     else this.show({ name: 'menu' });
   };
+  /** Back to the menu: by going back if that is where this screen was opened from. */
+  home() {
+    if (!this.inExercise && this.before === '') history.back();
+    else this.go('#/', true);
+  }
   go(hash, replace = false) {
     if (location.hash === hash) this.route();
     else if (replace) location.replace(hash);

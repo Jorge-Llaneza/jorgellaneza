@@ -40,6 +40,7 @@ export class VerbsGame extends WordsGame {
 
   constructor() {
     super({
+      name: "Verben",
       storeKey: "verben-v1",
       words: VERBOS,
       defs: DEFS,

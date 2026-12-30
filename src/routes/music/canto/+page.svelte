@@ -3,6 +3,7 @@
   import HomeLink from '#lib/components/HomeLink.svelte';
   import Styles from '#lib/components/Styles.svelte';
   import { onReady } from '#lib/ready.js';
+  import { screenRoute } from '#lib/screen-route.js';
   import Menu from './Menu.svelte';
   import Result from './Result.svelte';
   import Sing from './Sing.svelte';
@@ -11,7 +12,14 @@
   import { tr } from './i18n.js';
 
   const app = new Singer();
-  onReady(() => app.start());
+  let ready = false;
+  onReady(() => {
+    const stop = app.start();
+    app.nav = screenRoute({ open: () => false, close: app.back });
+    ready = true;
+    app.nav.sync(true);
+    return stop;
+  });
 </script>
 
 <Head
@@ -26,9 +34,13 @@
 />
 <Styles {css} />
 <svelte:document onkeydown={app.onkeydown} onvisibilitychange={app.onvisibilitychange} onpointerdowncapture={app.sound.wake} onkeydowncapture={app.sound.wake} />
-<svelte:window onpagehide={() => app.mic.stop()} onresize={() => app.stage?.trace.redraw()} />
+<svelte:window onhashchange={() => { if (ready) app.nav.sync(); }} onpagehide={() => app.mic.stop()} onresize={() => app.stage?.trace.redraw()} />
 
-<HomeLink href="/music/" label={tr('Music')} title={tr('Volver a Music')} />
+{#if !app.inMenu}
+  <HomeLink href="./" label={tr('Canto')} onback={app.back} />
+{:else}
+  <HomeLink href="/music/" label={tr('Música')} />
+{/if}
 <main class="app">
   {#if app.stage}{#key app.stage}<Sing {app} />{/key}{:else if app.result}<Result {app} />{:else}<Menu {app} />{/if}
 </main>

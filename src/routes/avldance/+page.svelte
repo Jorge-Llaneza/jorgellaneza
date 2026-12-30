@@ -40,7 +40,7 @@
 />
 <Styles {css} />
 
-<HomeLink title={tr('Volver a jorgellaneza.es')} />
+<HomeLink />
 <div id="title">{tr('AVL Dembow en el Joker')}<small>{tr('10 ← 20 ← 30 pasa a 10 ← 20 → 30. El brazo que apunta es la flecha.')}</small></div>
 <div id="caption"><div id="case">{caption?.name}</div><div id="state" class={caption && (caption.ok ? 'ok' : 'bad')}>{caption?.text}</div></div>
 {#if sound === 'off' || sound === 'none'}

@@ -1,4 +1,5 @@
 <script>
+  import HomeLink from '#lib/components/HomeLink.svelte';
   import Head from '#lib/components/Head.svelte';
   import Styles from '#lib/components/Styles.svelte';
   import ContactForm from './ContactForm.svelte';
@@ -18,6 +19,7 @@
 />
 <Styles {css} />
 
+<HomeLink />
 <header class="nav">
   <div class="wrap">
     <a href="#" class="logo">MP<span>.</span>PRODUCTIONS</a>
@@ -26,7 +28,6 @@
         <li><a href="#work">{tr('Work')}</a></li>
         <li><a href="#about">{tr('About')}</a></li>
         <li><a href="#contact">{tr('Contact')}</a></li>
-        <li><a href="/" title={tr('Back to jorgellaneza.es')}>&larr; jorgellaneza.es</a></li>
       </ul>
     </nav>
     <button class="nav-toggle" aria-label={tr('Menu')} aria-expanded={open} onclick={() => { open = !open; }}>&#9776;</button>

@@ -20,7 +20,6 @@
   keysClass="umlauts"
   solutionClass="fb-verb"
   arrival={{ label: 'Nueva parada' }}
-  back="Volver a la ruta"
   mistakeMain={mistakeMain ?? justWord}
   {...rest}
 >

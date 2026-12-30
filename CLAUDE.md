@@ -20,13 +20,14 @@ How an app is written:
 
 - **State in a class, markup in components.** The app's class lives in a `*.svelte.js` file (`$state` / `$state.raw` fields, `$derived`, handlers as arrow fields); components receive it as a prop and paint it. Nothing looks elements up by id to change them. Pure logic (scoring, parsers, generators) stays in plain `.js` with no Svelte and no DOM; canvas and Web Audio code too (`trace.js`, `fx.js`, `dance.js`, `sound.js`).
 - **Start and stop.** `+page.svelte` does `const app = new App(); onReady(() => app.start());`. `onReady` (`#lib/ready.js`) waits until the saved data is loaded, and what `start()` returns runs when leaving the page. Links between pages don't reload, so that function must stop timers, listeners, MIDI, microphone and AudioContext; `tests/navigation.spec.js` checks it.
+- **Addresses and the way back.** A round or exercise has its own address in the hash (`/aleman/verbos/#/blitz`, `/music/escalas/#/practica`, `/music/polirritmos/#/i/3:2`), so Back leaves it and not the app. The classes only call `nav.enter(id)` / `nav.leave()`; the page plugs in `screenRoute` from `#lib/screen-route.js`. The way back is always `HomeLink`, a round "←" top left, whose name (tooltip, screen readers) says where it leads: the root page, the app's hub or, from inside an app, its menu. No other back buttons (no "×", no breadcrumbs).
 - **Styles.** `import css from './styles.css?inline'` plus `<Styles {css} />`, so a page's CSS (which styles `body` and `:root`) goes away with the page. A plain `import './styles.css'` would stay for the next one.
 - Only `404.html` and the redirect pages have `csr = false` (no JavaScript).
 - **Two languages.** See "Languages" below: every text a visitor reads goes through `tr`.
 
 Shared code in `src/lib/`:
 
-- `components/` (`Head`: title, metadata, icons, fonts; `Styles`; `HomeLink`; `LangSwitch`; `Rich`: text with marks; `ArmedButton`: asks before a destructive click; `RedirectPage`), `kv.js` (saved data), `account.js` (the Google session, reactive), `ready.js`, `saved.js`, `restart.js` (attachments that replay a CSS animation), `wake-lock.js`, `load-script.js`, `rich.js`, `html.js`, `dates.js`, `math.js`, `random.js`, `lang.js`, `home-link.css`.
+- `components/` (`Head`: title, metadata, icons, fonts; `Styles`; `HomeLink`; `LangSwitch`; `Rich`: text with marks; `ArmedButton`: asks before a destructive click; `RedirectPage`), `kv.js` (saved data), `account.js` (the Google session, reactive), `ready.js`, `screen-route.js` (the address of a round, `#/blitz`), `saved.js`, `restart.js` (attachments that replay a CSS animation), `wake-lock.js`, `load-script.js`, `rich.js`, `html.js`, `dates.js`, `math.js`, `random.js`, `lang.js`.
 - `german/`: `Game` (rounds, clock, lives, levels), `VocabGame` and `WordsGame` on top of it, components and styles of the four German games.
 - `study/`: `StudyBase` (also used by `archivo`), `Study`, `StudyApp.svelte` and its components, texts (`es.js`, `en.js`, chosen in `texts.js`) and styles of `com`, `cpm2` and `cpmfinal`; `study/cpm/` is what the two CPM apps share (questions of topics 6-8, generators, summaries).
 - `hub/`: the column menu of `/music/` and `/aleman/` (the front page's palette, one screen; rows on a narrow one). Each hub's `+page.svelte` has its list of apps, icons included.
@@ -66,7 +67,7 @@ Everything is in Spanish and English except the five German games (`/aleman/*`; 
 - `sistemamayor`: word/number pairs live only in `data.js` (`SISTEMA_MAYOR`); quiz behavior (timing, scoring, shuffling, pause) lives only in `trainer.svelte.js`. To change a single word mapping, edit just `data.js`.
 - Answer matching in `sistemamayor/trainer.svelte.js` (`normalize()`) strips case, accents, and non-alphanumeric characters before comparing — keep that in mind when adding words with unusual punctuation.
 - No linter or formatter is configured; match the existing style in the file you're editing.
-- Every site must link back to the root `/`, reachable from every screen, including mid-drill on a phone (many drills have no other way out). Most use a fixed `.home-link` pill ("← jorgellaneza.es") styled with the site's own tokens, plus extra top padding so it doesn't cover content. `teaching` puts an arrow in its top bar instead; the `aleman/*` games put one in their top bar pointing to the `/aleman/` hub, which has the `/` link (the `music/*` apps likewise point their pill to `/music/`), and `mpproductions` uses a nav item plus a footer link.
+- Every site must link back to the root `/`, reachable from every screen, including mid-drill on a phone (many drills have no other way out). All use `HomeLink`, whose shape and corner (top left) are decided in that component for every page; a site only gives `.home-link` its colours, and keeps room for it so it doesn't cover content. `teaching` puts an arrow in its top bar instead; the `aleman/*` games put it in their top bar, pointing from their menu to the `/aleman/` hub, which has the `/` link (the `music/*` apps likewise point their pill to `/music/`), and `mpproductions` also has a footer link.
 
 ## Saved data (IndexedDB)
 
@@ -90,6 +91,19 @@ There is one `src/lib/kv.js` (`import KV from '#lib/kv.js'`; `null` while preren
 | `npm run build && npm run test:e2e` | `tests/e2e`: the built site in the installed Chrome, muted and offline | about 4 minutes |
 | `npm run check` | both, as GitHub does before publishing | |
 | `npm run test:coverage` | unit tests and what they cover (`coverage/`) | |
+
+**Run only what the change needs**, so that nobody waits on the whole suite after each tweak:
+
+| When | What to run |
+|---|---|
+| A visual tweak or a prototype | No tests; screenshots of the pages affected |
+| A change in logic or data | `npm test` |
+| A change in navigation or in one app | `npm test`, `npm run build` and its browser tests (`npx playwright test routes`, or `-g /music/`) |
+| A change in a shared component | the above plus the smoke tests of every page (`npx playwright test smoke`) |
+| Before a commit or a push | `npm run check`, once, in the background |
+
+- Show work in progress with `npm run dev`, which reloads on save. `npm run preview` needs a rebuild and a restart after every change.
+- Whatever takes more than a moment runs in the background, so the conversation goes on meanwhile.
 
 - **Unit tests** go with every change in logic or data. Generated exercises are solved again from their text, not from the generator's code; word lists and question banks are checked entry by entry, so new words are covered without writing anything.
 - **Browser tests** share `tests/e2e/site.js`: its `test` fails if a page throws or complains in the console, and `PAGES` comes from `build/`, so a new page is in `smoke`, `a11y` and `navigation` from the start. Give a new app a journey of its own in `play.spec.js`. Until its saved data has arrived an app doesn't answer clicks: use `until()`. `sync.spec.js` signs in against `tests/fake-firestore.js`.

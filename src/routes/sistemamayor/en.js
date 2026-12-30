@@ -1,7 +1,6 @@
 // English for every text of this app. The key is the text as it is in the code.
 export default {
   'Sistema Mayor — Entrenador': 'Sistema Mayor — Major system trainer',
-  'Volver a jorgellaneza.es': 'Back to jorgellaneza.es',
   'Entrenador de memoria': 'Memory trainer',
   'Se te mostrará un número. Escribe la palabra asociada en el sistema mayor, sin preocuparte por mayúsculas, acentos o puntuación.': 'You will see a number. Type the word that goes with it in the major system; the words are in Spanish, and capitals, accents and punctuation don\'t matter.',
   'Ronda completa: los {TOTAL} números. Ronda rápida: {QUICK_COUNT} al azar. Modo cadena: se muestran 4 números de dos cifras, uno por segundo, y luego escribes las 4 palabras en orden. En orden aleatorio, y si fallas una palabra vuelve a aparecer más adelante hasta que la aciertes.': 'Full round: all {TOTAL} numbers. Quick round: {QUICK_COUNT} at random. Chain mode: you see 4 two-digit numbers, one per second, and then type the 4 words in order. The order is random, and a word you miss comes back later until you get it right.',

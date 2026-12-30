@@ -44,6 +44,7 @@ function achievements(g) {
 export class NounsGame extends VocabGame {
   constructor() {
     super({
+      name: "der die das",
       storeKey: "substantive-v1",
       words: NOUNS,
       defs: DEFS,

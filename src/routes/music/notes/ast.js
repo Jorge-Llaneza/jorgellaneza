@@ -5,7 +5,7 @@ export default {
   'Read the note, play it. MIDI, microphone, computer keyboard or on-screen piano. Treble, bass or grand staff.': 'Llei la nota y tócala. MIDI, micrófonu, tecláu del ordenador o pianu en pantalla. Clave de sol, de fa o sistema de pianu.',
   'Read the note, play it. MIDI, microphone, computer keyboard or on-screen piano.': 'Llei la nota y tócala. MIDI, micrófonu, tecláu del ordenador o pianu en pantalla.',
   'Music': 'Música',
-  'Back to Music': 'Volver a Música',
+  'Notes': 'Notes',
   'This trainer runs in JavaScript. Turn it on to play.': 'Esti entrenador funciona con JavaScript. Actívalu pa tocar.',
   'a step': 'un grau',
   'a skip': 'un saltu',

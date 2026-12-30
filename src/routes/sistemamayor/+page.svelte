@@ -22,7 +22,7 @@
 />
 <Styles {css} />
 
-<HomeLink title={tr('Volver a jorgellaneza.es')} />
+<HomeLink />
 
 <div class="scene">
   {#if trainer.screen === 'quiz'}

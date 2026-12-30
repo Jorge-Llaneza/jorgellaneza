@@ -3,6 +3,7 @@
   import HomeLink from '#lib/components/HomeLink.svelte';
   import Styles from '#lib/components/Styles.svelte';
   import { onReady } from '#lib/ready.js';
+  import { screenRoute } from '#lib/screen-route.js';
   import Menu from './Menu.svelte';
   import Play from './Play.svelte';
   import Result from './Result.svelte';
@@ -12,7 +13,14 @@
   import { tr } from './i18n.js';
 
   const app = new Practice();
-  onReady(() => app.start());
+  let ready = false;
+  onReady(() => {
+    const stop = app.start();
+    app.nav = screenRoute({ open: () => false, close: () => app.toMenu() });
+    ready = true;
+    app.nav.sync(true);
+    return stop;
+  });
 </script>
 
 <Head
@@ -27,9 +35,13 @@
 />
 <Styles {css} />
 <svelte:document onkeydown={app.onkeydown} onvisibilitychange={app.onvisibilitychange} />
-<svelte:window onscroll={app.hideTip} />
+<svelte:window onhashchange={() => { if (ready) app.nav.sync(); }} onscroll={app.hideTip} />
 
-<HomeLink href="/music/" label={tr('Music')} title={tr('Volver a Music')} />
+{#if app.take || app.result}
+  <HomeLink href="./" label={tr('Escalas')} onback={() => app.toMenu()} />
+{:else}
+  <HomeLink href="/music/" label={tr('Música')} />
+{/if}
 <main class="app">
   {#if app.result}<Result {app} />{:else if app.take}{#key app.take}<Play {app} />{/key}{:else}<Menu {app} />{/if}
 </main>

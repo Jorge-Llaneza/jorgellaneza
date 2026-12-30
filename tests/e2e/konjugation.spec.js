@@ -83,7 +83,7 @@ test('practising a closed family opens it, and it is saved', async ({ browser })
 		await page.waitForSelector('.sign-word', { timeout: 1000 });
 	}).toPass({ timeout: 30_000 });
 	expect([...await play(page)]).toEqual(['choose']);
-	await page.click('.btn-ghost:text("Volver a la ruta")');
+	await page.click('.btn-ghost:text("Volver al menú")');
 	await page.reload();
 	await expect(page.locator('.fams .shut')).toHaveCount(FAMILIES.length - 2);
 	expect(page.errors).toEqual([]);

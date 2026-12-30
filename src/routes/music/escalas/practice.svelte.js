@@ -74,6 +74,8 @@ export class Practice {
 
   get settings() { return this.db.settings; }
 
+  nav = { enter() {}, leave() {} };
+
   start() {
     this.db = load();
     if (!this.midi.supported) this.midi.message = { warn: true, blocked: true, text: tr('Este navegador no tiene Web MIDI. Chrome, Edge, Opera y Firefox sí; Safari no.') };
@@ -148,6 +150,7 @@ export class Practice {
   repeat() { this.prepare(this.spec.ladder ? { ...this.spec, bpm: ladderBpm(this.spec, this.db.ladder, this.settings) } : this.spec); }
   prepare(sp) {
     this.take?.stop();
+    this.nav.enter('practica');
     this.spec = sp;
     this.result = this.tip = null;
     this.take = new Take(this, sp, buildScale(sp.key, sp.hand, sp.octs, sp.dir, kindOf(sp)));
@@ -193,6 +196,7 @@ export class Practice {
     this.take?.stop();
     this.take = this.result = this.tip = null;
     window.scrollTo(0, 0);
+    this.nav.leave();
   }
 
   // ---------- teclado y pedales ----------

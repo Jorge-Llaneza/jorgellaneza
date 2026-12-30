@@ -15,6 +15,7 @@ export class Singer {
   result = $state.raw(null);
   // A second tap while the mic permission is pending must not start a second round.
   starting = false;
+  nav = { enter() {}, leave() {} };
 
   start() {
     this.store.load();
@@ -26,8 +27,11 @@ export class Singer {
     this.stage = stage;
     this.result = result;
     window.scrollTo(0, 0);
+    if (stage || result) this.nav.enter('practica'); else this.nav.leave();
   }
   menu() { this.show(); }
+  /** Out to the menu from anywhere; what has been sung is kept. */
+  back = () => { if (this.stage) this.stop(); this.menu(); };
 
   async listen() {
     if (this.starting) return false;

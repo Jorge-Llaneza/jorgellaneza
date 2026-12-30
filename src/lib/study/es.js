@@ -1,7 +1,6 @@
 /** Textos en español de las apps de estudio. */
 export default {
   // Cabecera
-  homeLink: "Volver a jorgellaneza.es",
   streakTitle: "Días seguidos estudiando",
   themeTitle: "Cambiar tema claro/oscuro",
   theme: "Cambiar tema",

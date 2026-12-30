@@ -1,7 +1,7 @@
 <script>
   import { BLITZ_SECS } from '../game.svelte.js';
 
-  /** Cabecera de la ronda: salir, modo, reloj o vidas, puntos y barra de avance. `clock`: { text, pct } de los modos con reloj propio. */
+  /** Cabecera de la ronda: modo, reloj o vidas, puntos y barra de avance. `clock`: { text, pct } de los modos con reloj propio. */
   let { game, detail = '', clock } = $props();
   const { R, Q } = $derived(game);
   const HEART = '<path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/>';
@@ -20,7 +20,6 @@
 </script>
 
 <div class="hud">
-  <button type="button" class="quit" aria-label="Salir de la ronda" onclick={() => game.quitRound()}>&times;</button>
   <span class="hud-mode">{game.spec.modeLabel[R.mode]}{detail}</span>
   <span class={['hud-status', { warn: view.warn }]}>{#if R.mode === 'survival'}<span class="hearts">{#each [0, 1, 2] as k}<svg viewBox="0 0 24 24" class={{ lost: k >= R.lives, broke: k === R.lives }}>{@html game.spec.life || HEART}</svg>{/each}</span>{:else}{view.text}{/if}</span>
   <span class="hud-score">{#key R.score}<b class={{ bump: R.score > 0 }}>{R.score}</b>{/key} pts</span>

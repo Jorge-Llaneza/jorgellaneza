@@ -13,6 +13,9 @@ export const BLITZ_SECS = 60;
 export const comboMult = (c) => (c >= 10 ? 4 : c >= 6 ? 3 : c >= 3 ? 2 : 1);
 export const isTimed = (mode) => mode === "blitz" || mode === "survival";
 
+/** Cómo se llama cada modo en la dirección: /aleman/verbos/#/blitz. */
+const SLUG = { train: "training", blitz: "blitz", survival: "ueberleben", review: "repaso", perf: "perfekt", raster: "raster", fam: "familie" };
+
 const TEXTS = {
   level: "Nivel",
   routeEnd: "fin de ruta",
@@ -88,6 +91,7 @@ export class Game {
   advanceId = null;
   resultAt = 0;
   effectId = 0;
+  nav = { enter() {}, leave() {} };        // la dirección de la ronda (ver #lib/screen-route.js)
 
   constructor(spec) {
     this.spec = spec;
@@ -216,6 +220,7 @@ export class Game {
       qLimit: this.spec.survival.start,
       ...extra,
     });
+    this.nav.enter(extra?.table ? `${SLUG[mode]}/${extra.table}` : SLUG[mode]);
     this.show("play");
     clearInterval(this.timer);
     if (isTimed(mode) || this.ownClock(mode)) this.timer = setInterval(() => this.tick(), 100);
@@ -385,8 +390,19 @@ export class Game {
     this.Q = null;
     this.hush();
     this.show("home");
+    this.nav.leave();
   }
-  home() { this.R = null; this.show("home"); }
+  home() { this.quitRound(); }
+  /** ¿Se puede entrar en una ronda de `mode` desde la dirección? `table`: su segundo tramo, si el modo lo lleva. */
+  hasTable(mode, table) { return table === undefined; }
+  /** Abre la ronda que dice la dirección. El repaso no se puede: son los fallos de la ronda anterior. */
+  openRound(id) {
+    const [name, table] = id.split("/");
+    const mode = Object.keys(SLUG).find((m) => SLUG[m] === name);
+    if (!mode || mode === "review" || !(mode in this.spec.modeLabel) || !this.hasTable(mode, table)) return false;
+    this.startRound(mode, null, table);
+    return true;
+  }
   again() { this.startRound(this.R && this.R.mode !== "review" ? this.R.mode : "train", null, this.R?.table); }
   review() { if (this.R) this.startRound("review", this.result.reviewCards); }
   giveUp() { if (this.Q && !this.Q.answered) this.skip(); }
@@ -416,6 +432,7 @@ export class Game {
   onkeydown = (e) => {
     // Enter en el resultado = otra ronda (con un margen para que el Enter de la última respuesta no la salte).
     if (this.screen === "result") {
+      if (e.key === "Escape") { this.home(); return; }
       if (e.key === "Enter" && !e.repeat && !e.target.closest?.("button, a") && performance.now() - this.resultAt > 600) {
         e.preventDefault();
         this.again();

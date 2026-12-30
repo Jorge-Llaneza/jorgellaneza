@@ -3,7 +3,6 @@ export default {
   'DNI a ciegas — Retención y cálculo': 'Blind DNI — Memory and mental maths',
   'Un DNI de 8 cifras aparece a trozos y en voz alta, luego se oculta. Retenlo, divide entre 23 y teclea la letra contra el reloj.': 'An 8-digit DNI (the Spanish ID number) appears in chunks, read aloud, and then disappears. Hold on to it, divide by 23 and type the letter against the clock.',
   'Ocho cifras, a trozos y en voz alta. Luego, a ciegas: ¿qué letra le toca?': 'Eight digits, in chunks and out loud. Then, blind: which letter does it get?',
-  'Volver a jorgellaneza.es': 'Back to jorgellaneza.es',
   'Retención y cálculo · módulo 23': 'Memory and mental maths · modulo 23',
   'a ciegas': 'blind',
   'Escucha.': 'Listen.',

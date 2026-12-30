@@ -35,7 +35,6 @@
 {/snippet}
 
 <section class="screen" data-active="true">
-  <p class="crumb"><a href="#/">{tr('Ruta')}</a></p>
   <h2 tabindex="-1" {@attach app.heading}>{tr('Ajustes')}</h2>
   <form class="settings" onsubmit={(e) => e.preventDefault()}>
     <fieldset class="chips">

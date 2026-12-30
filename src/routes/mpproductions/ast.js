@@ -4,7 +4,6 @@ export default {
   'Work': 'Trabayos',
   'About': 'Quién somos',
   'Contact': 'Contautu',
-  'Back to jorgellaneza.es': 'Volver a jorgellaneza.es',
   'Menu': 'Menú',
   'Music & Audio Production': 'Producción musical y d’audiu',
   'Sound that moves. We write, produce, and mix records built to last.': 'Soníu que se mueve. Componemos, producimos y mecemos discos fechos pa durar.',
