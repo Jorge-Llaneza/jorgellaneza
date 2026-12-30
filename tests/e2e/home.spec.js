@@ -5,7 +5,7 @@ import { language, NEW } from './site.js';
 import { SITES } from '../../src/routes/sites.js';
 
 for (const [width, height] of [[1366, 650], [1920, 950], [820, 1100], [390, 700], [360, 640]]) {
-	for (const lang of ['en', 'es']) test(`tiles fit in ${width}x${height}, ${lang}`, async ({ page }) => {
+	for (const lang of ['en', 'es', 'ast']) test(`tiles fit in ${width}x${height}, ${lang}`, async ({ page }) => {
 		await language(page, lang);
 		await page.setViewportSize({ width, height });
 		const errors = []; page.on('pageerror', (e) => errors.push(e.message));
@@ -22,7 +22,7 @@ for (const [width, height] of [[1366, 650], [1920, 950], [820, 1100], [390, 700]
 		const bottom = (what) => page.locator(what).evaluateAll((all) => Math.max(...all.map((e) => e.getBoundingClientRect().bottom)));
 		if (width > 360) expect(await bottom('.dock button, .github')).toBeLessThanOrEqual(height);
 		await page.locator('#data-download').click();
-		await expect(page.locator('#data-status')).toContainText(lang === 'en' ? 'Nothing saved' : 'nada guardado', { ignoreCase: true });
+		await expect(page.locator('#data-status')).toContainText({ en: 'Nothing saved', es: 'nada guardado', ast: 'nada guardao' }[lang], { ignoreCase: true });
 		expect(await bottom('#data-status')).toBeLessThanOrEqual(height);
 		expect(errors).toEqual([]);
 	});

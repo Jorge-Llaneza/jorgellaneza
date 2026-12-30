@@ -70,15 +70,28 @@ test('from page to page without reloading, each one in its language', async ({ p
 	expect(await page.locator('head title').count()).toBe(1);
 });
 
-test('Asturian, while it has no texts, reads as Spanish', async ({ page }) => {
+test('Asturian reads as Spanish where it has no texts yet', async ({ page }) => {
 	const read = async (url, lang) => {
 		await language(page, lang);
 		await page.goto(NEW + url);
 		await page.waitForTimeout(600);
 		return page.locator('body').innerText();
 	};
-	for (const url of ['/', '/com/', '/cpm2/', '/music/', '/music/notes/', '/aleman/', '/404.html']) {
+	for (const url of ['/com/', '/cpm2/', '/music/notes/', '/aleman/']) {
 		const spanish = await read(url, 'es');
 		expect(await read(url, 'ast'), url).toBe(spanish);
+	}
+});
+
+test('the pages that have Asturian show it', async ({ page }) => {
+	await language(page, 'ast');
+	for (const [url, text] of Object.entries({
+		'/': 'Nun te tomes en serio la mayoría.', '/music/': 'Qué deu pega de más.', '/dni/': 'a ciegues', '/dniletter/': '¿Qué lletra',
+		'/sistemamayor/': 'Entrenador de memoria', '/infofiesta/': 'Hores', '/avldance/': 'El brazu qu’apunta ye la flecha.', '/mpproductions/': 'Facemos canciones que queden.', '/404.html': 'Silenciu n’antena'
+	})) {
+		await page.goto(NEW + url);
+		await expect(page.locator('body'), url).toContainText(text);
+		if (url === '/404.html') for (const [l, seen] of [['ast', true], ['es', false], ['en', false]]) await expect(page.locator(`h1[lang="${l}"]`)).toBeVisible({ visible: seen });
+		else await expect(page.locator('html'), url).toHaveAttribute('lang', 'ast');
 	}
 });

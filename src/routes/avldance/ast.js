@@ -1,0 +1,26 @@
+// Asturian for every text of this app. The key is the text as it is in the code.
+export default {
+  'Tres bailarines hacen una rotación AVL a la derecha al ritmo de un perreo sintetizado: 10 ← 20 ← 30 pasa a 10 ← 20 → 30.': 'Tres baillarinos faen una rotación AVL a la derecha al ritmu d’un perreo sintetizáu: 10 ← 20 ← 30 pasa a 10 ← 20 → 30.',
+  'Una rotación AVL bailada en el Joker, con perreo sintetizado en el navegador.': 'Una rotación AVL baillada nel Joker, con perreo sintetizáu nel navegador.',
+  'Volver a jorgellaneza.es': 'Volver a jorgellaneza.es',
+  'AVL Dembow en el Joker': 'AVL Dembow nel Joker',
+  '10 ← 20 ← 30 pasa a 10 ← 20 → 30. El brazo que apunta es la flecha.': '10 ← 20 ← 30 pasa a 10 ← 20 → 30. El brazu qu’apunta ye la flecha.',
+  'Audio no disponible aquí': 'Audiu non disponible equí',
+  '▶ Dale play (con música)': '▶ Dale play (con música)',
+  '⏸ Pausa': '⏸ Pausa',
+  '▶ Seguir': '▶ Siguir',
+  'No se pudo cargar Three.js o WebGL no está disponible en este navegador.': 'Nun se pudo cargar Three.js o WebGL nun ta disponible nesti navegador.',
+  'Caso RR · inserción 10, 20, 30': 'Casu RR · inserción 10, 20, 30',
+  'Desbalanceado: FB(10) = +2': 'Desbalanceáu: FB(10) = +2',
+  'Rotación simple a la izquierda → 20 sube': 'Rotación simple a la izquierda → 20 xube',
+  'Rotación a la derecha · 10 ← 20 ← 30': 'Rotación a la derecha · 10 ← 20 ← 30',
+  'Desbalanceado: 10 ← 20 ← 30': 'Desbalanceáu: 10 ← 20 ← 30',
+  'Balanceado: 10 ← 20 → 30': 'Balanceáu: 10 ← 20 → 30',
+  'Caso LR · inserción 30, 10, 20': 'Casu LR · inserción 30, 10, 20',
+  'Desbalanceado en zigzag: FB(30) = −2': 'Desbalanceáu en zigzag: FB(30) = −2',
+  'Rotación doble izquierda-derecha → 20 sube': 'Rotación doble izquierda-derecha → 20 xube',
+  'Caso RL · inserción 10, 30, 20': 'Casu RL · inserción 10, 30, 20',
+  'Desbalanceado en zigzag: FB(10) = +2': 'Desbalanceáu en zigzag: FB(10) = +2',
+  'Rotación doble derecha-izquierda → 20 sube': 'Rotación doble derecha-izquierda → 20 xube',
+  'FB ': 'FB '
+};
