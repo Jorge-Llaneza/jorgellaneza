@@ -77,7 +77,7 @@ test('Asturian reads as Spanish where it has no texts yet', async ({ page }) => 
 		await page.waitForTimeout(600);
 		return page.locator('body').innerText();
 	};
-	for (const url of ['/com/', '/cpm2/', '/music/notes/', '/aleman/']) {
+	for (const url of ['/com/', '/cpm2/', '/aleman/']) {
 		const spanish = await read(url, 'es');
 		expect(await read(url, 'ast'), url).toBe(spanish);
 	}
@@ -86,7 +86,9 @@ test('Asturian reads as Spanish where it has no texts yet', async ({ page }) => 
 test('the pages that have Asturian show it', async ({ page }) => {
 	await language(page, 'ast');
 	for (const [url, text] of Object.entries({
-		'/': 'Nun te tomes en serio la mayoría.', '/music/': 'Qué deu pega de más.', '/dni/': 'a ciegues', '/dniletter/': '¿Qué lletra',
+		'/': 'Nun te tomes en serio la mayoría.', '/music/': 'Qué deu pega de más.',
+		'/music/notes/': 'Llei la nota.', '/music/escalas/': 'pesen lo mesmo.', '/music/canto/': 'Tu cántesla.', '/music/polirritmos/': 'Dos ritmos a la vez, ún en cada mano.', '/music/session/': 'Güei tengo',
+		'/dni/': 'a ciegues', '/dniletter/': '¿Qué lletra',
 		'/sistemamayor/': 'Entrenador de memoria', '/infofiesta/': 'Hores', '/avldance/': 'El brazu qu’apunta ye la flecha.', '/mpproductions/': 'Facemos canciones que queden.', '/404.html': 'Silenciu n’antena'
 	})) {
 		await page.goto(NEW + url);
