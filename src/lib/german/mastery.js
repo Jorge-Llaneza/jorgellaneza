@@ -19,7 +19,7 @@ const isDue = (st, now) => now - (st.s ?? st.t) >= GAP[st.m];
  * - `key(carta)`: su clave en ese objeto.
  * - `item(carta)`: lo que no puede repetirse en una ronda (la palabra, aunque tenga varias cartas).
  * - `freshRank(carta)`: orden de las nuevas, de menor a mayor; sin él salen al azar.
- * - `onlyReady`: una carta ya vista no sale hasta que le toca repaso, aunque la ronda quede corta.
+ * - `onlyReady`: una carta que aún espera su plazo solo sale si no queda ninguna nueva ni con el plazo cumplido.
  */
 export function createMastery({ store, key, item, freshRank, onlyReady = false }) {
   const state = (c) => store()[key(c)];
@@ -49,7 +49,7 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false }
   // Elige n cartas: primero hasta newLeft nuevas y las que toca practicar en aprendizaje (niveles
   // 0-2), sin pasar entre todas de LEARN_SHARE de la ronda para que las palabras recién añadidas no
   // la acaparen; luego los repasos que tocan (lo más flojo y lo más atrasado antes), luego el resto
-  // (lo que hace más que no ves; no con `onlyReady`) y, si aún faltan, más de aprendizaje y más nuevas.
+  // (lo que hace más que no ves; con `onlyReady`, solo si no hay otras) y, si aún faltan, más de aprendizaje y más nuevas.
   function pickCards(cards, n, avoid = [], newLeft = NEW_CAP) {
     const now = Date.now();
     const fresh = [], learn = [], due = [], rest = [];
@@ -82,7 +82,7 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false }
     take(fresh, Math.min(n, newLeft));
     take(learn, learnMax);
     take(due, n);
-    if (!onlyReady) take(rest, n);
+    if (!onlyReady || !(fresh.length + learn.length + due.length)) take(rest, n);
     take(learn, n);
     take(fresh, n);
     return shuffle(out);

@@ -157,7 +157,6 @@ export class ConjugationGame extends VocabGame {
     if (mode !== "fam") return super.startRound(mode, cards);
     this.openFamily(table);
     const pool = this.famCards(table);
-    if (this.nothingReady(pool)) return this.save();
     this.begin(mode, { pool, table, queue: this.pickCards(pool, ROUND_LEN).map((c) => ({ ...c, retries: 0 })) });
   }
   endRound() {

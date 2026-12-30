@@ -91,14 +91,16 @@ describe('choosing the cards of a round', () => {
 		all.slice(12).forEach((c) => put(c, 4, MIN));
 		expect(M.pickCards(all, 12).every((c) => c.i < 12)).toBe(true);
 	});
-	test('with onlyReady, a seen card waits for its time, even if the round comes out short', () => {
+	test('with onlyReady, a waiting card comes out only when no card is new or due', () => {
 		M = createMastery({ store: () => store, key, item: (c) => c.i, onlyReady: true });
 		const all = cards(30);
 		all.slice(0, 3).forEach((c) => put(c, 4, 5 * DAY));
 		all.slice(3, 20).forEach((c) => put(c, 4, MIN));
 		all.slice(20).forEach((c) => put(c, MAX_M, DAY));
 		for (let k = 0; k < 30; k++) expect(M.pickCards(all, 12).map((c) => c.i).sort()).toEqual([0, 1, 2]);
-		expect(M.pickCards(all.slice(3), 12)).toEqual([]);
+		// with the only due words just asked, the round stays empty rather than bring a waiting one
+		expect(M.pickCards(all, 12, [0, 1, 2])).toEqual([]);
+		expect(M.pickCards(all.slice(3), 12)).toHaveLength(12);
 	});
 	test('words to avoid are left out, and a short list gives a short round', () => {
 		expect(M.pickCards(cards(5), 12, [0, 1]).map((c) => c.i).sort()).toEqual([2, 3, 4]);
