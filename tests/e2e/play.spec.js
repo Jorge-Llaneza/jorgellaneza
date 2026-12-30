@@ -199,3 +199,31 @@ test('avldance and infofiesta draw something', async ({ page }) => {
 		await page.waitForTimeout(500);
 	}
 });
+
+test('ed: a game is played to the end, a trace is filled in, and a paper is marked and handed in', async ({ page }) => {
+	await page.goto('/ed/');
+	await until(() => page.getByRole('button', { name: /Algoritmo de Dijkstra/ }).click(), page.getByRole('button', { name: 'No lo sé' }));
+	// A wrong node is noted, and the rest of the game is given away.
+	await page.getByRole('button', { name: 'A', exact: true }).click();
+	const result = page.getByRole('button', { name: 'Otra partida' });
+	while (!(await result.count())) {
+		await page.getByRole('button', { name: 'No lo sé' }).click();
+		await page.getByRole('button', { name: /^(Seguir|Ver resultado)$/ }).click();
+	}
+	await page.goBack();
+	await page.getByRole('button', { name: /Algoritmo de Dijkstra/ }).click();
+	await page.getByRole('button', { name: 'En tabla, como en el examen' }).click();
+	await page.getByRole('button', { name: 'Corregir' }).click();
+	await expect(page.getByRole('status')).toContainText('Celdas mal');
+	while (await page.getByRole('button', { name: 'Ver este paso' }).count()) await page.getByRole('button', { name: 'Ver este paso' }).click();
+	await expect(page.getByRole('status')).toContainText('Terminada');
+	await page.goBack();
+	await page.getByRole('button', { name: 'Sacar un examen nuevo' }).click();
+	await page.getByRole('button', { name: 'Ver la solución' }).first().click();
+	await page.getByRole('button', { name: 'Bien', exact: true }).click();
+	await page.locator('fieldset input').first().check();
+	await page.getByRole('button', { name: 'Entregar y ver la nota' }).click();
+	await expect(page.getByText(/Nota: .+ sobre 10/)).toBeVisible();
+	await page.reload();
+	await expect(page.getByText(/Nota: .+ sobre 10/)).toBeVisible();
+});

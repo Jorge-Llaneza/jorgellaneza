@@ -1,0 +1,16 @@
+{
+  "name": "ED teoría",
+  "short_name": "ED",
+  "description": "Trazas y simulacros para el examen teórico de Estructuras de Datos.",
+  "lang": "es",
+  "start_url": "/ed/",
+  "scope": "/ed/",
+  "id": "/ed/",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#f5f6fa",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
