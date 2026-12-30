@@ -230,7 +230,9 @@ export class Game {
     if (isTimed(R.mode)) {
       // Una nueva como mucho cada tres preguntas, y no más de NEW_CAP por partida.
       const newLeft = R.fresh < NEW_CAP && R.done % 3 === 2 ? 1 : 0;
-      card = this.pickCards(R.pool, 1, R.recent, newLeft)[0];
+      // si lo único que toca repasar acaba de salir, se repite; si no queda nada, se acaba la partida
+      card = this.pickCards(R.pool, 1, R.recent, newLeft)[0] ?? this.pickCards(R.pool, 1, [], newLeft)[0];
+      if (!card) return this.endRound();
       if (!this.state(card)) R.fresh++;
       R.recent.push(this.spec.cards.item(card));
       if (R.recent.length > this.spec.recentLen) R.recent.shift();

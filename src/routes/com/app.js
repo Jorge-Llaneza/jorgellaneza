@@ -1,5 +1,5 @@
 /* COM · Logic: what is specific to this app. The engine is in #lib/study/study.svelte.js. */
-import { decimal, lang } from '#lib/lang.js';
+import { decimal, fallbackLang } from '#lib/lang.js';
 import { Study } from '#lib/study/study.svelte.js';
 import { studyTexts } from '#lib/study/texts.js';
 import bank from './bank.es.js';
@@ -12,7 +12,7 @@ import { tr } from './i18n.js';
 export const createApp = () => new Study({
   T: studyTexts('en', 'ABCDE'),
   tr,
-  bank: lang === 'es' ? bank : null,
+  bank: fallbackLang === 'es' ? bank : null,
   key: "com-logica-v1",
   settings: {examDate:"",n:11,minutes:40,pen:0.25,gens:3},
   extraState: { nd: {} },

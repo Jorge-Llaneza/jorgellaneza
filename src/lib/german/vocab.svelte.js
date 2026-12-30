@@ -79,7 +79,7 @@ export class VocabGame extends Game {
       ...spec,
       prefs: { dir: spec.startDir || "esde" },
       choice: "dir",
-      cards: { key: spec.cardKey || ((c) => c.i + ":" + c.dir), item: spec.cardItem || ((c) => c.i), freshRank: spec.freshRank },
+      cards: { key: spec.cardKey || ((c) => c.i + ":" + c.dir), item: spec.cardItem || ((c) => c.i), freshRank: spec.freshRank, onlyReady: true },
     });
   }
 
@@ -138,8 +138,16 @@ export class VocabGame extends Game {
   startRound(mode, cards) {
     const drill = mode === "train" || this.spec.modes[mode]?.drill;
     const pool = this.cardsOf(this.dirsOf(mode));
+    if (!cards && this.nothingReady(pool)) return;
     const queue = cards || (drill ? this.pickCards(pool, ROUND_LEN) : []);
     this.begin(mode, { pool, queue: queue.map((c) => ({ ...c, retries: 0 })) });
+  }
+  /** Sin cartas nuevas ni ninguna a la que le toque repaso no hay ronda: se dice cuándo habrá. */
+  nothingReady(pool) {
+    if (this.pickCards(pool, 1).length) return false;
+    const next = Math.min(...pool.map((c) => { const st = this.state(c); return st ? (st.s ?? st.t) + GAP[st.m] : Infinity; }));
+    this.toast("Nada que repasar todavía", next < Infinity ? `La próxima, dentro de ${fmtWait(next - Date.now())}.` : "", "⏳");
+    return true;
   }
   defaultType(card) {
     if (this.R.mode === "blitz") return "mc";

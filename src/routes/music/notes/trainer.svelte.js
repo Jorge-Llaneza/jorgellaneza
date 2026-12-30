@@ -7,12 +7,12 @@ import { MASTER_BOX, newStat } from './memory.js';
 import { NoteMic } from './mic.svelte.js';
 import { Round } from './round.svelte.js';
 import { PCS, groupsFor, inKey, keyOf, nameOf } from './theory.js';
-import { lang } from '#lib/lang.js';
+import { fallbackLang } from '#lib/lang.js';
 import { tr } from './i18n.js';
 
 const STORE_KEY = 'notes-trainer.v1';
 const defaults = () => ({
-  settings: { input: 'piano', clef: 't', pool: 'adaptive', order: 'random', pulse: 0, key: 'C', session: 'sprint', names: lang === 'es' ? 'solfege' : 'letters', accidentals: false, octave: true, sound: true, labels: false },
+  settings: { input: 'piano', clef: 't', pool: 'adaptive', order: 'random', pulse: 0, key: 'C', session: 'sprint', names: fallbackLang === 'es' ? 'solfege' : 'letters', accidentals: false, octave: true, sound: true, labels: false },
   stats: {},                         // per note: { box, n, ok, ema, last, up }
   progress: { t: 1, b: 1, g: 1 },    // groups unlocked per clef
   best: {},

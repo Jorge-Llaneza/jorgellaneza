@@ -1,10 +1,10 @@
 <script>
   // Changes the language of the whole site and loads the page again: off is English, on is Spanish.
   // It is only on the front page, next to its title. It takes the colour of the text around it.
-  import { LANGS, lang, setLang } from '#lib/lang.js';
+  import { LANGS, fallbackLang, setLang } from '#lib/lang.js';
 
   let { source } = $props(); // language the app is written in, for the prerendered page
-  let on = $state((lang ?? source) === 'es');
+  let on = $state((fallbackLang ?? source) === 'es');
 
   function flip() {
     on = !on; // so that it moves at once, before the page is back

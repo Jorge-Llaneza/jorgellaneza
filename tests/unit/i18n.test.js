@@ -28,20 +28,21 @@ function keysOf(file) {
 test('every text has a translation with the same gaps, and none is left over', async () => {
 	const wrong = [], used = new Map();
 	// Some keys reach tr() from data (a plan, the source of a question): it is enough that they are written somewhere.
-	const code = walk('src').filter((x) => /\.(js|svelte)$/.test(x) && !/[\\/](en|es)\.js$/.test(x)).map((x) => fs.readFileSync(x, 'utf8')).join('\n');
+	const code = walk('src').filter((x) => /\.(js|svelte)$/.test(x) && !/[\\/](en|es|ast)\.js$/.test(x)).map((x) => fs.readFileSync(x, 'utf8')).join('\n');
 	const written = (k) => ['"', "'"].some((q) => code.includes(q + k + q));
 	for (const f of walk('src').filter((x) => /\.(js|svelte)$/.test(x))) {
 		const from = /import \{ tr \} from '(.+?)'/.exec(fs.readFileSync(f, 'utf8'))?.[1];
 		if (!from) continue;
 		const dir = path.dirname(from.startsWith('#lib') ? from.replace('#lib', 'src/lib') : path.join(path.dirname(f), from));
-		const file = ['en.js', 'es.js'].map((x) => path.join(dir, x)).find((x) => fs.existsSync(x));
-		if (!file) continue;                // a few shared texts have their catalog inside i18n.js
-		const catalog = (await import(pathToFileURL(path.resolve(file)).href)).default;
-		if (!used.has(file)) used.set(file, { catalog, keys: new Set() });
-		for (const k of keysOf(f)) {
-			used.get(file).keys.add(k);
-			if (!(k in catalog)) wrong.push(`${f}: no translation for "${k}"`);
-			else if (gaps(k) !== gaps(catalog[k])) wrong.push(`${f}: other gaps in "${catalog[k]}"`);
+		// A few shared texts have their catalog inside i18n.js: no files here. Asturian's is checked like the others.
+		for (const file of ['en.js', 'es.js', 'ast.js'].map((x) => path.join(dir, x)).filter((x) => fs.existsSync(x))) {
+			const catalog = (await import(pathToFileURL(path.resolve(file)).href)).default;
+			if (!used.has(file)) used.set(file, { catalog, keys: new Set() });
+			for (const k of keysOf(f)) {
+				used.get(file).keys.add(k);
+				if (!(k in catalog)) wrong.push(`${f}: ${file} has no translation for "${k}"`);
+				else if (gaps(k) !== gaps(catalog[k])) wrong.push(`${f}: other gaps in "${catalog[k]}"`);
+			}
 		}
 	}
 	for (const [file, { catalog, keys }] of used) for (const k in catalog) if (!keys.has(k) && !written(k)) wrong.push(`${file}: nobody uses "${k}"`);

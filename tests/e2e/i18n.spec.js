@@ -69,3 +69,16 @@ test('from page to page without reloading, each one in its language', async ({ p
 	expect(await page.locator('head style').count()).toBe(1);
 	expect(await page.locator('head title').count()).toBe(1);
 });
+
+test('Asturian, while it has no texts, reads as Spanish', async ({ page }) => {
+	const read = async (url, lang) => {
+		await language(page, lang);
+		await page.goto(NEW + url);
+		await page.waitForTimeout(600);
+		return page.locator('body').innerText();
+	};
+	for (const url of ['/', '/com/', '/cpm2/', '/music/', '/music/notes/', '/aleman/', '/404.html']) {
+		const spanish = await read(url, 'es');
+		expect(await read(url, 'ast'), url).toBe(spanish);
+	}
+});

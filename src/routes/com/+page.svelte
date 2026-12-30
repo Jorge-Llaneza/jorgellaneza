@@ -1,5 +1,5 @@
 <script>
-  import { lang } from '#lib/lang.js';
+  import { fallbackLang } from '#lib/lang.js';
   import Head from '#lib/components/Head.svelte';
   import Styles from '#lib/components/Styles.svelte';
   import StudyApp from '#lib/study/StudyApp.svelte';
@@ -37,7 +37,7 @@
       <li><b>{tr('Flashcards')}</b> {tr('for definitions, laws and rules.')}</li>
       <li><b>{tr('Mock exam')}</b>{tr(': 11 single- or multi-answer questions, with a timer and penalties.')}</li>
   {/snippet}
-  {#snippet sections()}{#if lang === 'es'}<SummariesEs />{:else}<Summaries />{/if}{/snippet}
+  {#snippet sections()}{#if fallbackLang === 'es'}<SummariesEs />{:else}<Summaries />{/if}{/snippet}
   {#snippet strategy()}<Strategy {app} />{/snippet}
   {#snippet labsFirst()}
     <div class="card next"><div class="row" style="justify-content:space-between"><h2 style="margin:0">{tr('Natural deduction: fill in the gaps')}</h2><span class="tag">{tr('{complete}/{length} complete', { complete, length: ND.length })}</span></div>
