@@ -33,6 +33,7 @@ Rules that matter when editing data:
 - `es` and `hint` are the ES→DE question text and must never contain the German answer or any form of it. Example sentences go in `note`, which is only shown after answering.
 - `ok`/`alt`/`near` are compared ignoring accents and case. `near` lists confusable words that get a "try again" message instead of a penalty.
 - Nouns always carry `pl` (the plural mode uses it); `null` = no plural.
+- Nouns with a regular ending (`REGULAR` in `sustantivos/check.js`: die -ung, -e…, der -er, -or…, das -chen, -nis…) get no `genus` card, and no `plural` card when the plural follows the ending too. Exceptions (das Ende, die Mauer) don't match the rule and are still asked.
 - Verbs take one `aux` (`"hat"` or `"ist"`); for haben/sein verbs pick the main sense and explain the other in `note`.
 
 Word counts in titles, metadata and the hub come from the length of the arrays; nothing to update after adding words.

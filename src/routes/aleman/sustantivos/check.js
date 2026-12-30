@@ -9,6 +9,25 @@ export const full = (n) => `${n.art} ${n.de}`;
 export const plForms = (n) => n.pl.split(/\s*,\s*/);
 export const plFull = (n) => plForms(n).map((p) => `die ${p}`).join(" / ");
 
+// Terminaciones regulares: la palabra ya dice el artículo y el plural, así que no se preguntan.
+// [terminación, artículo, lo que añade el plural]. Las excepciones (das Ende, die Mauer) no
+// cumplen la regla y se siguen preguntando.
+const REGULAR = [
+  [/(ung|heit|keit|schaft|ion|tät|ik|ei|enz|anz|ur|in)$/, "die", (w) => w + (w.endsWith("in") ? "nen" : "en")],
+  [/thek$/, "die", (w) => w + "en"],
+  [/e$/, "die", (w) => w + "n"],
+  [/(chen|lein)$/, "das", (w) => w],
+  [/nis$/, "das", (w) => w + "se"],
+  [/ment$/, "das", (w) => w + "e"],
+  [/um$/, "das", (w) => w.slice(0, -2) + "en"],
+  [/er$/, "der", (w) => w],
+  [/(ling|ig)$/, "der", (w) => w + "e"],
+  [/or$/, "der", (w) => w + "en"],
+];
+const ruleOf = (n) => REGULAR.find(([end, art]) => art === n.art && end.test(n.de));
+export const regularGender = (n) => !!ruleOf(n);
+export const regularPlural = (n) => !!ruleOf(n) && n.pl === ruleOf(n)[2](n.de);
+
 // Español: sin artículo delante ("el pasado" = "pasado").
 const foldEs = (s) => fold(plainEs(s).trim().replace(/^(el|la|los|las|lo|un|una|unos|unas)\s+/, ""));
 export const esParts = (n) => n.es.split(/[\/,]/).map((x) => x.trim()).filter(Boolean);

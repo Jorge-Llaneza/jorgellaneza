@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { checkDe, checkEs, checkPlural, fakePlurals, full, plForms, splitArticle } from '../../src/routes/aleman/sustantivos/check.js';
+import { checkDe, checkEs, checkPlural, fakePlurals, full, plForms, regularGender, regularPlural, splitArticle } from '../../src/routes/aleman/sustantivos/check.js';
 import { SUSTANTIVOS } from '../../src/routes/aleman/sustantivos/data.js';
 
 const ORT = { art: 'der', de: 'Ort', pl: 'Orte', es: 'el lugar, sitio', ok: ['lugar', 'sitio'] };
@@ -62,4 +62,14 @@ test('every noun of the game accepts its own answers, and no wrong plural is rig
 		expect(fakes.length, `wrong options for ${n.de}`).toBeGreaterThanOrEqual(2);
 		for (const f of fakes) expect(checkPlural(f, n).kind, `${n.de}: ${f}`).not.toBe('exact');
 	}
+});
+test('a regular ending settles the gender and the plural, an exception does not', () => {
+	const noun = (art, de, pl) => ({ art, de, pl });
+	for (const n of [noun('die', 'Stimmung', 'Stimmungen'), noun('die', 'Lampe', 'Lampen'), noun('der', 'Lehrer', 'Lehrer'), noun('das', 'Ergebnis', 'Ergebnisse')]) {
+		expect([regularGender(n), regularPlural(n)], n.de).toEqual([true, true]);
+	}
+	for (const n of [noun('das', 'Ende', 'Enden'), noun('die', 'Mauer', 'Mauern'), noun('der', 'Ort', 'Orte')]) {
+		expect([regularGender(n), regularPlural(n)], n.de).toEqual([false, false]);
+	}
+	expect(regularPlural(noun('das', 'Praktikum', 'Praktika'))).toBe(false);
 });

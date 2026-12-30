@@ -3,7 +3,7 @@ import { MAX_M } from '#lib/german/mastery.js';
 import { VocabGame } from '#lib/german/vocab.svelte.js';
 import { shuffle } from '#lib/random.js';
 import { b } from '#lib/rich.js';
-import { ARTS, checkDe, checkEs, checkPlural, esParts, fakePlurals, full, plForms, plFull, sharesOk, splitArticle } from './check.js';
+import { ARTS, checkDe, checkEs, checkPlural, esParts, fakePlurals, full, plForms, plFull, regularGender, regularPlural, sharesOk, splitArticle } from './check.js';
 import { SUSTANTIVOS as NOUNS } from './data.js';
 import { DEFS } from './defs.js';
 import { DEFS_ES } from './defs-es.js';
@@ -13,7 +13,10 @@ const STOPS = [
   "Emden", "Borkum", "Norderney", "Wangerooge", "Bremerhaven", "Cuxhaven", "Helgoland", "Hamburg", "Amrum",
   "Föhr", "Sylt", "Kiel", "Fehmarn", "Lübeck", "Warnemünde", "Stralsund", "Hiddensee", "Rügen",
 ];
-const PLURALS = NOUNS.filter((n) => n.pl).length;
+// Con terminación regular no se pregunta el género ni el plural.
+const asks = (n, dir) => (dir === "genus" ? !regularGender(n) : dir !== "plural" || (!!n.pl && !regularPlural(n)));
+const GENDERS = NOUNS.filter((n) => asks(n, "genus")).length;
+const PLURALS = NOUNS.filter((n) => asks(n, "plural")).length;
 
 const isPlural = (Q) => Q.card.dir === "plural";
 
@@ -35,8 +38,8 @@ function achievements(g) {
     { id: "end", icon: "⚓", name: "Angekommen", desc: "Llega a Rügen.", test: () => g.level.lvl >= STOPS.length },
     { id: "esde", icon: "DE", name: "Dolmetscher", desc: `Domina los ${NOUNS.length} sustantivos de español a alemán.`, test: mastered("esde") },
     { id: "dees", icon: "ES", name: "Übersetzer", desc: `Domina los ${NOUNS.length} sustantivos de alemán a español.`, test: mastered("dees") },
-    { id: "genus", icon: "G", name: "Genus-Genie", desc: `Domina el género de los ${NOUNS.length} sustantivos.`, test: mastered("genus") },
-    { id: "plural", icon: "PL", name: "Mehrzahl", desc: `Domina el plural de los ${PLURALS} sustantivos que lo tienen.`, test: mastered("plural") },
+    { id: "genus", icon: "G", name: "Genus-Genie", desc: `Domina el género de los ${GENDERS} sustantivos sin terminación regular.`, test: mastered("genus") },
+    { id: "plural", icon: "PL", name: "Mehrzahl", desc: `Domina los ${PLURALS} plurales que no son regulares.`, test: mastered("plural") },
   ];
 }
 
@@ -100,7 +103,7 @@ export class NounsGame extends VocabGame {
     });
   }
 
-  hasCard(i, dir) { return dir !== "plural" || !!NOUNS[i].pl; }
+  hasCard(i, dir) { return asks(NOUNS[i], dir); }
   freshText() { return this.S.dir === "genus" ? "der, die o das" : super.freshText(); }
 
   // ---------------------------------------------------------------- pregunta
@@ -181,6 +184,8 @@ export class NounsGame extends VocabGame {
   sayAnswer(Q) { return isPlural(Q) ? `${full(Q.word)}, ${plFull(Q.word)}` : Q.card.dir !== "dees" && full(Q.word); }
   spokenWord(n, Q) { return Q && isPlural(Q) ? `${full(n)}, ${plFull(n)}` : full(n); }
 
-  /** El color del artículo se descubre al acertar el género. */
-  knowsGender(ms) { return ms[DIRS.indexOf("genus")] >= 1; }
+  /** El color del artículo se descubre al acertar el género; si es regular, con cualquier acierto. */
+  knowsGender(word, ms) {
+    return regularGender(word) ? ms.some((m) => m >= 1) : ms[DIRS.indexOf("genus")] >= 1;
+  }
 }

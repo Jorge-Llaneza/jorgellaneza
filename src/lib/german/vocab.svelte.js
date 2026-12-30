@@ -105,7 +105,7 @@ export class VocabGame extends Game {
   cardsOf(dirs) { return this.allCards(dirs).filter((c) => this.hasCard(c.i, c.dir)); }
 
   // ---------------------------------------------------------------- portada
-  upOf(mode) { return this.upInfo(this.allCards(this.dirsOf(mode)), this.spec.modes[mode]?.cap || MAX_M); }
+  upOf(mode) { return this.upInfo(this.cardsOf(this.dirsOf(mode)), this.spec.modes[mode]?.cap || MAX_M); }
   /** Avisos de pocas subidas de la portada, por modo. */
   warns = $derived((this.now, Object.fromEntries(["train", ...Object.keys(this.spec.modes)].map((m) => [m, upWarn(this.upOf(m), "", this.spec.unit)]))));
   /** Lo que podría subir si juegas otra ronda igual (Repaso → Training, como «Otra ronda») o repasas los fallos. */

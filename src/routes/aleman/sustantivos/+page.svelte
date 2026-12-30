@@ -40,10 +40,10 @@
   go="Leinen los!"
   routeTitle="Fährroute"
   stopName="port"
-  tip="El color del artículo aparece cuando aciertas el género. Cada barra se llena con cinco aciertos. Toca una palabra para oírla."
+  tip="El color del artículo aparece cuando aciertas el género (si la terminación es regular, con cualquier acierto). Cada barra se llena con cinco aciertos. Toca una palabra para oírla."
   tileClass={(w) => ({ long: w.de.length > 13 })}
-  tileGender={(w, ms) => (game.knowsGender(ms) ? w.art : null)}
-  tileName={(w, ms) => (game.knowsGender(ms) ? full(w) : w.de)}
+  tileGender={(w, ms) => (game.knowsGender(w, ms) ? w.art : null)}
+  tileName={(w, ms) => (game.knowsGender(w, ms) ? full(w) : w.de)}
   placeholder={(Q) => game.placeholder(Q)}
   keysClass="keyrow"
   solutionClass="fb-noun"
@@ -78,7 +78,7 @@
   {#snippet legend()}<i class="lg esde"></i>ES→DE <i class="lg dees"></i>DE→ES <i class="lg genus"></i>Género <i class="lg plural"></i>Plural{/snippet}
 
   {#snippet face(w, ms)}
-    {@const known = game.knowsGender(ms)}
+    {@const known = game.knowsGender(w, ms)}
     <span class="tile-de"><span class="tile-art">{known ? w.art : '···'}</span><span class="tile-word" lang="de">{w.hy || w.de}</span></span><span class="tile-tr">{w.es}</span>
   {/snippet}
 
