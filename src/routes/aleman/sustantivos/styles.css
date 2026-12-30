@@ -369,7 +369,7 @@ h2 { margin: 0 0 6px; font-family: var(--display); font-weight: 700; font-size: 
 .ticket.good::after { background: var(--go); animation: flash 0.5s; }
 .ticket.bad::after { background: var(--stop); animation: flash 0.5s; }
 
-/* Sello «Repaso · 21 Tage» en la esquina de la pregunta: la carta toca en el repaso de 21 días */
+/* Sello «Repaso · N Tage» en la esquina de la pregunta: la carta toca en el repaso periódico */
 .rev-stamp {
   position: absolute;
   right: 16px;

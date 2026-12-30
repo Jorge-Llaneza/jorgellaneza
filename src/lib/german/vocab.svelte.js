@@ -1,7 +1,7 @@
 import { b } from '#lib/rich.js';
 import { shuffle } from '#lib/random.js';
 import { Game, Question, comboMult, ROUND_LEN } from './game.svelte.js';
-import { MAX_M, MIN, HOUR, DAY, GAP } from './mastery.js';
+import { MAX_M, MIN, HOUR, DAY, gapOf } from './mastery.js';
 
 /** Con opciones no se pasa de este nivel; luego toca escribir. */
 export const MC_CAP = 2;
@@ -150,9 +150,9 @@ export class VocabGame extends Game {
     const Q = new VocabQuestion({
       card, word: this.spec.words[card.i], type: this.typeOf(card) || this.defaultType(card),
       start: performance.now(), limit: this.R.qLimit,
-      // Sello «Repaso · 21 Tage»: la carta está en el nivel máximo y ya han pasado los 21 días, así que
-      // esta pregunta es el repaso periódico (si se acierta, el plazo vuelve a empezar).
-      revision: this.isRevision(card),
+      // Sello «Repaso · N Tage»: la carta está en el nivel máximo y ya ha pasado su plazo, así que
+      // esta pregunta es el repaso periódico (si se acierta, el plazo vuelve a empezar). Son sus días, o 0.
+      revision: this.isRevision(card) ? gapOf(card, MAX_M) / DAY : 0,
     });
     Q.def = this.defFor(Q);
     this.prepare(Q);
@@ -332,7 +332,7 @@ export class VocabGame extends Game {
       class: "",
       title: "Instadominada",
       points: `nivel ${MAX_M}`,
-      msg: [`Esta pregunta pasa al nivel ${MAX_M} y no vuelve a salir hasta dentro de ${GAP[MAX_M] / DAY} días.`],
+      msg: [`Esta pregunta pasa al nivel ${MAX_M} y no vuelve a salir hasta dentro de ${gapOf(Q.card, MAX_M) / DAY} días.`],
       focus: R.mode !== "blitz",
     };
     this.checkAchievements(false);

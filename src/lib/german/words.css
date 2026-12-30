@@ -189,7 +189,7 @@ h2 {
 .sign.good::after { background: var(--go); animation: flash 0.5s; }
 .sign.bad::after { background: var(--stop); animation: flash 0.5s; }
 
-/* Sello «Repaso · 21 Tage» en la esquina de la pregunta: la carta toca en el repaso de 21 días */
+/* Sello «Repaso · N Tage» en la esquina de la pregunta: la carta toca en el repaso periódico */
 .rev-stamp {
   position: absolute;
   right: 24px;

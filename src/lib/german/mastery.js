@@ -7,11 +7,14 @@ import { shuffle } from '#lib/random.js';
 export const MAX_M = 5;           // aciertos para dominar una carta
 export const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 export const GAP = [0, 0, 10 * MIN, 20 * HOUR, 68 * HOUR, 21 * DAY]; // 20 h y 68 h: margen para jugar a otra hora
+export const DEES_GAP = 60 * DAY;  // traducir al español cuesta menos: su repaso de dominada va más espaciado
+/** El plazo de una carta en el nivel m. */
+export const gapOf = (c, m) => (m === MAX_M && c.dir === 'dees' ? DEES_GAP : GAP[m]);
 export const NEW_CAP = 4;         // cartas nuevas como mucho por ronda
 const LEARN_LVL = 3;              // por debajo de este nivel la carta está en aprendizaje
 const LEARN_SHARE = 0.5;          // las que están en aprendizaje ocupan como mucho esta parte de la ronda
 
-const isDue = (st, now) => now - (st.s ?? st.t) >= GAP[st.m];
+const isDue = (c, st, now) => now - (st.s ?? st.t) >= gapOf(c, st.m);
 
 /**
  * Dominio de las cartas de un juego.
@@ -34,7 +37,7 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false }
   // Acierto limpio: sube un nivel si ya tocaba (cap: hasta dónde puede subir este tipo de pregunta).
   function creditM(c, cap = MAX_M) {
     const st = state(c);
-    if (!st || isDue(st, Date.now())) {
+    if (!st || isDue(c, st, Date.now())) {
       const m = st ? st.m : 0;
       if (m < cap) return setM(c, m + 1);
       if (m === MAX_M && cap === MAX_M) return setM(c, m); // repaso del nivel máximo: el plazo empieza de nuevo
@@ -42,9 +45,9 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false }
     seenM(c);
   }
   /** Un acierto limpio ahora la subiría de nivel. */
-  function canRise(c, cap = MAX_M) { const st = state(c); return getM(c) < cap && (!st || isDue(st, Date.now())); }
+  function canRise(c, cap = MAX_M) { const st = state(c); return getM(c) < cap && (!st || isDue(c, st, Date.now())); }
   /** Está en el nivel máximo y ya le toca el repaso periódico. */
-  function isRevision(c) { const st = state(c); return !!(st && st.m === MAX_M && isDue(st, Date.now())); }
+  function isRevision(c) { const st = state(c); return !!(st && st.m === MAX_M && isDue(c, st, Date.now())); }
 
   // Elige n cartas: primero hasta newLeft nuevas y las que toca practicar en aprendizaje (niveles
   // 0-2), sin pasar entre todas de LEARN_SHARE de la ronda para que las palabras recién añadidas no
@@ -57,9 +60,10 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false }
       const st = state(c);
       if (!st) { fresh.push({ c, k: freshRank ? -freshRank(c) : Math.random() }); return; }
       let list = rest, w;
-      if (isDue(st, now)) {
+      if (isDue(c, st, now)) {
         list = st.m < LEARN_LVL ? learn : due;
-        const late = GAP[st.m] ? Math.min(4, (now - (st.s ?? st.t)) / GAP[st.m]) : 4;
+        const gap = gapOf(c, st.m);
+        const late = gap ? Math.min(4, (now - (st.s ?? st.t)) / gap) : 4;
         w = (MAX_M + 1 - st.m) ** 2 * late;
       } else {
         w = (MAX_M + 1 - st.m) * (1 + Math.min((now - st.t) / HOUR, 48));
@@ -99,7 +103,7 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false }
       const w = words.get(item(c)) || { k: 0, at: Infinity };
       if (!st) w.k = Math.max(w.k, 1);
       else if (st.m < cap) {
-        const at = (st.s ?? st.t) + GAP[st.m];
+        const at = (st.s ?? st.t) + gapOf(c, st.m);
         if (at <= now) w.k = 2; else w.at = Math.min(w.at, at);
       }
       words.set(item(c), w);
