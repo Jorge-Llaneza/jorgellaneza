@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createMastery, DAY, DEES_GAP, FORM_GAP, gapOf, GAP, HOUR, MAX_M, MIN, NEW_CAP } from '#lib/german/mastery.js';
+import { createMastery, DAY, gapOf, GAP, HOUR, MAX_M, MIN, NEW_CAP, REVIEWS } from '#lib/german/mastery.js';
 
 let store, M;
 const T0 = new Date('2026-12-01T10:00:00').getTime();
@@ -47,12 +47,35 @@ describe('moving up', () => {
 		M.creditM(c, 2);
 		expect(M.getM(c)).toBe(2);
 	});
-	test('a mastered card is revised every three weeks, and then waits again', () => {
-		put(c, MAX_M, 21 * DAY);
-		expect(M.isRevision(c)).toBe(true);
-		M.creditM(c);
-		expect(M.getM(c)).toBe(MAX_M);
-		expect(M.isRevision(c)).toBe(false);
+	/** Passes every review of a mastered card, checking that each comes after `days` and not before. */
+	const passes = (c, days) => {
+		for (const d of days) {
+			vi.advanceTimersByTime(d * DAY - 1);
+			expect(M.isRevision(c), `a moment before ${d} days`).toBe(false);
+			M.creditM(c); // too early: does not count, nor put it off
+			vi.advanceTimersByTime(1);
+			expect(M.isRevision(c), `after ${d} days`).toBe(true);
+			M.creditM(c);
+			expect(M.getM(c)).toBe(MAX_M);
+		}
+	};
+	test('a mastered card is reviewed after 21, 60 and 180 days, and then every 180', () => {
+		put(c, MAX_M, 0);
+		passes(c, [21, 60, 180, 180]);
+	});
+	test('the easy ones start at 60 days', () => {
+		for (const dir of ['dees', 'genus', 'plural']) {
+			put({ i: 0, dir }, MAX_M, 0);
+			passes({ i: 0, dir }, [60, 180, 180]);
+		}
+	});
+	test('a mistake in a review starts the waits again', () => {
+		put(c, MAX_M, 0);
+		passes(c, [21, 60]);
+		M.setM(c, MAX_M - 2);
+		expect(M.state(c).r).toBeUndefined();
+		M.setM(c, MAX_M);
+		passes(c, [21, 60]);
 	});
 	test('levels stay between 0 and the top', () => {
 		M.setM(c, -3); expect(M.getM(c)).toBe(0);
@@ -139,19 +162,14 @@ describe('can it go up now', () => {
 		expect(M.canRise(c)).toBe(false);
 		put(c, 2, DAY);
 		expect(M.canRise(c, 2)).toBe(false);
-		put(c, MAX_M, GAP[MAX_M]);
+		put(c, MAX_M, REVIEWS[0]);
 		expect(M.canRise(c)).toBe(false);
 	});
 });
 
-test('a mastered card waits 60 days into Spanish, 40 for gender and plural, 21 otherwise', () => {
-	expect(gapOf({ dir: 'dees' }, MAX_M)).toBe(DEES_GAP);
-	expect(DEES_GAP).toBe(60 * DAY);
-	expect(gapOf({ dir: 'genus' }, MAX_M)).toBe(FORM_GAP);
-	expect(gapOf({ dir: 'plural' }, MAX_M)).toBe(FORM_GAP);
-	expect(FORM_GAP).toBe(40 * DAY);
-	expect(gapOf({ dir: 'esde' }, MAX_M)).toBe(21 * DAY);
-	expect(gapOf({ dir: 'dees' }, 4)).toBe(GAP[4]);
+test('below the top every direction waits the same', () => {
+	expect(gapOf({ dir: 'dees' }, { m: 4 })).toBe(GAP[4]);
+	expect(gapOf({ dir: 'esde' }, { m: 4 })).toBe(GAP[4]);
 });
 
 describe('today on the container bar', () => {

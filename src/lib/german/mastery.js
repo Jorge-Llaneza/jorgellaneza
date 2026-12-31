@@ -1,27 +1,31 @@
 import { shuffle } from '#lib/random.js';
 
-// Repaso espaciado. Cada carta guarda m (nivel 0-5), s (cuándo cambió de nivel por última vez)
-// y t (cuándo se vio por última vez). Para subir desde el nivel m hay que acertar cuando ya han
-// pasado GAP[m] desde s; antes el acierto puntúa pero no sube, porque acertar cinco veces en
-// una tarde no prueba que se recuerde. GAP[m] es también el plazo tras el que toca repasarla.
+// Repaso espaciado. Cada carta guarda m (nivel 0-5), s (cuándo cambió de nivel por última vez),
+// t (cuándo se vio por última vez) y, dominada, r (repasos superados; sin él, ninguno).
+// Para subir desde el nivel m hay que acertar cuando ya han pasado GAP[m] desde s; antes
+// el acierto puntúa pero no sube, porque acertar cinco veces en una tarde no prueba que se recuerde.
+// GAP[m] es también el plazo tras el que toca repasarla.
 export const MAX_M = 5;           // aciertos para dominar una carta
 export const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
-export const GAP = [0, 0, 10 * MIN, 20 * HOUR, 68 * HOUR, 21 * DAY]; // 20 h y 68 h: margen para jugar a otra hora
-export const DEES_GAP = 60 * DAY;  // traducir al español cuesta menos: su repaso de dominada va más espaciado
-export const FORM_GAP = 40 * DAY;  // der/die/das y plurales: igual
-// Las direcciones cuya carta dominada no espera GAP[MAX_M].
-const TOP_GAP = { dees: DEES_GAP, genus: FORM_GAP, plural: FORM_GAP };
-/** El plazo de una carta en el nivel m. */
-export const gapOf = (c, m) => (m === MAX_M && TOP_GAP[c.dir]) || GAP[m];
+export const GAP = [0, 0, 10 * MIN, 20 * HOUR, 68 * HOUR]; // 20 h y 68 h: margen para jugar a otra hora
+/** Repasos de una carta dominada: cada uno superado pasa al plazo siguiente, y el último se repite. */
+export const REVIEWS = [21 * DAY, 60 * DAY, 180 * DAY];
+// Lo que cuesta menos (traducir al español, der/die/das, plurales) empieza en el segundo plazo.
+const EASY = ["dees", "genus", "plural"];
+/** El plazo de una carta con el estado `st` ({ m, r }). */
+export function gapOf(c, st) {
+  if (st.m < MAX_M) return GAP[st.m];
+  return REVIEWS[Math.min((EASY.includes(c.dir) ? 1 : 0) + (st.r ?? 0), REVIEWS.length - 1)];
+}
 export const NEW_CAP = 4;         // cartas nuevas como mucho por ronda
 const LEARN_LVL = 3;              // por debajo de este nivel la carta está en aprendizaje
 const LEARN_SHARE = 0.5;          // las que están en aprendizaje ocupan como mucho esta parte de la ronda
 
-const isDue = (c, st, now) => now - (st.s ?? st.t) >= gapOf(c, st.m);
+const isDue = (c, st, now) => now - (st.s ?? st.t) >= gapOf(c, st);
 
 /**
  * Dominio de las cartas de un juego.
- * - `store()`: el objeto { clave: { m, s, t } } del progreso guardado.
+ * - `store()`: el objeto { clave: { m, s, t, r } } del progreso guardado.
  * - `key(carta)`: su clave en ese objeto.
  * - `item(carta)`: lo que no puede repetirse en una ronda (la palabra, aunque tenga varias cartas).
  * - `freshRank(carta)`: orden de las nuevas, de menor a mayor; sin él salen al azar.
@@ -31,12 +35,13 @@ const isDue = (c, st, now) => now - (st.s ?? st.t) >= gapOf(c, st.m);
 export function createMastery({ store, key, item, freshRank, onlyReady = false, onLevel }) {
   const state = (c) => store()[key(c)];
   const getM = (c) => { const st = state(c); return st ? st.m : 0; };
-  function setM(c, m) {
+  // `r`: los repasos superados de una carta dominada. Al bajar de nivel se pierden y se empieza por el primero.
+  function setM(c, m, r = 0) {
     const now = Date.now();
     const old = state(c);
     const from = old?.m ?? 0, hit = old?.hit, nueva = !old;
     const to = Math.max(0, Math.min(MAX_M, m));
-    store()[key(c)] = { m: to, s: now, t: now, ...(hit && { hit: 1 }) };
+    store()[key(c)] = { m: to, s: now, t: now, ...(hit && { hit: 1 }), ...(to === MAX_M && r && { r }) };
     if (to !== from) onLevel?.(key(c), from, to, nueva);
   }
   // Se ha visto sin acierto limpio: no cambia el nivel ni el plazo.
@@ -47,7 +52,7 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false, 
     if (!st || isDue(c, st, Date.now())) {
       const m = st ? st.m : 0;
       if (m < cap) return setM(c, m + 1);
-      if (m === MAX_M && cap === MAX_M) return setM(c, m); // repaso del nivel máximo: el plazo empieza de nuevo
+      if (m === MAX_M && cap === MAX_M) return setM(c, m, (st.r ?? 0) + 1); // repaso superado: el siguiente, más tarde
     }
     seenM(c);
   }
@@ -69,7 +74,7 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false, 
       let list = rest, w;
       if (isDue(c, st, now)) {
         list = st.m < LEARN_LVL ? learn : due;
-        const gap = gapOf(c, st.m);
+        const gap = gapOf(c, st);
         const late = gap ? Math.min(4, (now - (st.s ?? st.t)) / gap) : 4;
         w = (MAX_M + 1 - st.m) ** 2 * late;
       } else {
@@ -110,7 +115,7 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false, 
       const w = words.get(item(c)) || { k: 0, at: Infinity };
       if (!st) w.k = Math.max(w.k, 1);
       else if (st.m < cap) {
-        const at = (st.s ?? st.t) + gapOf(c, st.m);
+        const at = (st.s ?? st.t) + gapOf(c, st);
         if (at <= now) w.k = 2; else w.at = Math.min(w.at, at);
       }
       words.set(item(c), w);
@@ -130,7 +135,7 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false, 
       const k = key(c), word = item(c), st = state(c);
       if (k in raised) { done.add(word); if (raised[k]) added.add(word); }
       if (!st) fresh.add(word);
-      else if (st.m < cap && (st.s ?? st.t) + gapOf(c, st.m) < midnight) due.add(word);
+      else if (st.m < cap && (st.s ?? st.t) + gapOf(c, st) < midnight) due.add(word);
     });
     done.forEach((w) => { due.delete(w); fresh.delete(w); });
     due.forEach((w) => fresh.delete(w));

@@ -151,8 +151,9 @@ export class VocabGame extends Game {
       card, word: this.spec.words[card.i], type: this.typeOf(card) || this.defaultType(card),
       start: performance.now(), limit: this.R.qLimit,
       // Sello «Repaso · N Tage»: la carta está en el nivel máximo y ya ha pasado su plazo, así que
-      // esta pregunta es el repaso periódico (si se acierta, el plazo vuelve a empezar). Son sus días, o 0.
-      revision: this.isRevision(card) ? gapOf(card, MAX_M) / DAY : 0,
+      // esta pregunta es el repaso periódico (si se acierta, pasa al plazo siguiente). Son sus días, o 0.
+      revision: this.isRevision(card) ? gapOf(card, this.state(card)) / DAY : 0,
+      reviews: this.state(card)?.r ?? 0,
     });
     Q.def = this.defFor(Q);
     this.prepare(Q);
@@ -306,6 +307,7 @@ export class VocabGame extends Game {
   // Instadominar (tecla 9): lo que se pregunta ahora pasa al nivel máximo, se haya respondido o no.
   // Para palabras que ya se saben pero que nunca se escriben exactamente como en la lista. Si se había
   // fallado, el fallo y sus reintentos salen de la ronda; la puntuación y las vidas no cambian.
+  // Si era un repaso, cuenta como superado, también después de fallarlo.
   instaMaster() {
     const { R, Q } = this;
     if (!Q || !R || Q.insta) return;
@@ -313,7 +315,7 @@ export class VocabGame extends Game {
     const { cardKey } = this.spec;
     const key = cardKey(Q.card);
     Q.before = this.getM(Q.card);
-    this.setM(Q.card, MAX_M);
+    this.setM(Q.card, MAX_M, Q.reviews + (Q.revision ? 1 : 0));
     R.queue = R.queue.filter((c) => cardKey(c) !== key);
     const before = R.mistakes.length;
     R.mistakes = R.mistakes.filter((m) => cardKey(m.card) !== key);
@@ -332,7 +334,7 @@ export class VocabGame extends Game {
       class: "",
       title: "Instadominada",
       points: `nivel ${MAX_M}`,
-      msg: [`Esta pregunta pasa al nivel ${MAX_M} y no vuelve a salir hasta dentro de ${gapOf(Q.card, MAX_M) / DAY} días.`],
+      msg: [`Esta pregunta pasa al nivel ${MAX_M} y no vuelve a salir hasta dentro de ${gapOf(Q.card, this.state(Q.card)) / DAY} días.`],
       focus: R.mode !== "blitz",
     };
     this.checkAchievements(false);
