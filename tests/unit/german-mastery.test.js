@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createMastery, DAY, DEES_GAP, gapOf, GAP, HOUR, MAX_M, MIN, NEW_CAP } from '#lib/german/mastery.js';
+import { createMastery, DAY, DEES_GAP, FORM_GAP, gapOf, GAP, HOUR, MAX_M, MIN, NEW_CAP } from '#lib/german/mastery.js';
 
 let store, M;
 const T0 = new Date('2026-12-01T10:00:00').getTime();
@@ -144,9 +144,12 @@ describe('can it go up now', () => {
 	});
 });
 
-test('into Spanish, a mastered card waits 60 days; the rest, 21', () => {
+test('a mastered card waits 60 days into Spanish, 40 for gender and plural, 21 otherwise', () => {
 	expect(gapOf({ dir: 'dees' }, MAX_M)).toBe(DEES_GAP);
 	expect(DEES_GAP).toBe(60 * DAY);
+	expect(gapOf({ dir: 'genus' }, MAX_M)).toBe(FORM_GAP);
+	expect(gapOf({ dir: 'plural' }, MAX_M)).toBe(FORM_GAP);
+	expect(FORM_GAP).toBe(40 * DAY);
 	expect(gapOf({ dir: 'esde' }, MAX_M)).toBe(21 * DAY);
 	expect(gapOf({ dir: 'dees' }, 4)).toBe(GAP[4]);
 });

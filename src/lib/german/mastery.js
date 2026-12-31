@@ -8,8 +8,11 @@ export const MAX_M = 5;           // aciertos para dominar una carta
 export const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 export const GAP = [0, 0, 10 * MIN, 20 * HOUR, 68 * HOUR, 21 * DAY]; // 20 h y 68 h: margen para jugar a otra hora
 export const DEES_GAP = 60 * DAY;  // traducir al español cuesta menos: su repaso de dominada va más espaciado
+export const FORM_GAP = 40 * DAY;  // der/die/das y plurales: igual
+// Las direcciones cuya carta dominada no espera GAP[MAX_M].
+const TOP_GAP = { dees: DEES_GAP, genus: FORM_GAP, plural: FORM_GAP };
 /** El plazo de una carta en el nivel m. */
-export const gapOf = (c, m) => (m === MAX_M && c.dir === 'dees' ? DEES_GAP : GAP[m]);
+export const gapOf = (c, m) => (m === MAX_M && TOP_GAP[c.dir]) || GAP[m];
 export const NEW_CAP = 4;         // cartas nuevas como mucho por ronda
 const LEARN_LVL = 3;              // por debajo de este nivel la carta está en aprendizaje
 const LEARN_SHARE = 0.5;          // las que están en aprendizaje ocupan como mucho esta parte de la ronda
