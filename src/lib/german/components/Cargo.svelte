@@ -28,12 +28,13 @@
 
   function land() {
     const k = landed;
+    if (k >= done) return; // el número ha bajado con la grúa en marcha
     landed = k + 1;
     const { x, y } = slotAt(k, grid, height);
     dust = { id: ++drops, x: x + grid.w / 2, y: y + grid.h, w: grid.w };
     requestAnimationFrame(() => {
       thud(boxes[k]);
-      if (landed >= total) {
+      if (landed >= total && game.firstFull()) {
         wave(boxes.slice(0, total));
         game.confetti(70);
       }
@@ -75,7 +76,7 @@
 >
   <div class="count" aria-hidden="true">
     {#key landed}<b>{landed}</b>{/key}
-    <span>{full ? 'Fertig!' : `de ${total}`}</span>
+    <span>{!total ? 'al día' : full ? 'Fertig!' : `de ${total}`}</span>
   </div>
 
   <div class="yard" aria-hidden="true" bind:clientWidth={width} bind:clientHeight={height} style:margin-top="{RAIL}px">

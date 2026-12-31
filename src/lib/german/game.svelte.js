@@ -119,6 +119,14 @@ export class Game {
     return this.dayInfo(this.R.pool, this.spec.modes?.[this.R.mode]?.cap || MAX_M, raised);
   });
 
+  /** true solo la primera vez del día que se completa la barra: la fiesta no se repite. */
+  firstFull() {
+    if (!this.S.up || this.S.up.full) return false;
+    this.S.up.full = true;
+    this.save();
+    return true;
+  }
+
   /** Apunta en `S.up` las cartas que han subido hoy; si una baja, deja de contar. */
   tally(key, from, to, fresh) {
     const d = dayKey();

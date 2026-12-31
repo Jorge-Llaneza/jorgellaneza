@@ -11,6 +11,11 @@ describe('the container stack', () => {
 			expect(y + grid.h).toBeLessThanOrEqual(600);
 		}
 	});
+	test.each([[373, 204], [373, 100], [600, 300]])('a backlog of %i fits even in a column %i px tall', (total, height) => {
+		const grid = layout(total, 40, height);
+		expect(slotAt(total - 1, grid, height).y).toBeGreaterThanOrEqual(-0.01);
+		expect(grid.w).toBeGreaterThan(3);
+	});
 	test('a second column opens only when one would make them too thin', () => {
 		expect(layout(24, 40, 600).cols).toBe(1);
 		expect(layout(80, 40, 600).cols).toBeGreaterThan(1);

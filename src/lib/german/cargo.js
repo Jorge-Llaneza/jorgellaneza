@@ -1,26 +1,26 @@
 // La barra de contenedores de las subidas de hoy: dónde va cada uno y cómo lo coloca la grúa.
 // El DOM lo pone components/Cargo.svelte.
 
-export const GAP_PX = 2;
 const MAX_COLS = 4;
+const DENSE_COLS = 8; // con un atraso enorme en una pantalla baja
+const DENSE_H = 5;    // por debajo de este alto de fila se pasa de MAX_COLS
 const MAX_H = 40;   // alto de un contenedor cuando sobra sitio
 const MIN_H = 9;    // antes de bajar de aquí se abre otra columna
 
-/** Rejilla de `total` huecos en `width` × `height`: las menos columnas que den contenedores visibles. */
+/** Rejilla de `total` huecos en `width` × `height`: las menos columnas que den contenedores visibles, sin salirse. */
 export function layout(total, width, height) {
-  let cols = 0, rows = 0, h = 0;
-  while (cols < MAX_COLS && h < MIN_H) {
-    cols++;
-    rows = Math.max(1, Math.ceil(total / cols));
-    h = Math.min(MAX_H, height / rows - GAP_PX);
-  }
-  return { cols, rows, w: (width - GAP_PX * (cols - 1)) / cols, h: Math.max(1, h) };
+  let cols = 0, rows = 0;
+  const more = () => { cols++; rows = Math.max(1, Math.ceil(total / cols)); };
+  do more(); while (cols < MAX_COLS && height / rows - 2 < MIN_H);
+  while (cols < DENSE_COLS && height / rows < DENSE_H) more();
+  const gap = height / rows < MIN_H ? 1 : 2;
+  return { cols, rows, gap, w: (width - gap * (cols - 1)) / cols, h: Math.max(1, Math.min(MAX_H, height / rows - gap)) };
 }
 
 /** Esquina del hueco `k`, que se llenan de abajo arriba. */
-export const slotAt = (k, { cols, w, h }, height) => ({
-  x: (k % cols) * (w + GAP_PX),
-  y: height - (Math.floor(k / cols) + 1) * (h + GAP_PX),
+export const slotAt = (k, { cols, w, h, gap }, height) => ({
+  x: (k % cols) * (w + gap),
+  y: height - (Math.floor(k / cols) + 1) * (h + gap),
 });
 
 const HOOK = 8;     // cable recogido
