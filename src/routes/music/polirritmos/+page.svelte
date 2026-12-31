@@ -2,6 +2,7 @@
   import Head from '#lib/components/Head.svelte';
   import HomeLink from '#lib/components/HomeLink.svelte';
   import Styles from '#lib/components/Styles.svelte';
+  import { joinSession } from '#lib/music/guest.js';
   import { onReady } from '#lib/ready.js';
   import Ear from './Ear.svelte';
   import Item from './Item.svelte';
@@ -17,7 +18,11 @@
   const SCREENS = { menu: Menu, item: Item, play: Play, result: Result, lab: Lab, ear: Ear, settings: Settings };
   const app = new Trainer();
   const Screen = $derived(SCREENS[app.view?.name]);
-  onReady(() => app.start());
+  onReady(() => {
+    const stop = app.start();
+    app.guest = joinSession({ begin: () => app.practise(), busy: () => !!app.take?.on, end: stop });
+    return stop;
+  });
 </script>
 
 <Head

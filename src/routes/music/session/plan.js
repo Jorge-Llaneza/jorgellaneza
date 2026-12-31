@@ -11,13 +11,13 @@ import { tr } from './i18n.js';
  * to 1). fixed: always min, whatever the time. emerg: minutes in the emergency plan, used when there
  * isn't time even for the lows. block: longest stretch before a rest (only above BLOCK_FROM min).
  * keep: the plan says not to cut it (the end screen warns if it fell short). ear: what the stage
- * becomes on the weekly ear day. link: the drill on this site for that stage.
+ * becomes on the weekly ear day. link: the app of this site for that stage, one of APPS (null: none).
  */
 export const DEFAULT_PLAN = [
   { id: 'escalas', name: 'Escalas', min: 10, low: 6, w: 0.1, emerg: 10, keep: true, bpm: 60, link: '/music/escalas/',
     what: 'Escalas de la fase 1, manos juntas, con metrónomo. Meta: semicorcheas a ♩=60.' },
-  { id: 'tecnica', name: 'Técnica', min: 5, low: 2, w: 0.2, emerg: 0, bpm: 60,
-    what: 'Arpegios o Hanon, lento y con el antebrazo suelto.' },
+  { id: 'tecnica', name: 'Técnica', min: 5, low: 2, w: 0.2, emerg: 0, bpm: 60, link: '/music/polirritmos/',
+    what: 'Independencia de manos: un polirritmo, lento y con el antebrazo suelto.' },
   { id: 'repertorio', name: 'Repertorio', min: 20, low: 4, w: 0.5, emerg: 0, block: 25,
     what: 'Los pasajes difíciles, lento y por secciones. De corrido, solo al final.' },
   { id: 'lectura', name: 'Lectura a primera vista', min: 10, low: 5, w: 0.1, emerg: 5, keep: true, link: '/music/notes/',
@@ -34,14 +34,18 @@ export const DEFAULT_PLAN = [
     what: 'Arregla una pieza o sigue una composición tuya. Siempre 10 min.' },
 ];
 // Stages added to the plan after it was first saved: plans saved before PLAN_V get them once.
-export const PLAN_V = 2;
+export const PLAN_V = 3;
+// Técnica as it was before PLAN_V 3, when it had no app.
+const OLD_TECNICA = 'Arpegios o Hanon, lento y con el antebrazo suelto.';
 const ADDED = [{ id: 'canto', after: 'oido' }, { id: 'arreglo', after: null }];
 // Long repertoire is split into blocks with a rest between them (forearm tension) above this many minutes.
 const BLOCK_FROM = 75;
 export const REST_MIN = 2;
 const REST_STAGE = { id: 'pausa', name: tr('Pausa'), rest: true,
   what: tr('Levántate y suelta brazos, hombros y muñecas. Nada de piano: vuelves con el antebrazo suelto.') };
-const LINK_TEXT = { '/music/escalas/': tr('Abrir Escalas, que mide lo pareja que sale'), '/music/notes/': tr('Abrir Notes para leer notas sueltas'), '/music/canto/': tr('Abrir Canto, que mide la afinación en cents') };
+/** The apps a stage can have. */
+export const APPS = { '/music/escalas/': tr('Escalas'), '/music/polirritmos/': tr('Polirritmos'), '/music/notes/': 'Notes', '/music/canto/': tr('Canto') };
+const LINK_TEXT = { '/music/polirritmos/': tr('Abrir Polirritmos, que mide cada golpe'), '/music/escalas/': tr('Abrir Escalas, que mide lo pareja que sale'), '/music/notes/': tr('Abrir Notes para leer notas sueltas'), '/music/canto/': tr('Abrir Canto, que mide la afinación en cents') };
 export const DAYS = [tr('domingo'), tr('lunes'), tr('martes'), tr('miércoles'), tr('jueves'), tr('viernes'), tr('sábado')];
 export const DAY_SHORT = [tr('D'), tr('L'), tr('M'), tr('X'), tr('J'), tr('V'), tr('S')];
 export const HISTORY_MAX = 500;
@@ -83,6 +87,9 @@ function addLink(s) {
 }
 function addStages(plan, v) {
   if (v >= PLAN_V) return plan;
+  const tecnica = plan.find((s) => s.id === 'tecnica' && s.what === OLD_TECNICA);
+  if (tecnica) tecnica.what = DEFAULT_PLAN.find((s) => s.id === 'tecnica').what;
+  if (v >= 2) return plan;
   for (const a of ADDED) {
     if (plan.some((s) => s.id === a.id)) continue;
     const st = clone(DEFAULT_PLAN.find((x) => x.id === a.id));
@@ -168,3 +175,19 @@ export const linkText = (href) => LINK_TEXT[href] || tr('Abrir');
 
 /** A saved plan with whatever has been added to stages since it was saved. */
 export const upgradePlan = (plan, version) => addStages(plan.map(migrateStage).map(addLink), +version || 1);
+
+// ---------- what the apps have saved ----------
+// Where each app keeps what was played, and the mark each entry has. Notes and Polirritmos keep no list with marks.
+const SAVED = { '/music/escalas/': ['escalas-v1', 'all'], '/music/canto/': ['canto-v1', 'score'] };
+/** What was played in an app since `from`: { n, mark } (mark null if there is none), or null if nothing. read(key): the saved text. */
+export function playedIn(link, from, read) {
+  const [key, field] = SAVED[link] ?? [];
+  if (!key) return null;
+  let list;
+  try { list = JSON.parse(read(key))?.history; } catch (e) { /* unreadable: nothing to tell */ }
+  if (!Array.isArray(list)) return null;
+  const mine = list.filter((x) => x?.t >= from), marks = mine.map((x) => x[field]).filter(Number.isFinite);
+  return mine.length ? { n: mine.length, mark: marks.length ? Math.round(sum(marks) / marks.length) : null } : null;
+}
+export const fmtPlayed = (p) => (!p ? '' : p.mark == null ? (p.n === 1 ? tr('1 toma') : tr('{n} tomas', { n: p.n }))
+  : p.n === 1 ? tr('1 toma, {mark} puntos', { mark: p.mark }) : tr('{n} tomas, media {mark}', { n: p.n, mark: p.mark }));

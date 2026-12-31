@@ -2,6 +2,7 @@
   import Head from '#lib/components/Head.svelte';
   import HomeLink from '#lib/components/HomeLink.svelte';
   import Styles from '#lib/components/Styles.svelte';
+  import { joinSession } from '#lib/music/guest.js';
   import { onReady } from '#lib/ready.js';
   import { screenRoute } from '#lib/screen-route.js';
   import Menu from './Menu.svelte';
@@ -16,6 +17,7 @@
   let ready = false;
   onReady(() => {
     const stop = app.start();
+    if (joinSession({ begin: () => app.begin(), busy: () => app.playing, end: stop })) return stop;
     app.nav = screenRoute({ open: () => false, close: () => app.toMenu() });
     ready = true;
     app.nav.sync(true);

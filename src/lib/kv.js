@@ -508,6 +508,13 @@ function createKV() {
   };
 }
 
+// An app that the music session has opened in a frame uses the session's data: two copies syncing at
+// once would write old values over each other's new ones. It comes loaded, and leaving is up to the session.
+function guestKV() {
+  const kv = window.frameElement?.host?.kv;
+  return kv && Object.assign(Object.create(kv), { leave() {} });
+}
+
 /** Null while the pages are being prerendered: only use it from code that runs in the browser. */
-export const KV = /** @type {ReturnType<typeof createKV>} */ (browser ? createKV() : null);
+export const KV = /** @type {ReturnType<typeof createKV>} */ (browser ? guestKV() ?? createKV() : null);
 export default KV;

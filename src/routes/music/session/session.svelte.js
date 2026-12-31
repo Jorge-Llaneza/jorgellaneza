@@ -1,19 +1,25 @@
+import { tick } from 'svelte';
 import { WakeLock } from '#lib/wake-lock.js';
 import KV from '#lib/kv.js';
 import { clamp } from '#lib/math.js';
 import { saveJSON } from '#lib/saved.js';
 import { Metronome } from './metronome.svelte.js';
-import { DEFAULT_PLAN, HISTORY_MAX, OVER_CAP, PLAN_V, clone, fitPlan, fmtClock, fmtM, num, planTotal, upgradePlan } from './plan.js';
+import { APPS, DEFAULT_PLAN, HISTORY_MAX, OVER_CAP, PLAN_V, clone, fitPlan, fmtClock, fmtM, num, planTotal, playedIn, upgradePlan } from './plan.js';
 import { createSound } from './sound.js';
 import { tr } from './i18n.js';
 
 const STORE_KEY = 'music-session-v1';
+// How long a stage that moves on by itself waits for the take under way in its app.
+const HOLD_MAX = 2 * 60000;
+// The app of the next stage is loaded this long before its turn.
+const PRELOAD = 2 * 60000;
+export const CLOSING = 30000;      // "start finishing" shows this long before the end
 export const TITLE = tr('Sesión · una hora de piano por etapas');
 
 const defaults = () => ({
   planV: PLAN_V,
   plan: clone(DEFAULT_PLAN),
-  settings: { flow: 'wait', warn: true, notify: false, volume: 0.7, earDay: -1, round5: false },
+  settings: { flow: 'auto', warn: true, notify: false, volume: 0.7, earDay: -1, round5: false },
   history: [],
   run: null,
 });
@@ -26,7 +32,8 @@ function load() {
       return {
         planV: PLAN_V,
         plan: Array.isArray(raw.plan) && raw.plan.length ? upgradePlan(raw.plan, raw.planV) : base.plan,
-        settings: { ...base.settings, ...raw.settings },
+        // Before version 3 the session waited for a press by default; now it leads.
+        settings: { ...base.settings, ...raw.settings, ...((+raw.planV || 1) < 3 && { flow: 'auto' }) },
         history: Array.isArray(raw.history) ? raw.history : [],
         run: raw.run && Array.isArray(raw.run.stages) ? raw.run : null,
       };
@@ -43,6 +50,7 @@ const FIELDS = {
   low: (v) => clamp(Math.round(num(v) * 2) / 2, 0, 180),
   emerg: (v) => clamp(Math.round(num(v) * 2) / 2, 0, 60),
   w: (v) => clamp(num(v), 0, 1),
+  link: (v) => (APPS[v] ? v : null),
   name: (v) => v.trim() || tr('Etapa'),
   what: (v) => v.trim(),
   fixed: (v) => v,
@@ -50,6 +58,7 @@ const FIELDS = {
 
 export class Practice {
   // What is saved. run is the session being played, if any: { stages: [{id, name, what, min, link, bpm, keep}],
+  // from: { stage: when it was first entered }, played: { stage: what its app saved, see playedIn },
   // idx, acc (ms counted this visit before the running stretch), seg (Date.now() when the running
   // stretch began, or null when paused), base: [ms counted in earlier visits to each stage], start,
   // ear (weekly ear day) }
@@ -69,6 +78,52 @@ export class Practice {
   get run() { return this.db.run; }
   get settings() { return this.db.settings; }
   get stage() { return this.run.stages[this.run.idx]; }
+
+  // ---------- the apps ----------
+  // Each stage with an app has it in a frame (Run.svelte), which joins (guest.js) once its data is ready.
+  guests = new Map();                // stage → { begin, busy, end } of the app in its frame
+  spent = $state.raw({});            // stage → apps ended there: a new one needs a new frame
+  begun = false;                     // the app of this stage has been told to start
+  held = false;                      // the time is up and the app was in the middle of something
+  soon = $derived(!!this.db.run && this.left <= PRELOAD);
+  /** Stages whose app is loaded: this one's and, near the end, the next one's. */
+  frames = $derived.by(() => {
+    const { run } = this.db;
+    if (!run) return [];
+    const has = (s) => !!APPS[s.link], list = has(run.stages[run.idx]) ? [run.idx] : [];
+    const next = this.soon ? run.stages.findIndex((s, i) => i > run.idx && has(s)) : -1;
+    if (next > 0) list.push(next);
+    return list;
+  });
+  /** What the frame of stage i finds on its element. */
+  hostFor(i) { return { kv: KV, join: (app) => { this.guests.set(i, app); if (i === this.run?.idx) this.begun = false; this.beginGuest(); } }; }
+  async beginGuest() {
+    const { run } = this, i = run?.idx, app = this.guests.get(i);
+    if (!app || this.begun || run.seg == null) return;
+    this.begun = true;
+    await tick();                    // it may still be hidden
+    if (this.run?.idx !== i || this.guests.get(i) !== app) return;
+    document.querySelector('.stage-app:not([hidden])')?.focus();
+    app.begin();
+  }
+  /** Out of this stage: its app stops, and what it has saved is noted down. */
+  endGuest() {
+    const { run } = this, i = run.idx, app = this.guests.get(i);
+    this.begun = this.held = false;
+    if (app) {
+      this.guests.delete(i);
+      this.spent = { ...this.spent, [i]: (this.spent[i] ?? 0) + 1 };
+      app.end();
+    }
+    if (run.from?.[i] == null) return;
+    const played = playedIn(run.stages[i].link, run.from[i], (k) => KV.getItem(k));
+    if (played) run.played = { ...run.played, [i]: played };
+  }
+  /** Whether to let the take under way finish before moving on. */
+  get holding() {
+    const over = -(this.stageMs(this.run.idx) - this.elapsed());
+    return over < HOLD_MAX && !!this.guests.get(this.run.idx)?.busy?.();
+  }
   get total() { return planTotal(this.db.plan); }
   get minutes() {
     const v = Math.round(+this.avail);
@@ -94,6 +149,9 @@ export class Practice {
   stop() {
     cancelAnimationFrame(this.frame);
     clearTimeout(this.stageTimer);
+    if (this.run) { this.endGuest(); this.save(); }
+    for (const app of this.guests.values()) app.end();
+    this.guests.clear();
     this.metro.stop();
     this.awake.off();
     this.setMediaKeys(false);
@@ -155,7 +213,7 @@ export class Practice {
     if (this.run) { this.open(); return; }
     const stages = this.fit.stages.filter((s) => s.min > 0).map((s) => ({ id: s.id, name: s.name, what: s.what, min: s.min, link: s.link || null, bpm: s.bpm || null, keep: !!s.keep, rest: !!s.rest }));
     if (!stages.length) return;
-    this.db.run = { stages, idx: 0, acc: 0, seg: null, base: stages.map(() => 0), start: Date.now(), ear: this.earDay };
+    this.db.run = { stages, idx: 0, acc: 0, seg: null, base: stages.map(() => 0), from: {}, played: {}, start: Date.now(), ear: this.earDay };
     this.save();
     this.audio();
     if (this.settings.notify && canNotify() && Notification.permission === 'default') Notification.requestPermission();
@@ -175,7 +233,9 @@ export class Practice {
 
   enterStage(i) {
     const { run, metro } = this;
+    this.endGuest();
     run.idx = i;
+    run.from = { [i]: Date.now(), ...run.from };
     run.acc = 0;
     metro.stop();
     metro.bpm = this.stage.bpm || metro.bpm;
@@ -203,6 +263,7 @@ export class Practice {
     this.save();
     this.bookBells();
     this.refresh();
+    this.beginGuest();
   }
   /** by: 1 for the next stage, -1 to repeat the one before. */
   go(by) {
@@ -216,6 +277,17 @@ export class Practice {
     this.save();
     this.bookBells();
     this.refresh();
+    this.beginGuest();
+  }
+  /** Two more minutes for this stage, from now if its time was already up. */
+  more() {
+    this.audio();
+    const { run, stage } = this;
+    stage.min = Math.max(stage.min, Math.ceil(this.elapsed() / 30000) / 2) + 2;
+    this.held = false;
+    this.save();
+    if (run.seg != null) this.bookBells();
+    this.refresh();
   }
   togglePause() { this.audio(); if (this.run.seg == null) this.resume(); else this.pause(); }
   next() { this.audio(); this.go(1); }
@@ -224,6 +296,9 @@ export class Practice {
   finish() {
     const { run } = this;
     this.leaveStage();
+    this.endGuest();
+    this.guests.forEach((app) => app.end());
+    this.guests.clear();
     this.sound.cancelBells();
     this.sound.setHum(false);
     clearTimeout(this.stageTimer);
@@ -291,6 +366,9 @@ export class Practice {
     if (!run || settings.flow !== 'auto' || run.seg == null) return;
     let changed = false;
     while (this.elapsed() >= this.stageMs(run.idx)) {
+      if (this.holding) { this.held = true; return; }
+      // It waited for the app: that time stays in this stage, and the next one starts whole.
+      if (this.held) { this.go(1); return; }
       const over = this.elapsed() - this.stageMs(run.idx);
       run.base[run.idx] += this.stageMs(run.idx);
       if (run.idx >= run.stages.length - 1) {
@@ -304,7 +382,7 @@ export class Practice {
       run.seg = Date.now() - over;
       changed = true;
     }
-    if (changed) { this.save(); this.bookBells(); }
+    if (changed) { this.save(); this.bookBells(); this.beginGuest(); }
   }
 
   // ---------- the clock on screen ----------
@@ -319,6 +397,8 @@ export class Practice {
     this.time = Date.now();
     this.title = this.run.seg == null ? tr('En pausa · {name}', { name: this.stage.name }) : `${this.clock} · ${this.stage.name}`;
   }
+  /** ms left of the whole session; what a stage runs over doesn't take from the rest. */
+  get sessionLeft() { return Math.max(0, this.left) + this.run.stages.slice(this.run.idx + 1).reduce((a, s) => a + s.min * 60000, 0); }
   /** Counting down shows the second we're in (ceil); overtime counts up whole seconds. */
   get clock() {
     const { left } = this;
@@ -328,7 +408,7 @@ export class Practice {
     cancelAnimationFrame(this.frame);
     const step = () => {
       if (!this.run) { this.title = TITLE; return; }
-      if (this.settings.flow === 'auto' && this.run.seg != null && this.elapsed() >= this.stageMs(this.run.idx)) this.refresh();
+      if (this.settings.flow === 'auto' && this.run.seg != null && this.elapsed() >= this.stageMs(this.run.idx) && !(this.held && this.holding)) this.refresh();
       else this.tick();
       this.frame = requestAnimationFrame(step);
     };

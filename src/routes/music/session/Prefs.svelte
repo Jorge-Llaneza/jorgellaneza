@@ -31,7 +31,7 @@
       </div>
       <p class="hint">{s.flow === 'wait'
         ? tr('Si estás a mitad de frase, acábala: el reloj sigue contando en rojo lo que te pasas hasta que pulses siguiente.')
-        : tr('La siguiente etapa empieza sola al sonar la campana.')}</p>
+        : tr('La siguiente etapa empieza sola al sonar la campana. Si estás a mitad de una toma, espera a que la acabes (dos minutos como mucho).')}</p>
     </fieldset>
     <fieldset>
       <legend>{tr('Avisos')}</legend>

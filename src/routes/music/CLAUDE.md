@@ -13,11 +13,11 @@ Every app is in Spanish and English ("Languages" in the root `CLAUDE.md`). "Engl
 | `escalas/` | **Escalas**, Spanish-language MIDI scale trainer. |
 | `polirritmos/` | **Polirritmos**, Spanish-language polyrhythm trainer (keys, touch or MIDI). |
 | `canto/` | **Canto**, Spanish-language singing-in-tune trainer (microphone). |
-| `session/` | **Sesión**, Spanish-language practice timer that runs the daily plan stage by stage. |
+| `session/` | **Sesión**, Spanish-language practice session: the daily plan stage by stage, with each stage's app inside. |
 
 Each app has its own directory: `+page.svelte`, one component per screen or chart, a class with its state in `*.svelte.js`, plain `.js` for the logic, `styles.css`; in `static/music/<app>/`, `favicon.svg`, `icon-192/512.png`, `manifest.webmanifest` (scope, `start_url` and `id` = `/music/<app>/`). Their back pill (`.home-link`) says "← Music" and points to `/music/`; the hub's points to `/`.
 
-Shared in `src/lib/music/`: `midi.svelte.js` (notes, escalas and polirritmos), `Chips.svelte` (lists of options), `pitch.js` (`detectPitch`, notes and canto, each with its own thresholds), `sound.js` (piano tone and metronome click), `music.css`, `trainer.css` (escalas and canto).
+Shared in `src/lib/music/`: `midi.svelte.js` (notes, escalas and polirritmos), `Chips.svelte` (lists of options), `pitch.js` (`detectPitch`, notes and canto, each with its own thresholds), `sound.js` (piano tone and metronome click), `guest.js` (an app opened by Sesión), `music.css`, `trainer.css` (escalas and canto).
 
 Both used to live at `/notes/` and `/escalas/`. Those routes now only redirect to the new path, for old bookmarks and installed apps; keep them. Saved data didn't move: it's keyed by KV key, not by path, in the one shared IndexedDB database.
 
@@ -162,7 +162,12 @@ The plan's notes are built in:
 - **Weekly ear day:** a checkbox, or a fixed weekday in Ajustes, swaps in each stage's `ear` variant (Oído → chords by ear, Teoría → a long dictation).
 - **Tension reminder:** "Si notas tensión en el brazo, para y suelta" stays on the timer screen.
 
-Escalas, Lectura and Afinar el canto link to `/music/escalas/`, `/music/notes/` and `/music/canto/` in a new tab, so the timer keeps running. A stored plan gets a link added later from the default stage with the same id (`addLink`).
+**The apps inside** (`Run.svelte`: the plan and its clock down the side, on a phone folded under "Plan"; the app of the stage next to it). Escalas, Técnica, Lectura and Afinar el canto open Escalas, Polirritmos, Notes and Canto in an iframe; the editor changes a stage's app (`APPS`, saved as `link`; `null` is none). A stored plan gets a link added later from the default stage with the same id (`addLink`). A stage without an app shows its text and the metronome.
+- The session leaves a `host` on the iframe element; the app finds it in `window.frameElement` and calls `joinSession({ begin, busy, end })` (`#lib/music/guest.js`) in its `onReady`. `begin` starts practising, `busy` says a take is under way, `end` stops everything (microphone, MIDI) keeping what counts. A new music app needs that call to work here.
+- `kv.js` in a frame uses the session's `KV` (`guestKV`), not one of its own: two copies syncing would overwrite each other.
+- The next app loads `PRELOAD` (2 min) before its turn, hidden. Each stage has its own place in the markup, because an iframe moved in the DOM loads again. An app's screens must not use a bare `location.replace('#…')`: called from the session, it resolves against the session's address and loads the session in the frame.
+- In "pasa sola" mode (the default since `PLAN_V` 3) the stage waits for `busy` up to `HOLD_MAX` (2 min); the next one then starts whole.
+- What Escalas and Canto saved during a stage (`playedIn`) shows in the plan and at the end.
 
 Timing:
 - **State:** the running session is `run` (`{stages, idx, acc, seg, base, start, ear}`). `seg` is the `Date.now()` when the current running stretch began, or `null` when paused.

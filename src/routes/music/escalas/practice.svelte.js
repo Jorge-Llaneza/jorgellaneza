@@ -73,6 +73,8 @@ export class Practice {
   });
 
   get settings() { return this.db.settings; }
+  /** A take under way, count-in included. */
+  get playing() { return !!this.take && !this.result && this.take.phase !== 'ready'; }
 
   nav = { enter() {}, leave() {} };
 

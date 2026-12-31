@@ -27,7 +27,7 @@
   <header class="masthead">
     <p class="eyebrow">{tr('Hoy, {a} {b}{c}', { a: DAYS[today.getDay()], b: today.getDate(), c: app.earDay ? tr(' · día de oído') : '' })}</p>
     <h1 id="plan-title">{app.total === 60 ? tr('Una hora') : fmtMin(app.total * 60000)},<br><em>{NUMBERS[count] ?? count} {count === 1 ? tr('etapa') : tr('etapas')}.</em></h1>
-    <p class="lead">{tr('Pulsa empezar y deja la pantalla en el atril. Cuando acaba una etapa suena una campana y te digo qué toca después; un minuto antes, un aviso suave.')}</p>
+    <p class="lead">{tr('Pulsa empezar y deja la pantalla en el atril. Cada etapa abre su app aquí mismo y ves siempre lo que queda; al acabar suena una campana y pasas a la siguiente.')}</p>
   </header>
 
   <div class="plan-grid">

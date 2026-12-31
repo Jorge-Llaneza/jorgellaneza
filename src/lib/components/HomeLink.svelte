@@ -42,6 +42,8 @@
     border-color: color-mix(in srgb, currentColor 35%, transparent);
   }
   .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Inside a session (guest.js) the way out to the hub is the session's; an app's own menu stays within reach. */
+  :global([data-guest] a.home-link[href="/music/"]) { display: none; }
   /* In a top bar it takes its place in the row, which is in that same corner. */
   :global(.topbar a.home-link) { position: static; flex: none; }
 </style>

@@ -186,6 +186,64 @@ for (const path of ['notes', 'escalas', 'session']) test(`music/${path}: starts 
 	else await expect(async () => { if (!(await menu.isVisible())) await page.keyboard.press('Escape'); await expect(menu).toBeVisible({ timeout: 500 }); }).toPass({ timeout: 10_000 });
 });
 
+/** A session under way whose first stage has `sec` seconds left. */
+async function sessionWith(page, stages, sec) {
+	await page.addInitScript(() => { navigator.requestMIDIAccess = async () => ({ inputs: new Map([['1', { type: 'input', state: 'connected', name: 'Piano' }]]), onstatechange: null }); });
+	await open(page, '/music/session/');
+	const run = page.locator('#screen-run');
+	await until(async () => { if (!(await run.isVisible())) await page.locator('#start').click({ timeout: 1000 }); }, run);
+	await expect(shown(page).getByRole('button', { name: 'Empezar' })).toBeVisible();
+	await page.waitForTimeout(300);
+	await page.goto('/404.html');
+	await page.evaluate(async ({ stages, sec }) => {
+		const db = await new Promise((ok) => { const r = indexedDB.open('jorgellaneza', 1); r.onsuccess = () => ok(r.result); });
+		const s = db.transaction('kv', 'readwrite').objectStore('kv'), key = 'music-session-v1';
+		await new Promise((ok) => { const g = s.get(key); g.onsuccess = () => {
+			const d = JSON.parse(g.result), now = Date.now();
+			Object.assign(d.run, { stages, idx: 0, acc: stages[0].min * 60000 - sec * 1000, seg: now, base: stages.map(() => 0), from: { 0: now }, played: {} });
+			s.put(JSON.stringify(d), key).onsuccess = ok;
+		}; });
+		db.close();
+	}, { stages, sec });
+	await open(page, '/music/session/');
+	await expect(page.locator('#screen-run')).toBeVisible();
+}
+const ESCALAS = { id: 'escalas', name: 'Escalas', what: '', min: 3, link: '/music/escalas/' }, LECTURA = { id: 'lectura', name: 'Lectura', what: '', min: 5, link: '/music/notes/' };
+const shown = (page) => page.frameLocator('.stage-app:not([hidden])');
+
+test('music/session: opens each app, starts it and goes on to the next by itself', async ({ page }) => {
+	await sessionWith(page, [ESCALAS, LECTURA, { id: 'teoria', name: 'Teoría', what: 'Un ejercicio', min: 5, link: null }], 8);
+	await expect(page.locator('.notice')).toContainText('Después: Lectura');
+	await expect(shown(page).getByRole('button', { name: 'Empezar' })).toBeVisible();
+	await expect(shown(page).locator('a.home-link[href="/music/"]')).toHaveCount(0);
+	await expect(page.locator('.stage-app')).toHaveCount(2);
+	await expect(page.locator('.rail-plan .now')).toContainText('Lectura', { timeout: 15_000 });
+	await expect(page.locator('.stage-app')).toHaveCount(1);
+	await expect(shown(page).getByRole('button', { name: 'Terminar la sesión' })).toBeVisible();
+	await expect(shown(page).locator('#menu-title')).toBeHidden();
+	await page.getByRole('button', { name: '2 min más' }).click();
+	await expect(page.locator('.rail-plan .now')).toContainText('7 min');
+	await page.getByRole('button', { name: 'Siguiente etapa' }).click();
+	await expect(page.locator('.stage-app')).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Teoría' })).toBeVisible();
+});
+
+test('music/session: Polirritmos opens an exercise in its own frame', async ({ page }) => {
+	await sessionWith(page, [{ id: 'tecnica', name: 'Técnica', what: '', min: 5, link: '/music/polirritmos/' }], 200);
+	const url = () => page.frames().map((f) => f.url()).find((u) => u.includes('polirritmos'));
+	await expect.poll(url).toContain('#/');
+	await expect(shown(page).locator('.rail-plan')).toHaveCount(0);
+});
+
+test('music/session: waits for the take under way before moving on', async ({ page }) => {
+	await sessionWith(page, [ESCALAS, LECTURA], 6);
+	await shown(page).locator('button.start').click();
+	await expect(page.locator('.notice')).toContainText('acaba la toma', { timeout: 15_000 });
+	await expect(page.locator('.rail-plan .now')).toContainText('Escalas');
+	await shown(page).locator('body').press('Escape');
+	await expect(page.locator('.rail-plan .now')).toContainText('Lectura', { timeout: 5000 });
+});
+
 test('music/polirritmos: listen, tap the first exercise with the keyboard and get a mark', async ({ page }) => {
 	await open(page, '/music/polirritmos/');
 	await until(() => page.locator('.btn.primary').first().click({ timeout: 1000 }), page.getByRole('button', { name: 'Escuchar' }));

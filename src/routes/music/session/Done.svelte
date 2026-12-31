@@ -1,12 +1,12 @@
 <script>
-  import { fmtClock, fmtM, fmtMin } from './plan.js';
+  import { fmtClock, fmtM, fmtMin, fmtPlayed } from './plan.js';
   import { localeOf } from '#lib/lang.js';
   import { tr } from './i18n.js';
 
   let { app } = $props();
   const { run, total } = app.done;
   const planned = run.stages.reduce((a, s) => a + (s.rest ? 0 : s.min), 0) * 60000;
-  const rows = run.stages.map((s, i) => ({ ...s, ms: run.base[i], short: run.base[i] < s.min * 60000 * 0.9 }));
+  const rows = run.stages.map((s, i) => ({ ...s, ms: run.base[i], played: fmtPlayed(run.played?.[i]), short: run.base[i] < s.min * 60000 * 0.9 }));
   const cut = [...new Set(rows.filter((s) => s.keep && s.short).map((s) => s.name.toLowerCase()))];
   const date = new Date(run.start).toLocaleDateString(localeOf('es'), { weekday: 'long', day: 'numeric', month: 'long' });
   const note = total < 60000 ? tr('Menos de un minuto: no se guarda en la semana.')
@@ -21,7 +21,7 @@
   <table class="d-table">
     <thead><tr><th>{tr('Etapa')}</th><th class="num">Plan</th><th class="num">{tr('Tocado')}</th></tr></thead>
     <tbody>
-      {#each rows as s}<tr class={{ short: s.short && !s.rest }}><td>{s.name}</td><td class="num">{fmtM(s.min)} min</td><td class="num">{fmtClock(s.ms)}</td></tr>{/each}
+      {#each rows as s}<tr class={{ short: s.short && !s.rest }}><td>{s.name}{#if s.played}<small>{s.played}</small>{/if}</td><td class="num">{fmtM(s.min)} min</td><td class="num">{fmtClock(s.ms)}</td></tr>{/each}
     </tbody>
     <tfoot><tr><td>Total</td><td class="num">{fmtMin(planned)}</td><td class="num">{fmtClock(total)}</td></tr></tfoot>
   </table>

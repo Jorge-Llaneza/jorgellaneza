@@ -1,5 +1,6 @@
 <script>
   import ArmedButton from '#lib/components/ArmedButton.svelte';
+  import { APPS } from './plan.js';
   import { tr } from './i18n.js';
 
   let { app } = $props();
@@ -17,6 +18,7 @@
     <div>{@render number(s, 'min', s.min, 180, null, tr('Minutos en el plan base'))}</div>
     <div>
       <input type="text" aria-label={tr('Nombre de la etapa')} value={tr(s.name)} onchange={edit(s, 'name')}><textarea rows="2" aria-label={tr('Qué hacer')} value={tr(s.what || '')} onchange={edit(s, 'what')}></textarea>
+      <div class="st-tools"><label>{tr('App')} <select value={s.link ?? ''} onchange={(e) => app.setStage(s, 'link', e.currentTarget.value)}><option value="">{tr('Ninguna')}</option>{#each Object.entries(APPS) as [link, name]}<option value={link}>{name}</option>{/each}</select></label></div>
       <div class="st-tools st-nums">
         <label>{tr('en el mínimo')} {@render number(s, 'low', s.low ?? s.min, 180, 0.5)}</label>
         <label>{tr('peso extra')} {@render number(s, 'w', s.w || 0, 1, 0.05)}</label>

@@ -7,7 +7,7 @@ import { score } from '../../src/routes/music/canto/score.js';
 import { degreeOf, inScale, nameOf, SCALES } from '../../src/routes/music/canto/theory.js';
 import { analyse, composite, cycleSec, matcher, parse } from '../../src/routes/music/polirritmos/engine.js';
 import { ROUTE } from '../../src/routes/music/polirritmos/data.js';
-import { DEFAULT_PLAN, fitPlan, fmtClock, planTotal, upgradePlan } from '../../src/routes/music/session/plan.js';
+import { DEFAULT_PLAN, fitPlan, fmtClock, planTotal, playedIn, upgradePlan } from '../../src/routes/music/session/plan.js';
 import { complete, dia, inKey, keyOf, midiOf, nameOfMidi, spell as spellNote } from '../../src/routes/music/notes/theory.js';
 import { late, learn, newStat } from '../../src/routes/music/notes/memory.js';
 
@@ -154,7 +154,7 @@ describe('the daily plan', () => {
 	});
 	test('a plan saved long ago gets the new stages once', () => {
 		const old = DEFAULT_PLAN.filter((s) => !['canto', 'arreglo'].includes(s.id)).map(({ id, name, min, what }) => ({ id, name, min, what }));
-		const now = upgradePlan(old, 1);
+		const now = upgradePlan(structuredClone(old), 1);
 		expect(now.map((s) => s.id)).toEqual(DEFAULT_PLAN.map((s) => s.id));
 		expect(upgradePlan(old, 2)).toHaveLength(old.length);
 	});
@@ -182,5 +182,26 @@ describe('sight-reading', () => {
 		st.box = 5; learn(st, { ...ok, ok: false }); expect(st.box).toBe(3);
 		late(st, 'midi'); expect(st.box).toBe(2);
 		expect(st.n).toBe(6);
+	});
+});
+
+describe('the apps inside the session', () => {
+	const before = () => DEFAULT_PLAN.map((s) => (s.id === 'tecnica' ? { ...s, link: undefined, what: 'Arpegios o Hanon, lento y con el antebrazo suelto.' } : { ...s }));
+	const tecnica = (plan) => plan.find((s) => s.id === 'tecnica');
+	test('technique gets its app in plans saved before it had one, with the new text', () => {
+		expect(tecnica(upgradePlan(before(), 2))).toEqual(tecnica(DEFAULT_PLAN));
+	});
+	test('a text of one\'s own and a stage left without an app stay as they are', () => {
+		const plan = before();
+		Object.assign(tecnica(plan), { what: 'Czerny', link: null });
+		expect(tecnica(upgradePlan(plan, 2))).toMatchObject({ what: 'Czerny', link: null });
+	});
+	test('what was played since the stage began', () => {
+		const saved = { 'escalas-v1': { history: [{ t: 5, all: 10 }, { t: 20, all: 80 }, { t: 30, all: 91 }, { t: 40, all: null }] }, 'canto-v1': { history: [{ t: 50, score: 70 }] } };
+		const read = (k) => (saved[k] ? JSON.stringify(saved[k]) : null);
+		expect(playedIn('/music/escalas/', 20, read)).toEqual({ n: 3, mark: 86 });
+		expect(playedIn('/music/escalas/', 40, read)).toEqual({ n: 1, mark: null });
+		expect(playedIn('/music/canto/', 1, read)).toEqual({ n: 1, mark: 70 });
+		expect([playedIn('/music/canto/', 51, read), playedIn('/music/notes/', 1, read), playedIn('/music/canto/', 1, () => null), playedIn(null, 1, read)]).toEqual([null, null, null, null]);
 	});
 });

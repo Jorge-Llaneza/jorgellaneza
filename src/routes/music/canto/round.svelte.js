@@ -39,6 +39,8 @@ export class Round extends Stage {
     // The cool-down always happens, even if the eco ran past the ten minutes.
     return this.cooled ? null : GUIDE[GUIDE.length - 1];
   }
+  /** The last stretch of a guided round, cool-down included: better not cut. */
+  get closing() { return this.guided && !this.paused && GUIDE_TOTAL - (this.sound.now - this.t0) < 90; }
   next() {
     this.halt();
     this.resting = false;

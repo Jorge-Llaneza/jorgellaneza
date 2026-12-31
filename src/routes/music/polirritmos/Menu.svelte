@@ -16,7 +16,7 @@
   <div class="next">
     <Glyph id={next.id} />
     <div><p class="why">{next.why}</p><p class="what">{bigOf(next.id)} · {next.step ? STEPS[next.step].name : tr('escúchalo')}</p><p class="why">{tr('{a} pulsos por minuto', { a: progress.bpmOf(next.id) })}</p></div>
-    <button class="btn primary" type="button" onclick={() => (next.step ? app.goPlay(next.id, next.step) : app.goItem(next.id))}>{next.rest ? tr('Subir tempo') : Object.keys(progress.items).length ? tr('Seguir') : tr('Empezar')}</button>
+    <button class="btn primary" type="button" onclick={() => app.practise()}>{next.rest ? tr('Subir tempo') : Object.keys(progress.items).length ? tr('Seguir') : tr('Empezar')}</button>
   </div>
   <div>
     {#each ROUTE as f}

@@ -164,3 +164,14 @@ describe('across devices', () => {
 		expect([cloud.value(K), KV.getItem(K), KV.account.state, KV.account.email]).toEqual(['last', 'last', 'signedout', '']);
 	});
 });
+
+test('an app inside the session uses the session\'s data, and leaving it is not leaving the session', async () => {
+	const kv = { leave: vi.fn(), getItem: (k) => 'session ' + k };
+	Object.defineProperty(window, 'frameElement', { configurable: true, value: { host: { kv } } });
+	try {
+		vi.resetModules();
+		const { KV } = await import('#lib/kv.js');
+		KV.leave();
+		expect([KV.getItem('a'), kv.leave.mock.calls.length]).toEqual(['session a', 0]);
+	} finally { delete window.frameElement; }
+});

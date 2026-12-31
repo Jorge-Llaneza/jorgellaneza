@@ -28,6 +28,7 @@ export class Trainer {
   calib = $state.raw(null);          // measuring the delay: { errs: { input: [ms] } }
   latMessage = $state('');
   pedal = false;
+  guest = false;                     // inside a session: its screens don't add to the history
   lock = new WakeLock();
 
   sound = new Sound(() => this.progress.settings, () => this.abort(tr('Se ha cortado el sonido y la toma se ha parado. Empieza otra vez.')));
@@ -76,15 +77,21 @@ export class Trainer {
   };
   /** Back to the menu: by going back if that is where this screen was opened from. */
   home() {
-    if (!this.inExercise && this.before === '') history.back();
+    if (!this.guest && !this.inExercise && this.before === '') history.back();
     else this.go('#/', true);
   }
   go(hash, replace = false) {
     if (location.hash === hash) this.route();
-    else if (replace) location.replace(hash);
+    // The whole address: when the session calls, a bare hash would be taken as one of the session's page.
+    else if (replace || this.guest) location.replace(location.href.replace(/#.*/, '') + hash);
     else location.hash = hash;
   }
   get inExercise() { return location.hash.startsWith('#/t/'); }
+  /** Whatever comes next, as the menu's main button. */
+  practise() {
+    const { id, step } = this.progress.next();
+    if (step) this.goPlay(id, step); else this.goItem(id);
+  }
   /** start: straight into the count-in. */
   goPlay(id, step, start = false) {
     this.auto = start;
@@ -92,7 +99,7 @@ export class Trainer {
   }
   goItem(id) {
     // Back to the page the exercise was opened from, without leaving it twice in the history.
-    if (this.inExercise && this.cameFrom === 'i/' + id) history.back();
+    if (!this.guest && this.inExercise && this.cameFrom === 'i/' + id) history.back();
     else this.go(itemHash(id), this.inExercise);
   }
   show(view, title) {
