@@ -1,7 +1,7 @@
 import KV from '#lib/kv.js';
 import { dayKey } from '#lib/dates.js';
 import { burst, reducedMotion } from './effects.js';
-import { createMastery, NEW_CAP } from './mastery.js';
+import { createMastery, MAX_M, NEW_CAP } from './mastery.js';
 import { createLevels, liveStreak, rollDay, touchStreak } from './progress.js';
 import { createSound } from './sound.js';
 import { b } from '#lib/rich.js';
@@ -97,7 +97,11 @@ export class Game {
     this.spec = spec;
     this.texts = { ...TEXTS, ...spec.texts };
     this.levelOf = createLevels(spec.stops, spec.levelNeed);
-    Object.assign(this, createMastery({ store: () => this.S.mastery, ...spec.cards }));
+    Object.assign(this, createMastery({
+      store: () => this.S.mastery,
+      onLevel: (...change) => this.tally(...change),
+      ...spec.cards,
+    }));
     this.S = this.defaults();
     this.achievements = spec.achievements(this);
   }
@@ -108,12 +112,26 @@ export class Game {
   todayXp = $derived((this.now, this.S.todayDate === dayKey() ? this.S.todayXp : 0));
   mult = $derived(this.R ? comboMult(this.R.combo) : 1);
   dead = $derived(this.R?.mode === "survival" && this.R.lives <= 0);
+  /** { done, total } de subidas de hoy entre las cartas de la ronda (ver dayInfo); null fuera de ronda. */
+  day = $derived.by(() => {
+    if (!this.R?.pool) return null;
+    const raised = this.S.up?.d === dayKey() ? this.S.up.k : {};
+    return this.dayInfo(this.R.pool, this.spec.modes?.[this.R.mode]?.cap || MAX_M, raised);
+  });
+
+  /** Apunta en `S.up` las cartas que han subido hoy; si una baja, deja de contar. */
+  tally(key, from, to, fresh) {
+    const d = dayKey();
+    if (this.S.up?.d !== d) this.S.up = { d, k: {} };
+    if (to > from) this.S.up.k[key] ||= fresh ? 1 : 0;
+    else delete this.S.up.k[key];
+  }
 
   // ---------------------------------------------------------------- estado persistente
   defaults() {
     const { counters, prefs } = this.spec;
     return {
-      xp: 0, mastery: {}, ach: {}, streak: 0, lastDay: null, todayDate: null, todayXp: 0,
+      xp: 0, mastery: {}, ach: {}, streak: 0, lastDay: null, todayDate: null, todayXp: 0, up: null,
       best: { blitz: 0, survival: 0 }, ...structuredClone(counters), sound: true, voice: true, ...prefs,
     };
   }

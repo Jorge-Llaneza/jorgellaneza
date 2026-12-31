@@ -82,6 +82,7 @@ export class EndingsGame extends Game {
         s.raster = s.raster || {};
       },
       choice: "focus",
+      unit: ["casilla", "casillas"],
       cards: { key: (c) => c.k, item: (c) => c.k, freshRank: (c) => ORDER[c.k] + Math.random() * 10 }, // orden pedagógico con algo de azar
       achievements,
 

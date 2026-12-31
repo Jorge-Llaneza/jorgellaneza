@@ -153,3 +153,33 @@ test('a mastered card waits 60 days into Spanish, 40 for gender and plural, 21 o
 	expect(gapOf({ dir: 'esde' }, MAX_M)).toBe(21 * DAY);
 	expect(gapOf({ dir: 'dees' }, 4)).toBe(GAP[4]);
 });
+
+describe('today on the container bar', () => {
+	const today = (raised = {}, list = cards(10)) => M.dayInfo(list, MAX_M, raised);
+
+	test('counts what can still go up before midnight, and a few new words', () => {
+		put({ i: 0, dir: 'a' }, 3, 0); // due in 20 h: tomorrow at 06:00
+		put({ i: 1, dir: 'a' }, 3, 10 * HOUR); // due at 20:00 today
+		put({ i: 2, dir: 'a' }, MAX_M, 90 * DAY); // mastered: a revision moves nothing up
+		expect(today()).toEqual({ done: 0, total: 1 + NEW_CAP });
+	});
+	test('a new word that went up uses one of the new places of the day', () => {
+		const c = { i: 0, dir: 'a' };
+		put(c, 2, DAY); // went up, and could again
+		expect(today({ [key(c)]: 1 })).toEqual({ done: 1, total: NEW_CAP });
+	});
+	test('a word counts once however many of its cards went up', () => {
+		const list = cards(1, ['a', 'b']);
+		list.forEach((c) => put(c, 1, 0));
+		expect(today({ '0:a': 0, '0:b': 0 }, list)).toEqual({ done: 1, total: 1 });
+	});
+	test('every change of level is reported, and only a change', () => {
+		const seen = [];
+		M = createMastery({ store: () => store, key, item: (c) => c.i, onLevel: (...x) => seen.push(x) });
+		const c = { i: 0, dir: 'a' };
+		M.creditM(c);
+		M.seenM(c);
+		M.setM(c, 0);
+		expect(seen).toEqual([['0:a', 0, 1, true], ['0:a', 1, 0, false]]);
+	});
+});

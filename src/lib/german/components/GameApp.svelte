@@ -5,6 +5,7 @@
   import PlayHud from './PlayHud.svelte';
   import Combo from './Combo.svelte';
   import Floats from './Floats.svelte';
+  import Cargo from './Cargo.svelte';
 
   /**
    * El marco de un juego: barra de arriba, y la portada (`home`), la ronda (`board`, el cartel, y `answer`) o el
@@ -28,7 +29,10 @@
 
 {@render topbar()}
 
-<main>
+<main class={{ 'with-cargo': game.screen === 'play' }}>
+  <!-- Fuera de .screen: su animación de entrada movería la barra, que va fija a la derecha. -->
+  {#if game.screen === 'play' && game.day}<Cargo {game} />{/if}
+
   {#if game.screen === 'home'}
     <section class="screen" id="screen-home" data-active="true">{@render home()}</section>
   {:else if game.screen === 'play' && game.Q}

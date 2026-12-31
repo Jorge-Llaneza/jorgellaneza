@@ -26,14 +26,18 @@ const isDue = (c, st, now) => now - (st.s ?? st.t) >= gapOf(c, st.m);
  * - `item(carta)`: lo que no puede repetirse en una ronda (la palabra, aunque tenga varias cartas).
  * - `freshRank(carta)`: orden de las nuevas, de menor a mayor; sin él salen al azar.
  * - `onlyReady`: una carta que aún espera su plazo solo sale si no queda ninguna nueva ni con el plazo cumplido.
+ * - `onLevel(clave, antes, ahora, nueva)`: se llama cuando una carta cambia de nivel; `nueva` si nunca se había visto.
  */
-export function createMastery({ store, key, item, freshRank, onlyReady = false }) {
+export function createMastery({ store, key, item, freshRank, onlyReady = false, onLevel }) {
   const state = (c) => store()[key(c)];
   const getM = (c) => { const st = state(c); return st ? st.m : 0; };
   function setM(c, m) {
     const now = Date.now();
-    const hit = state(c)?.hit;
-    store()[key(c)] = { m: Math.max(0, Math.min(MAX_M, m)), s: now, t: now, ...(hit && { hit: 1 }) };
+    const old = state(c);
+    const from = old?.m ?? 0, hit = old?.hit, nueva = !old;
+    const to = Math.max(0, Math.min(MAX_M, m));
+    store()[key(c)] = { m: to, s: now, t: now, ...(hit && { hit: 1 }) };
+    if (to !== from) onLevel?.(key(c), from, to, nueva);
   }
   // Se ha visto sin acierto limpio: no cambia el nivel ni el plazo.
   function seenM(c) { const st = state(c); if (st) st.t = Date.now(); else setM(c, 0); }
@@ -116,5 +120,22 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false }
     return { n: due + Math.min(fresh, NEW_CAP), next };
   }
 
-  return { state, getM, setM, seenM, creditM, canRise, isRevision, pickCards, upInfo };
+  // Las subidas del día, para la barra de contenedores. `raised`: { clave: 1 si era nueva } de las cartas
+  // subidas hoy. `done`: palabras de estas cartas ya subidas. `total`: esas, más las que pueden subir antes
+  // de medianoche, más las nuevas que quedan hasta NEW_CAP en el día (subir más agranda el total).
+  function dayInfo(cards, cap, raised, now = Date.now()) {
+    const midnight = new Date(now).setHours(24, 0, 0, 0);
+    const done = new Set(), added = new Set(), due = new Set(), fresh = new Set();
+    cards.forEach((c) => {
+      const k = key(c), word = item(c), st = state(c);
+      if (k in raised) { done.add(word); if (raised[k]) added.add(word); }
+      if (!st) fresh.add(word);
+      else if (st.m < cap && (st.s ?? st.t) + gapOf(c, st.m) < midnight) due.add(word);
+    });
+    done.forEach((w) => { due.delete(w); fresh.delete(w); });
+    due.forEach((w) => fresh.delete(w));
+    return { done: done.size, total: done.size + due.size + Math.min(fresh.size, Math.max(0, NEW_CAP - added.size)) };
+  }
+
+  return { state, getM, setM, seenM, creditM, canRise, isRevision, pickCards, upInfo, dayInfo };
 }
