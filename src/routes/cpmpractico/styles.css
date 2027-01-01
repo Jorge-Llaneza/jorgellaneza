@@ -42,22 +42,20 @@ button.main{background:var(--accent);border-color:var(--accent);color:var(--ink)
 .count{color:var(--muted);font-size:.85rem;min-width:7.5em;text-align:right}
 section>.strip{display:flex}
 
-.compare{display:grid;gap:12px;margin-bottom:12px}
-textarea,.solution{font:13px/1.55 var(--mono);border:1px solid var(--border);border-radius:6px;padding:12px;width:100%;margin:0;tab-size:2}
-textarea{min-height:240px;background:var(--surface);color:var(--text);resize:vertical}
-/* Once compared, the whole answer shows, and on a phone nothing has to be scrolled sideways. */
-.revealed textarea{min-height:0;field-sizing:content}
-@media (max-width:600px){.solution{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}}
-textarea::placeholder{color:var(--muted);opacity:1}
-.solution{background:var(--code);overflow-x:auto}
-.solution code,.listing code{font:inherit}
-/* Side by side only where a 72-column line fits in each half. */
-@media (min-width:1240px){.compare.revealed{grid-template-columns:1fr 1fr;width:1200px;margin-left:calc(50% - 600px)}}
-.compare>*{min-width:0}
-fieldset{border:0;padding:0;margin:0 0 8px}
-legend{font-weight:600;padding:0;margin-bottom:4px}
-label{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
-label input{width:18px;height:18px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
+/* A component with a line to write. What it has to achieve stays in sight; long lines fold under themselves. */
+.goal{position:sticky;top:max(56px,calc(46px + env(safe-area-inset-top)));z-index:4;padding:4px 0 10px;margin:0;background:var(--bg)}
+.code{padding:10px 12px;margin-bottom:14px;border:1px solid var(--border);border-radius:6px;background:var(--code);font:14px/1.6 var(--mono)}
+.code .row{min-height:1.6em;padding-left:calc(var(--indent)*1ch + 2ch);text-indent:-2ch;white-space:pre-wrap;overflow-wrap:anywhere}
+.code code,.verdict code{font-family:inherit;font-size:inherit}
+.verdict code{font-family:var(--mono);font-size:.9rem;overflow-wrap:anywhere}
+.code .gap{margin:4px 0}
+.code .gap:has(textarea){padding-left:calc(var(--indent)*1ch);text-indent:0}
+.code textarea{display:block;width:100%;min-height:44px;padding:9px 10px;resize:none;field-sizing:content;border:2px solid var(--accent);border-radius:6px;background:var(--surface);color:var(--text);font:inherit}
+.code textarea::placeholder{color:var(--muted);opacity:1}
+.code .right,.code .wrong{font-weight:600;box-shadow:inset 4px 0 var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.code .wrong{box-shadow:inset 4px 0 var(--ko);background:color-mix(in srgb,var(--ko) 12%,transparent)}
+/* Under 16px an iPhone zooms in on the field. */
+@media (max-width:600px){.code{padding:8px;font-size:13px}.code textarea{font-size:16px}}
 
 /* What can be pointed at */
 .spot{position:relative;border:0;background:none;text-align:left;border-radius:3px;padding:6px 8px;min-height:32px}

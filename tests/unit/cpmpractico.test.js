@@ -1,19 +1,56 @@
-// cpmpractico: the pieces of code, the cases with mistakes and what comes next. The Java itself is compiled apart.
+// cpmpractico: the lines of code, the cases with mistakes and what comes next. The Java itself is compiled apart.
 import { expect, test } from 'vitest';
-import { BLOCKS, PIECES } from '../../src/routes/cpmpractico/pieces.js';
+import { BLOCKS, LINES, PIECES } from '../../src/routes/cpmpractico/pieces.js';
+import { matches, plain, rowsOf } from '../../src/routes/cpmpractico/match.js';
 import { CASES, grade, spotsOf } from '../../src/routes/cpmpractico/faults.js';
 import { graded, round, stateOf, today } from '../../src/routes/cpmpractico/schedule.js';
 
-test('pieces: one id each, a block that exists, balanced code and something to tick', () => {
-	const ids = [...PIECES, ...CASES].map((x) => x.id);
+test('pieces: one id each, a block that exists, balanced code and lines that are in it once', () => {
+	const ids = [...LINES, ...CASES].map((x) => x.id);
 	expect(new Set(ids).size).toBe(ids.length);
 	for (const [b] of BLOCKS) expect(PIECES.filter((p) => p.block === b).length, b).toBeGreaterThan(1);
 	for (const p of PIECES) {
 		expect(BLOCKS.map(([b]) => b), p.id).toContain(p.block);
-		expect(p.checks.length, p.id).toBeGreaterThan(1);
 		for (const [a, b] of ['()', '{}', '[]']) expect(p.code.split(a).length, p.id + a).toBe(p.code.split(b).length);
-		expect(p.code.split('\n').every((l) => l.length <= 72), p.id + ': fits without scrolling').toBe(true);
+		const code = p.code.split('\n').map((l) => l.trim());
+		for (const l of p.lines) for (const x of [l.text, ...l.hide]) expect(code.filter((y) => y === x), `${p.id}: ${x}`).toHaveLength(1);
 	}
+});
+
+test('lines: the blank is one row, and neither the goal nor the rest of the code gives it away', () => {
+	for (const l of LINES) {
+		const rows = rowsOf(l);
+		expect(rows.filter((r) => r.gap), l.id).toHaveLength(1);
+		expect(rows.filter((r) => r.hidden), l.id).toHaveLength(l.hide.length);
+		expect(plain(l.goal), l.id).not.toContain(plain(l.text));
+	}
+});
+
+test('lines: the solution and the other answers are right; another line of the code or nothing is not', () => {
+	for (const l of LINES) {
+		for (const x of [l.text, ...l.also]) expect(matches(l, x), `${l.id}: ${x}`).toBe(true);
+		for (const r of rowsOf(l)) if (!r.gap) expect(matches(l, r.text), `${l.id}: ${r.text}`).toBe(false);
+		expect(matches(l, ''), l.id).toBe(false);
+	}
+});
+
+test('what does not change the code is let through, and what does is not', () => {
+	const on = (text, answer) => matches({ text, also: [] }, answer);
+	expect(on("bt.setMnemonic('A');", '  this.bt.setMnemonic( KeyEvent.VK_A )')).toBe(true);
+	expect(on("bt.setMnemonic('A');", 'bt.setMnemonic(‘A’);')).toBe(true);
+	expect(on('bt.addActionListener(e -> salir());', 'bt.addActionListener((evt) -> { salir(); });')).toBe(true);
+	expect(on('s.addChangeListener(e -> {', 's.addChangeListener(ev -> {')).toBe(true);
+	expect(on('if (a == b)', 'if(a==b){')).toBe(true);
+	expect(on("bt.setMnemonic('A');", "bt.setMnemonic('B');")).toBe(false);
+	expect(on('setResizable(false);', 'setresizable(false);')).toBe(false);
+	expect(on('setLocationRelativeTo(null);', 'setLocationRelativeTo(this);')).toBe(false);
+	expect(on('KeyEvent.VK_DELETE', 'KeyEvent.VK_D')).toBe(false);
+});
+
+test('a round of lines goes through the blocks before repeating a piece', () => {
+	const first = round(LINES, {}, 100, 10);
+	expect(new Set(first.map((l) => l.block)).size).toBe(BLOCKS.length);
+	expect(new Set(first.map((l) => l.piece.id)).size).toBe(10);
 });
 
 test('cases: several mistakes, some parts that are fine, and one key per part', () => {

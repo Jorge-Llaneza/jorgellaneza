@@ -27,12 +27,12 @@
 
 <Head
   title={tr('CPM · Examen práctico')}
-  description={tr('Para el segundo parcial práctico de Comunicación Persona-Máquina (Uniovi): código Swing para escribir de memoria y ventanas con fallos que señalar.')}
+  description={tr('Para el segundo parcial práctico de Comunicación Persona-Máquina (Uniovi): líneas de código Swing que completar y ventanas con fallos que señalar.')}
   themeColor={{ light: '#f5f6fa', dark: '#10131b' }}
   robots="noindex, nofollow"
   installable
   fonts="IBM+Plex+Sans:wght@400;600;700|IBM+Plex+Mono:wght@400;600"
-  og={{ title: tr('CPM · Examen práctico'), description: tr('Escribe Swing de memoria y encuentra los fallos de cada ventana.') }}
+  og={{ title: tr('CPM · Examen práctico'), description: tr('Completa líneas de Swing y encuentra los fallos de cada ventana.') }}
 />
 <Styles {css} />
 <svelte:window onhashchange={() => { if (ready) app.nav.sync(); }} />

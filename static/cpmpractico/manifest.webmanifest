@@ -1,7 +1,7 @@
 {
   "name": "CPM · Examen práctico",
   "short_name": "CPM PL",
-  "description": "Examen práctico de Comunicación Persona-Máquina (Uniovi): Swing de memoria y ventanas con fallos.",
+  "description": "Examen práctico de Comunicación Persona-Máquina (Uniovi): líneas de Swing que completar y ventanas con fallos.",
   "lang": "es",
   "start_url": "/cpmpractico/",
   "scope": "/cpmpractico/",

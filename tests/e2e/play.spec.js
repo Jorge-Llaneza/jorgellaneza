@@ -8,7 +8,7 @@ import { Q_L0 } from '../../src/routes/com/data-l0.js';
 import { Q_L1 } from '../../src/routes/com/data-l1.js';
 import { Q0 } from '../../src/routes/cpmfinal/data0.js';
 import { CASES, spotsOf } from '../../src/routes/cpmpractico/faults.js';
-import { PIECES } from '../../src/routes/cpmpractico/pieces.js';
+import { LINES } from '../../src/routes/cpmpractico/pieces.js';
 import { Q1 } from '../../src/lib/study/cpm/data1.js';
 import { Q2 } from '../../src/lib/study/cpm/data2.js';
 import { databases } from '../fake-firestore.js';
@@ -41,7 +41,7 @@ for (const [path, key, list, word] of [['verbos', 'verben-v1', VERBOS, '.sign-wo
 	expect((await saved(page, key)).xp).toBe(xp);
 });
 
-test('cpmpractico: a piece of code, a case with mistakes, and what is saved', async ({ page }) => {
+test('cpmpractico: lines of code, a case with mistakes, and what is saved', async ({ page }) => {
 	await open(page, '/cpmpractico/');
 	await until(() => page.locator('#go-faults').click({ timeout: 1000 }), page.locator('.spot').first());
 	await expect(page).toHaveURL(/#\/fallos$/);
@@ -65,23 +65,33 @@ test('cpmpractico: a piece of code, a case with mistakes, and what is saved', as
 	await page.locator('.home-link').click();
 	await page.locator('.blocks button').nth(6).click();
 	await expect(page).toHaveURL(/#\/piezas\/ayuda$/);
-	const block = PIECES.filter((p) => p.block === 'ayuda');
-	for (const p of block) {
-		await expect(page.locator('.solution')).toHaveCount(0);
-		await page.locator('textarea').fill('HelpSet hs;');
-		await page.reload();
-		await expect(page.locator('textarea')).toHaveValue('HelpSet hs;');
-		await page.locator('#reveal').click();
-		await expect(page.locator('.solution')).toHaveText(p.code);
-		await expect(page.locator('.solution')).toBeFocused();
-		for (const box of await page.locator('input[type=checkbox]').all()) await box.check();
-		await page.locator('#next').click();
+	const block = LINES.filter((l) => l.block === 'ayuda'), line = page.locator('#line');
+	// Wrong, then taken as right; given up; and the rest as in the solution.
+	await expect(line).toBeFocused();
+	await line.press('Enter');
+	await line.fill('algo();');
+	await page.reload();
+	await expect(line).toHaveValue('algo();');
+	await line.press('Enter');
+	await expect(page.locator('.row.wrong')).toHaveText(block[0].text);
+	await page.locator('#accept').click();
+	await expect(page.locator('.row.right')).toBeVisible();
+	await page.locator('#next').click();
+	await page.locator('#check').click();
+	await expect(page.locator('.verdict')).toContainText(block[1].why);
+	await page.locator('#next').click();
+	for (const l of block.slice(2)) {
+		await expect(page.locator('h1')).toHaveText(l.goal);
+		await line.fill(l.text);
+		await line.press('Enter');
+		await expect(page.locator('.row.right')).toHaveText(l.text);
+		await page.locator('#next').press('Enter');
 	}
-	await expect(page.locator('h1')).toContainText(`${block.length} de ${block.length}`);
+	await expect(page.locator('h1')).toContainText(`${block.length - 1} de ${block.length}`);
 	await page.locator('#to-menu').click();
 	await expect(page).toHaveURL(/\/cpmpractico\/$/);
 	await page.reload();
-	await expect(page.locator('.blocks li').nth(6)).toContainText(`Bien: ${block.length} de ${block.length}`);
+	await expect(page.locator('.blocks li').nth(6)).toContainText(`Bien: ${block.length - 1} de ${block.length}`);
 	await expect(page.locator('section > .strip .failed'), 'the case that went wrong').toHaveCount(1);
 });
 

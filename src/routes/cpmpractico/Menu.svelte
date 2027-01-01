@@ -2,7 +2,7 @@
   import { EXAM } from './app.svelte.js';
   import { focus } from './focus.js';
   import { CASES } from './faults.js';
-  import { BLOCKS, PIECES } from './pieces.js';
+  import { BLOCKS, LINES } from './pieces.js';
   import { today } from './schedule.js';
   import Strip from './Strip.svelte';
   import { tr } from './i18n.js';
@@ -19,16 +19,16 @@
 </p>
 
 <section aria-labelledby="t-pieces">
-  <h2 id="t-pieces">{tr('Escribir de memoria')}</h2>
-  <p>{tr('Lees lo que pide el enunciado, escribes el código sin mirar y lo comparas con la solución.')}</p>
-  <button class="main" id="go-pieces" disabled={!ready} onclick={() => app.open('piezas')}>{pieces ? tr('Seguir la ronda: pieza {at} de {total}', pieces) : tr('Ronda de 6 piezas')}</button>
+  <h2 id="t-pieces">{tr('Escribir la línea que falta')}</h2>
+  <p>{tr('Ves un componente con una línea en blanco y lo que tiene que conseguir. La escribes de memoria y la app la corrige.')}</p>
+  <button class="main" id="go-pieces" disabled={!ready} onclick={() => app.open('piezas')}>{pieces ? tr('Seguir la ronda: línea {at} de {total}', pieces) : tr('Ronda de 10 líneas')}</button>
   <p class="muted">{tr('O un bloque entero:')}</p>
   <ul class="blocks">
     {#each BLOCKS as [id, name] (id)}
       <li>
         <button disabled={!ready} onclick={() => app.open('piezas/' + id)}>
           <span>{name}</span>
-          <Strip {app} items={PIECES.filter((p) => p.block === id)} />
+          <Strip {app} items={LINES.filter((l) => l.block === id)} />
         </button>
       </li>
     {/each}
