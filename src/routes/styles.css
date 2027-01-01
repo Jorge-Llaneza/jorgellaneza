@@ -173,3 +173,6 @@ footer a:hover { color: #fff; }
   .dock .status { padding: 0 6px 6px; font-size: 0.85rem; line-height: 1.3; }
   .backup > div:not(.actions), .account p:not(.status), footer { padding: 0 6px; }
 }
+/* The other way to sign in: a link within the text under the row, not one more button in it. */
+.dock .by-email { display: inline; width: auto; height: auto; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.dock .by-email.by-email.by-email.by-email:is(:hover, :focus-visible) { background: none; color: var(--accent-2-hi); }

@@ -54,7 +54,7 @@
   <div>
     <h2 id="backup-title">{tr('Your progress')}</h2>
     <p>{copied
-      ? tr('The German games, Notes and the exam apps are copied to your Google account. A game open on two devices at once keeps whichever saved last. The other tools keep their progress in this browser only; download a copy to move it.')
+      ? tr('The German games, Notes and the exam apps are copied to your account. A game open on two devices at once keeps whichever saved last. The other tools keep their progress in this browser only; download a copy to move it.')
       : tr('Scores, streaks and settings from the study tools are kept in this browser only. Download a copy to move them to another device or browser, then load it there.')}</p>
     <p class="kept">
       {#if kept === 'yes'}<b>{tr('Kept until you clear it.')}</b> {tr('This browser has agreed not to delete it on its own.')}

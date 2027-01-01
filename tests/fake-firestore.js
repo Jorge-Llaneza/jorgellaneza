@@ -15,7 +15,7 @@ export async function signInWithPopup() {
 }`;
 
 /** A Firestore with what kv.js uses of it. */
-export function firestore({ docs = {}, refuse = false } = {}) {
+export function firestore({ docs = {}, refuse = false, users = {} } = {}) {
 	const s = () => new Date().toISOString();
 	const versions = {}; // updateTime of each document
 	let clock = 0;
@@ -23,6 +23,8 @@ export function firestore({ docs = {}, refuse = false } = {}) {
 	const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 	return {
 		docs,
+		users, // { email: { password, verified } }, and `emails`, what has been sent
+		emails: [],
 		async route(r) {
 			const q = r.request(), url = q.url();
 			const json = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
@@ -30,6 +32,15 @@ export function firestore({ docs = {}, refuse = false } = {}) {
 			if (url.includes('firebase-app.js')) return r.fulfill({ headers: cors, contentType: 'text/javascript', body: APP });
 			if (url.includes('firebase-auth.js')) return r.fulfill({ headers: cors, contentType: 'text/javascript', body: AUTH });
 			if (url.includes('securetoken')) return json(200, { id_token: 'id2', refresh_token: 'r2', expires_in: '3600' });
+			if (url.includes('identitytoolkit')) {
+				const { email, password, idToken, requestType } = q.postDataJSON(), no = (message) => json(400, { error: { message } });
+				const session = (e) => json(200, { localId: 'u-' + e, email: e, idToken: 'token ' + e, refreshToken: 'r-' + e, expiresIn: '3600' });
+				if (url.includes(':signUp')) { if (users[email]) return no('EMAIL_EXISTS'); users[email] = { password, verified: false }; return session(email); }
+				if (url.includes(':signInWithPassword')) return users[email]?.password === password ? session(email) : no('INVALID_LOGIN_CREDENTIALS');
+				if (url.includes(':lookup')) return json(200, { users: [{ emailVerified: users[idToken.slice(6)].verified }] });
+				this.emails.push([requestType, email ?? idToken.slice(6)]);
+				return json(200, {});
+			}
 			if (!url.includes('firestore.googleapis.com')) return r.abort();
 			const body = q.postDataJSON(), auth = q.headers().authorization;
 			if (url.endsWith(':runQuery')) {

@@ -59,7 +59,7 @@ export default {
   noExams: "You have not taken any yet. Once you have seen half the bank, take one every few days.",
   goToExam: "Go to Mock exam",
   howItWorks: "How it works",
-  progressSaved: (options) => `Progress is saved in this browser and, if you sign in with Google, in your account, so it follows you to every device. Shortcuts: <span class="kbd">1</span>–<span class="kbd">${options}</span> pick an option, <span class="kbd">Q</span> <span class="kbd">W</span> <span class="kbd">E</span> set how sure you are, <span class="kbd">Enter</span> moves on and <span class="kbd">Space</span> flips a flashcard.`,
+  progressSaved: (options) => `Progress is saved in this browser and, if you sign in, in your account, so it follows you to every device. Shortcuts: <span class="kbd">1</span>–<span class="kbd">${options}</span> pick an option, <span class="kbd">Q</span> <span class="kbd">W</span> <span class="kbd">E</span> set how sure you are, <span class="kbd">Enter</span> moves on and <span class="kbd">Space</span> flips a flashcard.`,
   reset: "Delete all progress",
   resetSure: "Sure? Click again to delete everything",
   calibrateMore: "Mark how sure you are on every question: after about 10 “Unsure” answers you will know whether answering them in the exam pays off.",
@@ -187,11 +187,12 @@ export default {
 
   // Aviso de inicio de sesión
   close: "Close",
-  syncBar: "<b>Your progress is only saved in this browser.</b> Sign in with Google to keep it on your phone and your computer, and to not lose it if the browser clears its data.",
+  syncBar: "<b>Your progress is only saved in this browser.</b> Sign in to keep it on your phone and your computer, and to not lose it if the browser clears its data.",
   signIn: "Sign in with Google",
+  signInEmail: "Use email and password",
   hideWeek: "Hide for a week",
   syncDenied: "<b>Signed in, but the server refused this account.</b> Your progress stays in this browser.",
-  yourAccount: "your Google account",
+  yourAccount: "your account",
   signedIn: (who) => `<b>Signed in as ${who}.</b> Your progress now follows you to every device you sign in on.`,
   popupBlocked: "The browser blocked the sign-in window. Allow popups for jorgellaneza.es and try again.",
   signInFailed: "Could not sign in:",

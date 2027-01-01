@@ -9,7 +9,7 @@
 // It also asks for persistent storage (see `persisted` below).
 //
 // Optional sync: once FIREBASE below is filled in and the user signs in with Google
-// (KV.account.signIn(), offered on the root page), the keys in SYNCED (the German games,
+// (KV.account.signIn()) or with an email and a password (emailSignIn), offered on the root page, the keys in SYNCED (the German games,
 // music/notes, music/escalas, music/session, music/canto, com, cpm2, cpmfinal, ed and cpmpractico) are mirrored to Firestore under users/{uid}/kv/{key}. When two devices have
 // changed the same key, merge.js joins both. Every other key stays on this device, and the other apps
 // never touch the network. IndexedDB stays what the apps read from, so everything still
@@ -24,7 +24,7 @@ function createKV() {
   let db = null;
 
   // Firebase project for sync: Project settings > General > Your apps > Web app. These values
-  // are public by design; the Firestore rules let any signed-in Google account sync, keep each
+  // are public by design; the Firestore rules let any signed-in account with a verified email sync, keep each
   // user to their own documents, and only accept the keys in SYNCED (keep both lists in step);
   // those rules are in firestore.rules at the repo root. Publish them before adding a key here:
   // npx firebase-tools deploy --only firestore:rules
@@ -431,12 +431,56 @@ function createKV() {
     if (!sdk) return loadSdk().then(signIn);
     return sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider()).then(async ({ user }) => {
       const r = await user.getIdTokenResult();
-      meta.auth = { uid: user.uid, email: user.email || "", refresh: user.refreshToken, token: r.token, exp: Date.parse(r.expirationTime) };
-      meta.since = 0;
-      await ownBases(user.uid);
-      await metaPut([["auth", meta.auth], ["since", undefined]]);
-      await sync(true);
+      await begin({ uid: user.uid, email: user.email || "", refresh: user.refreshToken, token: r.token, exp: Date.parse(r.expirationTime) });
     });
+  }
+
+  async function begin(session) {
+    meta.auth = session;
+    meta.since = 0;
+    await ownBases(session.uid);
+    await metaPut([["auth", meta.auth], ["since", undefined]]);
+    await sync(true);
+  }
+
+  // ---- Email and password ----
+  // Plain REST, without the SDK. The session only begins once the address is verified: until then
+  // the Firestore rules refuse the account, so nothing of it is kept here.
+  async function identity(method, body) {
+    const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:" + method + "?key=" + FIREBASE.apiKey, {
+      method: "POST",
+      // The language of the emails; Firebase has no Asturian.
+      headers: { "Content-Type": "application/json", "X-Firebase-Locale": document.documentElement.lang === "en" ? "en" : "es" },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const message = (j.error && j.error.message) || String(r.status);
+      throw Object.assign(new Error(message), { code: message.split(" ")[0] }); // "WEAK_PASSWORD : Password should…"
+    }
+    return j;
+  }
+
+  /** Resolves to null once signed in, or to { check, resend } if the address is still to be verified. */
+  async function emailAccount(method, email, password) {
+    if (!meta.db) throw new Error("This browser is blocking storage.");
+    const j = await identity(method, { email, password, returnSecureToken: true });
+    const session = { uid: j.localId, email: j.email || email, refresh: j.refreshToken, token: j.idToken, exp: Date.now() + Number(j.expiresIn) * 1000 };
+    const verified = async () => {
+      const { users } = await identity("lookup", { idToken: session.token });
+      return !!(users && users[0] && users[0].emailVerified);
+    };
+    if (method !== "signUp" && await verified()) { await begin(session); return null; }
+    return {
+      resend: () => identity("sendOobCode", { requestType: "VERIFY_EMAIL", idToken: session.token }),
+      /** True, and signed in, if the address has been verified. */
+      async check() {
+        if (!await verified()) return false;
+        // The token in hand still says it isn't, and the rules go by the token: get another.
+        await begin({ ...session, token: "", exp: 0 });
+        return true;
+      },
+    };
   }
 
   async function signOut() {
@@ -559,7 +603,7 @@ function createKV() {
       Object.keys(data).forEach((k) => cache.set(k, String(data[k])));
       touch([...keys]);
     },
-    // Google sign-in and Firestore sync. state: "off" (not set up or no storage),
+    // Sign-in and Firestore sync. state: "off" (not set up or no storage),
     // "signedout", "syncing", "ok", "offline", "denied" (signed in, but the Firestore rules
     // don't let this account sync, so everything stays on this device) or "error" (see
     // error). Every change fires a "kv-account" event on window.
@@ -572,6 +616,11 @@ function createKV() {
       // Load the sign-in code ahead of the click, so the popup isn't blocked.
       prepare() { if (meta.db && !meta.auth) loadSdk().catch(() => {}); },
       signIn,
+      emailSignIn: (email, password) => emailAccount("signInWithPassword", email, password),
+      emailSignUp: (email, password) => emailAccount("signUp", email, password),
+      // Resolves the same whether or not there is such an account: who has one is nobody's business.
+      resetPassword: (email) => identity("sendOobCode", { requestType: "PASSWORD_RESET", email })
+        .catch((e) => { if (e.code !== "EMAIL_NOT_FOUND") throw e; }),
       signOut,
       sync: () => sync(false),
     },

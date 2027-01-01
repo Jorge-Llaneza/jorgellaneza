@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import LangSwitch from '#lib/components/LangSwitch.svelte';
   import { account } from '#lib/account.js';
+  import EmailDialog from '#lib/sync/EmailDialog.svelte';
   import Head from '#lib/components/Head.svelte';
   import Styles from '#lib/components/Styles.svelte';
   import { onReady } from '#lib/ready.js';
@@ -13,6 +14,7 @@
   import css from './styles.css?inline';
   import { tr } from './i18n.js';
 
+  let byEmail = $state(false);
   onReady(() => { account.prepare(); });
 
   // The next exam and how far it is, worked out in the browser: the page is built once.
@@ -63,7 +65,7 @@
 
     <!-- One row of buttons at the foot of the first screen; what they do is explained below it. -->
     <div class="dock">
-      <Account />
+      <Account onemail={() => (byEmail = true)} />
       <Backup />
       <a class="github" href="https://github.com/Jorge-Llaneza"><DockIcon name="github" /><span class="label">{tr('My GitHub')}</span></a>
     </div>
@@ -75,3 +77,5 @@
       <a href="https://github.com/Jorge-Llaneza/jorgellaneza">{tr('Source on GitHub')} <span aria-hidden="true">&rarr;</span></a>
     </footer>
   </div>
+
+<EmailDialog bind:open={byEmail} />

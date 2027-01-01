@@ -13,6 +13,8 @@
     : account.state === 'error' ? tr('Last sync failed: ') + account.error
     : account.lastSync ? tr('Synced at ') + time(account.lastSync) + '.' : '');
 
+  /** `onemail`: opens the dialog, which the page keeps out of the row of buttons. */
+  let { onemail } = $props();
   let busy = $state(false);
   let status = $state.raw({ text: '', kind: '' });
   const say = (text, kind = '') => { status = { text, kind }; };
@@ -42,16 +44,16 @@
 </script>
 
 {#if account.state !== 'off'}
-  <section class={['account', { signedin: signedIn }]} id="account" aria-label={tr('Google account')}>
+  <section class={['account', { signedin: signedIn }]} id="account" aria-label={tr('Account')}>
     <div>
       {#if !signedIn}
         <p class="lead">{tr('Keep your progress on every device')}</p>
-        <p>{tr('Sign in with Google and the German games, Notes and the exam apps pick up where you left off on any phone or computer. Without it, progress stays in this browser only.')}</p>
+        <p>{tr('Sign in and the German games, Notes and the exam apps pick up where you left off on any phone or computer. Without it, progress stays in this browser only.')} <button type="button" class="by-email" onclick={onemail}>{tr('Use email and password')}</button></p>
       {:else if denied}
-        <p class="lead">{tr('{a} can\'t sync yet', { a: account.email || tr('This Google account') })}</p>
+        <p class="lead">{tr('{a} can\'t sync yet', { a: account.email || tr('This account') })}</p>
         <p>{tr('The account is signed in, but the server refused it, so nothing was copied and your progress stays in this browser.')}</p>
       {:else}
-        <p class="lead">{tr('Signed in as {a}', { a: account.email || tr('your Google account') })}</p>
+        <p class="lead">{tr('Signed in as {a}', { a: account.email || tr('your account') })}</p>
         <p>{tr('The German games, Notes and the exam apps follow you to every device you sign in on. {progress}', { progress })}</p>
       {/if}
     </div>

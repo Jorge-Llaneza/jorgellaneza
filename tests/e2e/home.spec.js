@@ -20,7 +20,7 @@ for (const [width, height] of [[1366, 650], [1920, 950], [820, 1100], [390, 700]
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		// So does the row of buttons, and any message above it.
 		const bottom = (what) => page.locator(what).evaluateAll((all) => Math.max(...all.map((e) => e.getBoundingClientRect().bottom)));
-		if (width > 360) expect(await bottom('.dock button, .github')).toBeLessThanOrEqual(height);
+		if (width > 360) expect(await bottom('.dock button:not(.by-email), .github')).toBeLessThanOrEqual(height);
 		await page.locator('#data-download').click();
 		await expect(page.locator('#data-status')).toContainText({ en: 'Nothing saved', es: 'nada guardado', ast: 'nada guardao' }[lang], { ignoreCase: true });
 		expect(await bottom('#data-status')).toBeLessThanOrEqual(height);

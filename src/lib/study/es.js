@@ -59,7 +59,7 @@ export default {
   noExams: "Aún no has hecho ninguno. Cuando hayas visto medio banco, haz uno al día.",
   goToExam: "Ir a Simulacro",
   howItWorks: "Cómo funciona",
-  progressSaved: (options) => `El progreso se guarda en este navegador y, si inicias sesión con Google, en tu cuenta, así que te sigue a cualquier dispositivo. Atajos: <span class="kbd">1</span>–<span class="kbd">${options}</span> eligen opción, <span class="kbd">Q</span> <span class="kbd">W</span> <span class="kbd">E</span> marcan la seguridad, <span class="kbd">Enter</span> avanza y <span class="kbd">Espacio</span> gira una flashcard.`,
+  progressSaved: (options) => `El progreso se guarda en este navegador y, si inicias sesión, en tu cuenta, así que te sigue a cualquier dispositivo. Atajos: <span class="kbd">1</span>–<span class="kbd">${options}</span> eligen opción, <span class="kbd">Q</span> <span class="kbd">W</span> <span class="kbd">E</span> marcan la seguridad, <span class="kbd">Enter</span> avanza y <span class="kbd">Espacio</span> gira una flashcard.`,
   reset: "Borrar todo el progreso",
   resetSure: "¿Seguro? Pulsa otra vez para borrarlo todo",
   calibrateMore: "Marca tu seguridad en cada pregunta: con unas 10 respuestas «Dudo» sabrás si te conviene contestar las dudosas en el examen.",
@@ -187,11 +187,12 @@ export default {
 
   // Aviso de inicio de sesión
   close: "Cerrar",
-  syncBar: "<b>Tu progreso solo se guarda en este navegador.</b> Inicia sesión con Google para tenerlo en el móvil y en el ordenador, y no perderlo si el navegador borra sus datos.",
+  syncBar: "<b>Tu progreso solo se guarda en este navegador.</b> Inicia sesión para tenerlo en el móvil y en el ordenador, y no perderlo si el navegador borra sus datos.",
   signIn: "Iniciar sesión con Google",
+  signInEmail: "Usar correo y contraseña",
   hideWeek: "Ocultar una semana",
   syncDenied: "<b>Sesión iniciada, pero el servidor ha rechazado esta cuenta.</b> Tu progreso sigue en este navegador.",
-  yourAccount: "tu cuenta de Google",
+  yourAccount: "tu cuenta",
   signedIn: (who) => `<b>Sesión iniciada como ${who}.</b> Tu progreso te sigue a cualquier dispositivo donde inicies sesión.`,
   popupBlocked: "El navegador ha bloqueado la ventana de inicio de sesión. Permite las ventanas emergentes de jorgellaneza.es y vuelve a probar.",
   signInFailed: "No se ha podido iniciar sesión:",

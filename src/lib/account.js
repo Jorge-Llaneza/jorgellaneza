@@ -16,6 +16,9 @@ export const account = {
   get lastSync() { return read('lastSync', 0); },
   prepare: () => KV.account.prepare(),
   signIn: () => KV.account.signIn(),
+  emailSignIn: (email, password) => KV.account.emailSignIn(email, password),
+  emailSignUp: (email, password) => KV.account.emailSignUp(email, password),
+  resetPassword: (email) => KV.account.resetPassword(email),
   signOut: () => KV.account.signOut(),
   sync: () => KV.account.sync()
 };

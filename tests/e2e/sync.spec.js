@@ -59,13 +59,53 @@ test('the exam menus warn that progress can be lost until one signs in, and then
 	const notice = page.getByRole('region', { name: 'You could lose your progress' });
 	for (const path of ['/cpmpractico/', '/ed/', '/examenes/']) { await open(page, NEW + path); await expect(notice, path).toBeVisible(); }
 	await page.evaluate(() => { window.name = 'blocked'; });
-	await notice.getByRole('button').click();
+	await notice.getByRole('button', { name: 'Google' }).click();
 	await expect(notice.getByRole('status')).toContainText('blocked');
 	await page.evaluate(() => { window.name = ''; });
-	await notice.getByRole('button').click();
+	await notice.getByRole('button', { name: 'Google' }).click();
 	await expect(page.locator('.synced')).toContainText('test@example.com');
 	await expect(notice).toHaveCount(0);
 	await expect.poll(() => Object.keys(fake.docs).sort(), 'the rounds left halfway stay here').toEqual(['cpm-practico-v1', 'ed-v1']);
+});
+test('an account with email and password: nothing goes up until the address is verified', async ({ browser }) => {
+	const fake = firestore(), page = await device(browser, fake), dialog = page.getByRole('dialog');
+	const button = (name) => dialog.getByRole('button', { name, exact: true });
+	await page.getByRole('button', { name: 'Use email and password' }).click();
+	await button('I have no account: create one').click();
+	await dialog.getByLabel('Email').fill('new@example.com');
+	await dialog.getByLabel('Password').fill('a long enough one');
+	await button('Create the account').click();
+	await expect(dialog).toContainText('Open the link we sent to new@example.com');
+	await expect(dialog.getByRole('status')).toContainText('Email sent');
+	expect(fake.emails).toEqual([['VERIFY_EMAIL', 'new@example.com']]);
+	await button('It is verified').click();
+	await expect(dialog.getByRole('status')).toContainText('not verified yet');
+	expect([Object.keys(fake.docs), (await databases(page))['jorgellaneza-sync'].auth]).toEqual([[], undefined]);
+	fake.users['new@example.com'].verified = true;
+	await button('It is verified').click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.locator('#account')).toContainText('Signed in as new@example.com');
+	await expect.poll(() => Object.keys(fake.docs).sort()).toEqual(['com-logica-v1', 'verben-v1']);
+});
+test('signing in with email: a wrong password, a forgotten one, and the right one', async ({ browser }) => {
+	const fake = firestore({ users: { 'a@example.com': { password: 'the right one', verified: true } } });
+	const page = await device(browser, fake), dialog = page.getByRole('dialog');
+	await page.goto(NEW + '/examenes/');
+	await page.getByRole('button', { name: 'Use email and password' }).click();
+	await dialog.getByLabel('Email').fill('a@example.com');
+	await dialog.getByLabel('Password').fill('another one');
+	await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(dialog.getByRole('status')).toContainText('is wrong');
+	await dialog.getByRole('button', { name: 'I forgot the password' }).click();
+	await dialog.getByRole('button', { name: 'Send the link' }).click();
+	await expect(dialog).toContainText('If there is an account with a@example.com');
+	expect(fake.emails).toEqual([['PASSWORD_RESET', 'a@example.com']]);
+	await dialog.getByRole('button', { name: 'Back to signing in' }).click();
+	await dialog.getByLabel('Password').fill('the right one');
+	await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page.locator('.synced')).toContainText('a@example.com');
+	await page.goto(NEW + '/');
+	await expect(page.locator('#sync-out'), 'the session is kept').toBeVisible();
 });
 test('if the server refuses the account, it says so and nothing is lost', async ({ browser }) => {
 	const page = await device(browser, firestore({ refuse: true }));
