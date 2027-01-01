@@ -107,6 +107,8 @@ describe('polyrhythms', () => {
 		expect(who('3:2')).toBe('0RL 2R 3L 4R');
 		expect(who('4:3')).toBe('0RL 3R 4L 6R 8L 9R');
 		expect(who('g3+3+2|2')).toBe('0RL 2L 3R 4L 6RL');
+		// Eighths with a syncopation in the middle: the right hand leaves out the third beat.
+		expect(who('g2+2+2+1+2+1+2+2+2|4')).toBe('0RL 2R 4RL 6R 7R 8L 9R 10R 12RL 14R');
 		for (const bad of ['', '0:2', '17:2', '3:2+2', 'g0|2', 'x']) expect(parse(bad), bad).toBe(null);
 	});
 	test('every rhythm of the route can be read, and its goal is faster than its start', () => {

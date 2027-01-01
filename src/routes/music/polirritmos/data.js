@@ -5,6 +5,7 @@ import { tr } from './i18n.js';
 export const TEMPO = {
   '3:2': [60, 170], '2:3': [90, 255], '4:3': [60, 300], '3:4': [80, 360],
   'g3+3+2|4': [50, 100], 'g3+3+2+2+2|3': [70, 140], 'g3+3+3+3+4|4': [70, 130],
+  'g2+2+2+1+2+1+2+2+2|4': [50, 100],
   'g3+3+4+2+4|4': [70, 105], 'g3+3+4+2+4|4~8': [70, 105], 'g3+4+3+2+4|4': [70, 105],
   'g2+2+1+2+2+2+1|3': [57, 120], 'g2+2+1+2+2+2+1|4': [43, 90],
   '5:2': [50, 140], '5:3': [50, 160], '5:4': [55, 150], '4:5': [70, 190],
@@ -46,6 +47,7 @@ export const ROUTE = [
       { id: 'g3+3+2|4', name: tr('Tresillo cubano'), where: tr('La habanera, el reguetón y la primera mitad de la clave de son. El segundo y el tercer golpe caen fuera del pulso.') },
       { id: 'g3+3+2+2+2|3', name: tr('Sesquiáltera'), where: tr('Dos grupos de tres y tres de dos: «America», de West Side Story, y medio folclore latinoamericano.') },
       { id: 'g3+3+3+3+4|4', name: tr('Grupos de tres sobre el cuatro'), where: tr('Cinco golpes sobre cuatro tiempos: ragtime, rock y pop. El último grupo se alarga para cuadrar el compás.') },
+      { id: 'g2+2+2+1+2+1+2+2+2|4', name: tr('Corcheas con síncopa'), where: tr('Un 4/4 de corcheas que se adelanta una semicorchea en el centro. En el tercer pulso la derecha calla y solo suena la izquierda.') },
       { id: 'g3+3+4+2+4|4', name: tr('Clave de son 3-2'), where: tr('Dos compases de 2/4 que ordenan toda la salsa.') },
       { id: 'g3+3+4+2+4|4~8', name: tr('Clave de son 2-3'), where: tr('La misma clave empezando por el compás de dos golpes. El uno queda vacío.') },
       { id: 'g3+4+3+2+4|4', name: tr('Clave de rumba 3-2'), where: tr('Como la de son, con el tercer golpe una semicorchea más tarde.') },

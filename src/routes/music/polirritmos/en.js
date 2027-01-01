@@ -85,6 +85,8 @@ export default {
   'Dos grupos de tres y tres de dos: «America», de West Side Story, y medio folclore latinoamericano.': 'Two groups of three and three of two: “America”, from West Side Story, and half of Latin American folk music.',
   'Grupos de tres sobre el cuatro': 'Groups of three over four',
   'Cinco golpes sobre cuatro tiempos: ragtime, rock y pop. El último grupo se alarga para cuadrar el compás.': 'Five hits over four beats: ragtime, rock and pop. The last group is stretched to square the bar.',
+  'Corcheas con síncopa': 'Syncopated eighths',
+  'Un 4/4 de corcheas que se adelanta una semicorchea en el centro. En el tercer pulso la derecha calla y solo suena la izquierda.': 'A 4/4 of eighths that jumps ahead by a sixteenth in the middle. On the third pulse the right hand is silent and only the left sounds.',
   'Clave de son 3-2': 'Son clave 3-2',
   'Dos compases de 2/4 que ordenan toda la salsa.': 'Two bars of 2/4 that keep all of salsa in order.',
   'Clave de son 2-3': 'Son clave 2-3',
