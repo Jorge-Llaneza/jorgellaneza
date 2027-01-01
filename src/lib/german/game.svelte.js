@@ -366,6 +366,7 @@ export class Game {
     if (this.finish()) record = true;
     this.checkAchievements(true);
     this.save();
+    KV?.flush();
 
     const total = R.correct + R.wrong;
     const [title, sub] = this.headlineOf(record, total ? R.correct / total : 0);

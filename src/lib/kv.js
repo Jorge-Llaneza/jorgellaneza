@@ -10,11 +10,12 @@
 //
 // Optional sync: once FIREBASE below is filled in and the user signs in with Google
 // (KV.account.signIn(), offered on the root page), the keys in SYNCED (the German games,
-// music/notes, music/escalas, music/session, music/canto, com, cpm2 and cpmfinal) are mirrored to Firestore under users/{uid}/kv/{key} and merged across devices, the
-// newest write of each key winning. Every other key stays on this device, and the other apps
+// music/notes, music/escalas, music/session, music/canto, com, cpm2 and cpmfinal) are mirrored to Firestore under users/{uid}/kv/{key}. When two devices have
+// changed the same key, merge.js joins both. Every other key stays on this device, and the other apps
 // never touch the network. IndexedDB stays what the apps read from, so everything still
 // works offline.
 import { browser } from '$app/environment';
+import { merge } from './merge.js';
 
 function createKV() {
   const DB_NAME = "jorgellaneza";
@@ -95,9 +96,16 @@ function createKV() {
   // ---- Sync ----
   // For each key we remember when it last changed (t, ms since epoch) and whether Firestore
   // still lacks that change (d). This lives in a second database so backups never see it,
-  // along with the session ("auth") and the server time of the last pull ("since").
-  const meta = { db: null, auth: null, since: 0, stamps: new Map() };
+  // along with the session ("auth"), the server time of the last pull ("since") and, for each key:
+  //   "b:" base: the last version this device and Firestore had in common { t, v, u: its updateTime there }.
+  //        It tells what each side has changed since.
+  //   "p:" sent: the version on its way up { t, v }. If the answer got lost, it may have arrived all the same.
+  // "uid" is whose account the bases are from.
+  const meta = { db: null, auth: null, since: 0, uid: null, stamps: new Map(), bases: new Map(), sent: new Map() };
   const read = new Set(); // keys this page has read or written: a remote change to one means reloading
+  // For keys that a pull has changed under a running app: the value the app last knew. Until the page
+  // reloads, what it saves comes from there, so it is joined to what has arrived instead of covering it.
+  const behind = new Map();
   const account = { state: "off", error: "", lastSync: 0 };
   let started = false;
   const DOCS = "https://firestore.googleapis.com/v1/projects/" + FIREBASE.projectId + "/databases/(default)/documents";
@@ -113,8 +121,34 @@ function createKV() {
     keys.forEach((k, i) => {
       if (k === "auth") meta.auth = vals[i];
       else if (k === "since") meta.since = vals[i];
+      else if (k === "uid") meta.uid = vals[i];
       else if (k.startsWith("t:")) meta.stamps.set(k.slice(2), vals[i]);
+      else if (k.startsWith("b:")) meta.bases.set(k.slice(2), vals[i]);
+      else if (k.startsWith("p:")) meta.sent.set(k.slice(2), vals[i]);
     });
+    if (meta.auth) await ownBases(meta.auth.uid);
+  }
+
+  const valueOf = (k) => (cache.has(k) ? String(cache.get(k)) : null);
+
+  // Bases are worth something only for the account they come from.
+  async function ownBases(uid) {
+    if (meta.uid === uid) return;
+    const puts = [["uid", uid], ["since", undefined]];
+    for (const [name, map] of [["b:", meta.bases], ["p:", meta.sent]]) {
+      map.forEach((_, k) => puts.push([name + k, undefined]));
+      map.clear();
+    }
+    // Synced before there were bases: what had nothing left to send is what Firestore had.
+    if (!meta.uid && meta.since) meta.stamps.forEach((m, k) => {
+      if (m.d || !SYNCED.has(k)) return;
+      const b = { t: m.t, v: valueOf(k) };
+      meta.bases.set(k, b);
+      puts.push(["b:" + k, b]);
+    });
+    meta.uid = uid;
+    meta.since = 0;
+    await metaPut(puts);
   }
 
   // entries: [key, value] pairs; an undefined value deletes the key.
@@ -144,12 +178,18 @@ function createKV() {
     schedule();
   }
 
-  // At most one sync every 10 s while the user keeps changing things; leaving the page sends
-  // whatever is still pending.
+  // At most one sync a minute while the user keeps changing things; the end of a round (flush) and
+  // leaving the page send whatever is still pending.
   let timer = 0;
   function schedule() {
     if (!meta.auth || timer) return;
-    timer = setTimeout(() => { timer = 0; sync(false); }, 10000);
+    timer = setTimeout(() => { timer = 0; sync(false); }, 60000);
+  }
+  function flush() {
+    if (!timer) return Promise.resolve();
+    clearTimeout(timer);
+    timer = 0;
+    return sync(false);
   }
 
   // Firestore document ids can't contain "/" and a few other shapes; odd keys go hex-encoded.
@@ -204,53 +244,64 @@ function createKV() {
     return j;
   }
 
-  // Fetch what changed in Firestore since the last pull (everything when full) and merge it.
-  // Returns the keys whose value changed here.
+  // Look for what changed in Firestore since the last pull (everything when full) and merge it.
+  // First only which version of each key there is: the values, which can be 100 KB, come down
+  // just for the versions this device doesn't have.
   async function pull(full) {
-    const q = { from: [{ collectionId: "kv" }] };
+    const q = { select: { fields: [{ fieldPath: "k" }, { fieldPath: "t" }] }, from: [{ collectionId: "kv" }] };
     if (!full && meta.since) {
-      // A minute of overlap covers writes stamped just before the last read; merging a
-      // document twice is harmless.
+      // A minute of overlap covers writes stamped just before the last read; seeing a
+      // version twice is harmless.
       q.where = { fieldFilter: { field: { fieldPath: "s" }, op: "GREATER_THAN",
         value: { timestampValue: new Date(meta.since - 60000).toISOString() } } };
     }
     const rows = await api(DOCS + "/users/" + meta.auth.uid + ":runQuery", { structuredQuery: q })
       // The rules refuse even reading: this account is not on the list of those who may sync.
       .catch((e) => { if (e.status === 403) e.denied = true; throw e; });
-    const seen = new Set(), changed = [], stamps = [], puts = [], dels = [];
+    const seen = new Set(), wanted = [], metas = [], puts = [], dels = [];
     let since = meta.since;
     rows.forEach((row) => {
       if (row.readTime) since = Math.max(since, ms(row.readTime));
       const f = row.document && row.document.fields;
-      if (!f || !f.k) return;
-      const k = f.k.stringValue;
-      if (!SYNCED.has(k)) return;
+      if (!f || !f.k || !SYNCED.has(f.k.stringValue)) return;
+      const k = f.k.stringValue, base = meta.bases.get(k), u = row.document.updateTime;
+      seen.add(k);
+      if (!base || base.t !== Number(f.t && f.t.integerValue) || (base.u && base.u !== u)) wanted.push(k);
+      else if (!base.u) { base.u = u; metas.push(["b:" + k, base]); }
+    });
+    const docs = wanted.length
+      ? await api(DOCS + ":batchGet", { documents: wanted.map((k) => NAME + "/users/" + meta.auth.uid + "/kv/" + docId(k)) })
+      : [];
+    // No waiting from here to the writes below: the app may save something at any time.
+    docs.forEach(({ found }) => {
+      if (!found || !found.fields.k) return;
+      const f = found.fields, k = f.k.stringValue;
       const t = Number(f.t && f.t.integerValue) || 0;
       const v = f.v && "stringValue" in f.v ? f.v.stringValue : null;
-      const local = meta.stamps.get(k) || { t: 0, d: 0 };
-      seen.add(k);
-      if (t < local.t) {
-        // Ours is newer: make sure it goes up.
-        if (!local.d) { local.d = 1; meta.stamps.set(k, local); stamps.push(["t:" + k, local]); }
-        return;
+      const local = meta.stamps.get(k) || { t: 0, d: 0 }, mine = valueOf(k);
+      const sent = meta.sent.get(k);
+      const old = sent && sent.v === v ? sent : meta.bases.get(k);
+      // With nothing of ours to send there is nothing to join. Without a base it may be progress that never went up.
+      const out = old && !local.d ? v : merge(k, old ? old.v : null, mine, v, local.t >= t);
+      if (out !== mine) {
+        if (started && read.has(k) && !behind.has(k)) behind.set(k, mine);
+        if (out === null) { cache.delete(k); dels.push(k); } else { cache.set(k, out); puts.push([k, out]); }
       }
-      const cur = cache.has(k) ? String(cache.get(k)) : null;
-      if (v !== cur) {
-        if (v === null) { cache.delete(k); dels.push(k); } else { cache.set(k, v); puts.push([k, v]); }
-        changed.push(k);
-      }
-      const m = { t, d: 0 };
+      const base = { t, v, u: found.updateTime };
+      const m = out === v ? { t, d: 0 } : { t: Math.max(Date.now(), t + 1, local.t), d: 1 };
+      meta.bases.set(k, base);
+      meta.sent.delete(k);
       meta.stamps.set(k, m);
-      stamps.push(["t:" + k, m]);
+      metas.push(["b:" + k, base], ["p:" + k, undefined], ["t:" + k, m]);
     });
     if (full) {
       // Whatever only this device has goes up.
       cache.forEach((v, k) => {
         if (seen.has(k) || !SYNCED.has(k)) return;
-        const m = meta.stamps.get(k) || { t: 0 };
-        m.d = 1;
+        const m = { ...(meta.stamps.get(k) || { t: Date.now() }), d: 1 };
         meta.stamps.set(k, m);
-        stamps.push(["t:" + k, m]);
+        meta.bases.delete(k);
+        metas.push(["t:" + k, m], ["b:" + k, undefined]);
       });
     }
     await tx("readwrite", (s) => {
@@ -258,24 +309,21 @@ function createKV() {
       dels.forEach((k) => s.delete(k));
     });
     meta.since = since;
-    await metaPut(stamps.concat([["since", since]]));
-    return changed;
+    await metaPut(metas.concat([["since", since]]));
   }
 
-  // Send up to 400 pending keys in one commit (a removed key goes up as v: null).
-  // Resolves to true if more are left.
+  // Send the pending keys in one commit (a removed key goes up as v: null). Each goes on condition
+  // that Firestore still has the version it was merged with; if not, all of it is refused.
   async function push(keepalive) {
     const sent = [], writes = [];
-    let more = false;
     meta.stamps.forEach((m, k) => {
       if (!m.d || !SYNCED.has(k)) return;
-      if (writes.length >= 400) { more = true; return; }
-      const v = cache.has(k) ? String(cache.get(k)) : null;
+      const v = valueOf(k), base = meta.bases.get(k);
       if (v !== null && v.length * 3 > MAX && new Blob([v]).size > MAX) {
         console.warn("kv.js: " + k + " is over 1 MB and stays on this device only.");
         return;
       }
-      sent.push([k, m.t]);
+      sent.push([k, { t: m.t, v }]);
       writes.push({
         update: {
           name: NAME + "/users/" + meta.auth.uid + "/kv/" + docId(k),
@@ -286,37 +334,45 @@ function createKV() {
           },
         },
         updateTransforms: [{ fieldPath: "s", setToServerValue: "REQUEST_TIME" }],
+        currentDocument: base && base.u ? { updateTime: base.u } : { exists: false },
       });
     });
-    if (!writes.length) return false;
-    await api(DOCS + ":commit", { writes }, keepalive);
+    if (!writes.length) return;
+    sent.forEach(([k, x]) => meta.sent.set(k, x));
+    // Not waited for: when the page is closing there may be no time.
+    metaPut(sent.map(([k, x]) => ["p:" + k, x])).catch(() => {});
+    const { writeResults = [] } = await api(DOCS + ":commit", { writes }, keepalive);
     const done = [];
-    sent.forEach(([k, t]) => {
-      const m = meta.stamps.get(k);
-      if (m && m.t === t) { m.d = 0; done.push(["t:" + k, m]); }
+    sent.forEach(([k, x], i) => {
+      const m = meta.stamps.get(k), old = meta.bases.get(k);
+      if (old && old.t >= x.t) return; // a pull has seen it arrive already
+      const base = { ...x, u: writeResults[i] && writeResults[i].updateTime };
+      meta.bases.set(k, base);
+      done.push(["b:" + k, base]);
+      if (meta.sent.get(k) === x) { meta.sent.delete(k); done.push(["p:" + k, undefined]); }
+      if (m && m.t === x.t) { m.d = 0; done.push(["t:" + k, m]); }
     });
     await metaPut(done);
-    return more;
   }
+
+  // What Firestore answers when another device got there first: not that version any more (400),
+  // it exists already (409), it doesn't any more (404), or older than what it has (403, the rules).
+  const OVERTAKEN = [400, 403, 404, 409];
 
   async function syncOnce(full) {
     setState("syncing");
     try {
-      let changed = await pull(full || !meta.since);
-      try {
-        while (await push());
-      } catch (e) {
-        // The rules refuse writes older than what Firestore has: another device got there
-        // first. Take its changes and send the rest.
-        if (e.status !== 403) throw e;
-        changed = changed.concat(await pull(false));
-        while (await push());
+      await pull(full || !meta.since);
+      for (let tries = 3; ; tries--) {
+        try { await push(); break; } catch (e) {
+          if (!OVERTAKEN.includes(e.status) || !tries) throw e;
+          await pull(true); // joins the other's changes; then ours go again
+        }
       }
       account.lastSync = Date.now();
       setState("ok");
-      // The app already read the old value into memory and would write it back over the
-      // new one, so start it again on the merged data.
-      if (started && changed.some((k) => read.has(k))) location.reload();
+      // The app already read the old value into memory: start it again on the merged data.
+      if (started && behind.size) location.reload();
     } catch (e) {
       if (!meta.auth) return;
       setState(e && e.denied ? "denied" : navigator.onLine === false ? "offline" : "error",
@@ -371,6 +427,7 @@ function createKV() {
       const r = await user.getIdTokenResult();
       meta.auth = { uid: user.uid, email: user.email || "", refresh: user.refreshToken, token: r.token, exp: Date.parse(r.expirationTime) };
       meta.since = 0;
+      await ownBases(user.uid);
       await metaPut([["auth", meta.auth], ["since", undefined]]);
       await sync(true);
     });
@@ -418,6 +475,7 @@ function createKV() {
   async function prepare() {
     started = false;
     read.clear();
+    behind.clear();
     await loaded;
     if (!syncs()) setState("off");
     else if (db) {
@@ -432,10 +490,7 @@ function createKV() {
   // Leaving an app without unloading the page: what was waiting its turn goes up now.
   function leave() {
     enteredAt = null;
-    if (!timer) return;
-    clearTimeout(timer);
-    timer = 0;
-    sync(false);
+    flush();
   }
 
   // Ask the browser not to evict the database under storage pressure (and, in Safari,
@@ -453,6 +508,8 @@ function createKV() {
   return {
     enter,
     leave,
+    // For the end of a round: what is waiting its turn to sync goes up now.
+    flush,
     // false when IndexedDB is unavailable and data only lives for this visit
     get persistent() { return !!db; },
     // Resolves to true once the browser has agreed to keep the data
@@ -464,12 +521,18 @@ function createKV() {
     setItem(k, v) {
       v = String(v);
       read.add(k);
+      if (behind.has(k)) {
+        const known = behind.get(k);
+        behind.set(k, v);
+        v = merge(k, known, v, valueOf(k), true);
+      }
       const same = cache.get(k) === v;
       cache.set(k, v);
       tx("readwrite", (s) => s.put(v, k)).catch(() => {});
       if (!same) touch([k]);
     },
     removeItem(k) {
+      if (behind.has(k)) behind.set(k, null);
       const had = cache.delete(k);
       tx("readwrite", (s) => s.delete(k)).catch(() => {});
       if (had) touch([k]);
@@ -486,6 +549,7 @@ function createKV() {
         Object.keys(data).forEach((k) => s.put(String(data[k]), k));
       });
       cache.clear();
+      behind.clear();
       Object.keys(data).forEach((k) => cache.set(k, String(data[k])));
       touch([...keys]);
     },

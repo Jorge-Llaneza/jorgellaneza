@@ -316,6 +316,7 @@ export class Practice {
       if (history.length > HISTORY_MAX) history.splice(0, history.length - HISTORY_MAX);
     }
     this.save();
+    KV?.flush();
     this.awake.off();
     this.showInMediaKeys();
     window.scrollTo(0, 0);

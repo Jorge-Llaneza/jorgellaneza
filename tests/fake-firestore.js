@@ -17,6 +17,9 @@ export async function signInWithPopup() {
 /** A Firestore with what kv.js uses of it. */
 export function firestore({ docs = {}, refuse = false } = {}) {
 	const s = () => new Date().toISOString();
+	const versions = {}; // updateTime of each document
+	let clock = 0;
+	const doc = (k, only) => ({ name: 'x/kv/' + k, updateTime: versions[k] ??= 'v' + ++clock, fields: only ? Object.fromEntries(only.map((n) => [n, docs[k][n]])) : docs[k] });
 	const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 	return {
 		docs,
@@ -31,13 +34,19 @@ export function firestore({ docs = {}, refuse = false } = {}) {
 			const body = q.postDataJSON(), auth = q.headers().authorization;
 			if (url.endsWith(':runQuery')) {
 				if (refuse) return json(403, { error: { message: 'denied' } });
-				return json(200, [...Object.values(docs).map((fields) => ({ document: { fields }, readTime: s() })), { readTime: s() }]);
+				return json(200, [...Object.keys(docs).map((k) => ({ document: doc(k, body.structuredQuery.select?.fields.map((x) => x.fieldPath)), readTime: s() })), { readTime: s() }]);
+			}
+			if (url.endsWith(':batchGet')) return json(200, body.documents.map((n) => n.split('/').at(-1)).map((k) => (docs[k] ? { found: doc(k), readTime: s() } : { missing: k, readTime: s() })));
+			for (const { update, currentDocument: now } of body.writes) {
+				const k = update.fields.k.stringValue;
+				if (now?.exists === false ? docs[k] : now?.updateTime && now.updateTime !== versions[k]) return json(400, { error: { message: 'the stored version does not match' } });
 			}
 			for (const w of body.writes) {
 				const f = w.update.fields, k = f.k.stringValue;
 				docs[k] = { ...f, s: { timestampValue: s() } };
+				versions[k] = 'v' + ++clock;
 			}
-			return json(200, {});
+			return json(200, { writeResults: body.writes.map((w) => ({ updateTime: versions[w.update.fields.k.stringValue] })) });
 		}
 	};
 }

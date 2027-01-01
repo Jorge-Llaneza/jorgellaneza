@@ -36,6 +36,20 @@ test('progress made on one device is there on the other, and playing on goes up 
 	await expect(b.locator('#sync-status')).toContainText('Signed out');
 	expect(await saved(b, 'com-logica-v1'), 'signing out keeps the progress').toBe(DATA['com-logica-v1']);
 });
+test('what two devices had before signing in is joined, and the app shows it', async ({ browser }) => {
+	const now = Date.now(), game = (xp, card) => ({ 'verben-v1': JSON.stringify({ xp, mastery: { [card]: { m: 5, s: now, t: now } } }) });
+	const fake = firestore(), a = await device(browser, fake, game(40, '0:esde')), b = await device(browser, fake, game(30, '1:esde'));
+	await signIn(a);
+	await expect.poll(() => !!fake.docs['verben-v1']).toBe(true);
+	await signIn(b);
+	const cards = (text) => { const { xp, mastery } = JSON.parse(text ?? '{}'); return [xp, Object.keys(mastery ?? {}).sort()]; };
+	const joined = [40, ['0:esde', '1:esde']];
+	await expect.poll(() => cards(fake.docs['verben-v1'].v.stringValue)).toEqual(joined);
+	await expect.poll(async () => cards(await saved(b, 'verben-v1'))).toEqual(joined);
+	await open(a, NEW + '/aleman/verbos/');
+	await expect.poll(async () => cards(await saved(a, 'verben-v1'))).toEqual(joined);
+	await expect(a.locator('.collection .tile').nth(1).locator('.meter i.on')).toHaveCount(5);
+});
 test('if the server refuses the account, it says so and nothing is lost', async ({ browser }) => {
 	const page = await device(browser, firestore({ refuse: true }));
 	await signIn(page, 'refused');

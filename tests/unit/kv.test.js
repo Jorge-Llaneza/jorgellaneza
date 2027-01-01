@@ -12,20 +12,39 @@ const K = 'verben-v1';
 
 /** What kv.js uses of Firestore. A commit goes in whole or not at all, as in the real one. */
 function firestore() {
-	const f = { docs: {}, commits: 0, down: false };
+	// `before`: runs once, just before the next commit arrives. `lost`: commits arrive, but their answers don't.
+	const f = { docs: {}, commits: 0, values: 0, down: false, before: null, lost: false };
+	let clock = 0;
+	const answer = (status, body) => ({ ok: status < 400, status, json: async () => structuredClone(body) });
+	const refuse = (status, message) => answer(status, { error: { message } });
+	const doc = (k, only) => {
+		const { updateTime, ...fields } = f.docs[k];
+		if (!only || only.includes('v')) f.values++;
+		return { name: 'x/kv/' + k, updateTime, fields: only ? Object.fromEntries(only.map((n) => [n, fields[n]])) : fields };
+	};
 	f.fetch = async (url, o) => {
 		if (f.down) throw new TypeError('Failed to fetch');
-		const answer = (status, body) => ({ ok: status < 400, status, json: async () => structuredClone(body) });
-		const { structuredQuery: q, writes } = JSON.parse(o.body);
+		const { structuredQuery: q, documents, writes } = JSON.parse(o.body), readTime = new Date().toISOString();
 		if (q) {
-			const since = q.where?.fieldFilter.value.timestampValue ?? '';
-			return answer(200, [...Object.values(f.docs).filter((d) => d.s.timestampValue > since).map((fields) => ({ document: { fields }, readTime: new Date().toISOString() })), { readTime: new Date().toISOString() }]);
+			const since = q.where?.fieldFilter.value.timestampValue ?? '', only = q.select?.fields.map((x) => x.fieldPath);
+			return answer(200, [...Object.keys(f.docs).filter((k) => f.docs[k].s.timestampValue > since).map((k) => ({ document: doc(k, only), readTime })), { readTime }]);
 		}
-		const news = writes.map((w) => w.update.fields);
-		if (news.some((d) => !ALLOWED.includes(d.k.stringValue) || (f.docs[d.k.stringValue] && +d.t.integerValue <= +f.docs[d.k.stringValue].t.integerValue))) return answer(403, { error: { message: 'refused by the rules' } });
+		if (documents) return answer(200, documents.map((n) => n.split('/').at(-1)).map((k) => (f.docs[k] ? { found: doc(k), readTime } : { missing: k, readTime })));
+		const { before } = f; f.before = null; await before?.();
+		for (const { update: { fields: d }, currentDocument: now } of writes) {
+			const k = d.k.stringValue, old = f.docs[k];
+			if (now?.exists === false && old) return refuse(409, 'already exists');
+			if (now?.updateTime && now.updateTime !== old?.updateTime) return refuse(400, 'the stored version does not match');
+			if (!ALLOWED.includes(k) || (old && +d.t.integerValue <= +old.t.integerValue)) return refuse(403, 'refused by the rules');
+		}
 		f.commits++;
-		for (const d of news) f.docs[d.k.stringValue] = { ...d, s: { timestampValue: new Date().toISOString() } };
-		return answer(200, {});
+		const writeResults = writes.map(({ update: { fields: d } }) => {
+			const updateTime = 'v' + ++clock;
+			f.docs[d.k.stringValue] = { ...d, s: { timestampValue: new Date().toISOString() }, updateTime };
+			return { updateTime };
+		});
+		if (f.lost) throw new TypeError('Failed to fetch');
+		return answer(200, { writeResults });
 	};
 	f.value = (k) => f.docs[k]?.v.stringValue;
 	return f;
@@ -43,14 +62,14 @@ async function seed(idb, name, store, data) {
 const settled = () => new Promise((r) => setTimeout(r, 60));
 
 /** A browser of its own: `open()` loads the site again, with what was saved in it. */
-function device({ signedIn = true, data = {} } = {}) {
+function device({ signedIn = true, data = {}, meta = {} } = {}) {
 	const idb = new IDBFactory();
 	let ready = null;
 	return {
 		async open(path = '/aleman/verbos/') {
 			ready ??= (async () => {
 				await seed(idb, 'jorgellaneza', 'kv', data);
-				if (signedIn) await seed(idb, 'jorgellaneza-sync', 'meta', { auth: { uid: 'u1', email: 'a@example.com', refresh: 'r', token: 't', exp: Date.now() + 36e5 } });
+				if (signedIn) await seed(idb, 'jorgellaneza-sync', 'meta', { auth: { uid: 'u1', email: 'a@example.com', refresh: 'r', token: 't', exp: Date.now() + 36e5 }, ...meta });
 			})();
 			await ready;
 			vi.stubGlobal('indexedDB', idb);
@@ -163,6 +182,110 @@ describe('across devices', () => {
 		KV.setItem(K, 'last'); await KV.account.signOut();
 		expect([cloud.value(K), KV.getItem(K), KV.account.state, KV.account.email]).toEqual(['last', 'last', 'signedout', '']);
 	});
+});
+
+describe('two devices that play at once', () => {
+	const game = (xp, mastery = {}) => JSON.stringify({ xp, mastery: Object.fromEntries(Object.entries(mastery).map(([k, t]) => [k, { m: 1, s: t, t }])) });
+	const read = (text) => { const { xp, mastery } = JSON.parse(text); return [xp, Object.keys(mastery).sort().join()]; };
+	/** Two devices that have both seen 100 XP and the card a. */
+	async function pair() {
+		const [a, b] = [device(), device()];
+		const KV = await a.open(); KV.setItem(K, game(100, { a: 1 })); await KV.account.sync();
+		await b.open(); await settled();
+		return [a, b];
+	}
+	async function offline(d, value) {
+		cloud.down = true;
+		const KV = await d.open(); KV.setItem(K, value); await settled();
+		cloud.down = false;
+	}
+	test.each([['first', 0], ['last', 1]])('the one without a connection, playing %s, loses nothing', async (_, turn) => {
+		const [a, b] = await pair();
+		const steps = [() => offline(a, game(130, { a: 1, x: 2 })), async () => { const KV = await b.open(); KV.setItem(K, game(120, { a: 1, y: 3 })); await KV.account.sync(); }];
+		await steps[turn](); await settled(); await steps[1 - turn](); await settled();
+		expect(read((await a.open()).getItem(K))).toEqual([150, 'a,x,y']);
+		await settled();
+		expect(read(cloud.value(K))).toEqual([150, 'a,x,y']);
+		expect(read((await b.open()).getItem(K))).toEqual([150, 'a,x,y']);
+	});
+	test('a write that gets in between reading and sending is joined too', async () => {
+		const [a, b] = await pair();
+		const B = await b.open();
+		const A = await a.open();
+		A.setItem(K, game(130, { a: 1, x: 2 }));
+		cloud.before = async () => { B.setItem(K, game(120, { a: 1, y: 3 })); await B.account.sync(); };
+		await A.account.sync();
+		expect(A.account.state).toBe('ok');
+		expect(read(cloud.value(K))).toEqual([150, 'a,x,y']);
+	});
+	test('what arrived without our knowing is not counted twice', async () => {
+		const [a] = await pair();
+		let KV = await a.open();
+		cloud.lost = true; KV.setItem(K, game(130, { a: 1 })); await KV.account.sync(); cloud.lost = false;
+		expect(read(cloud.value(K))[0]).toBe(130);
+		KV.setItem(K, game(150, { a: 1 })); await KV.account.sync(); await settled();
+		expect(read(cloud.value(K))[0]).toBe(150);
+		expect(read((await a.open()).getItem(K))[0]).toBe(150);
+	});
+	test('an app that goes on with what it had in memory does not undo what has arrived', async () => {
+		const [a, b] = await pair();
+		const A = await a.open(); A.getItem(K); A.setItem(K, game(130, { a: 1, x: 2 }));
+		const B = await b.open(); B.setItem(K, game(120, { a: 1, y: 3 })); await B.account.sync();
+		cloud.before = () => { A.setItem(K, game(135, { a: 1, x: 2, z: 4 })); }; // one more answer, while it syncs
+		await A.account.sync(); await A.account.sync();
+		expect(read(cloud.value(K))).toEqual([155, 'a,x,y,z']);
+	});
+	test('wiping the progress on one wipes it on the other', async () => {
+		const [a, b] = await pair();
+		const KV = await a.open(); KV.setItem(K, game(0)); await KV.account.sync();
+		expect(read((await b.open()).getItem(K))).toEqual([0, '']);
+	});
+	test('a device from before, with no version in common, keeps the progress of both', async () => {
+		const [, b] = await pair();
+		const c = device({ data: { [K]: game(90, { c: 1 }) } });
+		expect(read((await c.open()).getItem(K))).toEqual([100, 'a,c']);
+		await settled();
+		expect(read((await b.open()).getItem(K))).toEqual([100, 'a,c']);
+	});
+	test('a device already in sync before there was merging takes its copy as the one in common', async () => {
+		await pair();
+		const t = +cloud.docs[K].t.integerValue;
+		const c = device({ data: { [K]: game(100, { a: 1 }) }, meta: { ['t:' + K]: { t, d: 0 }, since: Date.now() } });
+		const C = await c.open(); C.setItem(K, game(0)); await C.account.sync();
+		expect(read(cloud.value(K))).toEqual([0, '']);
+	});
+	test('another account on the same browser does not take the first one\'s version as shared', async () => {
+		const [a] = await pair();
+		const bases = { uid: 'someone else', ['b:' + K]: { t: 1, v: game(500, { q: 1 }), u: 'v0' }, ['t:' + K]: { t: 1, d: 0 } };
+		const c = device({ data: { [K]: game(500, { q: 1 }) }, meta: bases });
+		expect(read((await c.open()).getItem(K))).toEqual([500, 'a,q']);
+		expect(a).toBeTruthy();
+	});
+});
+
+test('what it has sent does not come down again', async () => {
+	const KV = await device().open();
+	KV.setItem(K, '{"xp":1}'); await KV.account.sync();
+	for (let xp = 2; xp < 6; xp++) { KV.setItem(K, JSON.stringify({ xp })); await KV.account.sync(); }
+	expect([cloud.commits, cloud.values]).toEqual([5, 0]);
+});
+test('while playing it syncs once a minute, and at the end of a round', async () => {
+	const KV = await device().open();
+	await settled();
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	try {
+		const { fetch } = cloud; let calls = 0;
+		cloud.fetch = (...x) => { calls++; return fetch(...x); };
+		vi.stubGlobal('fetch', cloud.fetch);
+		KV.setItem(K, '{"xp":1}'); vi.advanceTimersByTime(59000);
+		expect(calls).toBe(0);
+		vi.advanceTimersByTime(1000); await KV.account.sync();
+		expect(cloud.value(K)).toBe('{"xp":1}');
+		KV.setItem(K, '{"xp":2}'); await KV.flush();
+		expect(cloud.value(K)).toBe('{"xp":2}');
+		calls = 0; await KV.flush();
+		expect(calls, 'nothing new').toBe(0);
+	} finally { vi.useRealTimers(); }
 });
 
 test('an app inside the session uses the session\'s data, and leaving it is not leaving the session', async () => {

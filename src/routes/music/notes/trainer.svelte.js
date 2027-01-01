@@ -167,6 +167,7 @@ export class Trainer {
     const record = end.attempts >= 5 && (!prev || end.npm > prev);
     if (record) best[round.bestKey] = end.npm;
     this.save();
+    KV?.flush();
     this.result = { ...end, prev, record, inPlay: round.inPlay };
     this.round = null;
     window.scrollTo(0, 0);

@@ -67,7 +67,7 @@ export class Store {
     Object.assign(this.settings, { lo: Math.min(lo, hi), hi: Math.max(lo, hi), voice, ranged: true });
     this.save();
   }
-  addRound(r) { this.history = [...this.history, r].slice(-HISTORY_MAX); this.save(); }
+  addRound(r) { this.history = [...this.history, r].slice(-HISTORY_MAX); this.save(); KV?.flush(); }
   forget() { this.history = []; this.save(); }
   /** Minutes sung today. */
   get today() {

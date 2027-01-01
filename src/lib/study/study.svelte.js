@@ -1,4 +1,5 @@
 import { account } from '#lib/account.js';
+import KV from '#lib/kv.js';
 import { pick, shuffled } from '#lib/random.js';
 import { Answer, cardsWithIds, DAY, HOUR, MIN, Session, StudyBase, translateBank, withIds } from './base.svelte.js';
 
@@ -171,7 +172,7 @@ export class Study extends StudyBase {
   }
   nextQuestion() {
     const P = this.session;
-    if (P.i + 1 >= P.items.length) { this.show('sessionEnd', 'practice'); return; }
+    if (P.i + 1 >= P.items.length) { this.show('sessionEnd', 'practice'); KV?.flush(); return; }
     this.askNext(P.i + 1);
     window.scrollTo(0, 0);
   }
@@ -207,6 +208,7 @@ export class Study extends StudyBase {
       if (!round.requeued.has(c.id)) { round.requeued.add(c.id); round.cards = round.cards.toSpliced(Math.min(round.cards.length, round.i + 5), 0, c); }
     } else if (r === 1) { st.box = Math.max(1, st.box); st.due = now + this.capByExam(DAY); }
     else { st.box = Math.min(6, Math.max(2, st.box + 1)); st.due = now + this.capByExam(STEP[st.box]); }
+    st.last = now; // which answer counts when two devices have one (#lib/merge.js)
     round.next();
     this.touchDay();
     this.save();
@@ -258,6 +260,7 @@ export class Study extends StudyBase {
     E.result = { right, wrong, blank, pts, n, grade, altGrade, hasFlags, per, res };
     this.show('examEnd', 'exam');
     this.touchDay();
+    KV?.flush();
     window.scrollTo(0, 0);
   }
 
