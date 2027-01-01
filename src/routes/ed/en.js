@@ -1,4 +1,5 @@
 export default {
+  'Exámenes': 'Exams',
   'Complejidad de un código': 'Complexity of a piece of code',
   'El orden de cada fragmento': 'The order of each fragment',
   'Algoritmo de Dijkstra': 'Dijkstra’s algorithm',

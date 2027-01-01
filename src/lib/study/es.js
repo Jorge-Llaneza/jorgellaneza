@@ -1,6 +1,7 @@
 /** Textos en español de las apps de estudio. */
 export default {
   // Cabecera
+  exams: "Exámenes",
   streakTitle: "Días seguidos estudiando",
   themeTitle: "Cambiar tema claro/oscuro",
   theme: "Cambiar tema",

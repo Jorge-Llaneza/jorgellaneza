@@ -61,10 +61,16 @@ export default {
   'Five ways to find out which finger is lying.': 'Cinco maneras de averiguar qué dedo miente.',
   'German': 'Alemán',
   'Five games, three genders, no mercy from the dative.': 'Cinco juegos, tres géneros y un dativo sin piedad.',
-  '482 questions, and a −1 for guessing.': '482 preguntas, y un −1 por adivinar.',
-  'COM · Logic': 'COM · Lógica',
-  'Proofs with holes in them, on purpose.': 'Demostraciones con agujeros, a propósito.',
   'Race a MIPS64 pipeline, run Dijkstra by hand.': 'Compite con un cauce MIPS64 y haz Dijkstra a mano.',
   'Perreo duro for the Infofiesta.': 'Perreo duro en la infofiesta.',
-  'The studio behind La Compiladita and Súbeme el Voltaje.': 'El estudio detrás de La Compiladita y Súbeme el Voltaje.'
+  'The studio behind La Compiladita and Súbeme el Voltaje.': 'El estudio detrás de La Compiladita y Súbeme el Voltaje.',
+  'Exams': 'Exámenes',
+  'Four subjects, ranked by how soon they hurt.': 'Cuatro asignaturas, por orden de cuándo van a doler.',
+  'CPM practical': 'CPM práctico',
+  'Data Structures': 'Estructuras de Datos',
+  'CPM theory': 'CPM teoría',
+  'Logic': 'Lógica',
+  '{exam} is today.': '{exam} es hoy.',
+  '{exam} is tomorrow.': '{exam} es mañana.',
+  '{exam} in {n} days.': '{exam} en {n} días.'
 };

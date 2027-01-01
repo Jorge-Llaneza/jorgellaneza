@@ -1,6 +1,7 @@
 /** English texts of the study apps (same keys as es.js). */
 export default {
   // Cabecera
+  exams: "Exams",
   streakTitle: "Days in a row studying",
   themeTitle: "Switch light/dark theme",
   theme: "Switch theme",

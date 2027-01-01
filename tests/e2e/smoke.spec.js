@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import { expect, MOVED, open, PAGES, test } from './site.js';
 
+/** Apps whose way back is a menu that is not the folder above them. */
+const MENU = Object.fromEntries(['/archivo/cpm-partial-exam-game/', '/com/', '/cpm2/', '/cpmfinal/', '/cpmpractico/', '/ed/'].map((p) => [p, '/examenes/']));
 /** What some page has never had. */
 const WITHOUT = { '/avldance/': ['h1'], '/sistemamayor/': ['description', 'icon'] };
 
@@ -33,7 +35,7 @@ for (const path of PAGES) test('page ' + path, async ({ page, request }) => {
 	if (path !== '/') {
 		const up = path.split('/').slice(0, -2).join('/') + '/'; // the page above it, if there is one
 		const ways = head.links.filter(here).map((u) => new URL(u).pathname);
-		expect(ways.includes('/') || ways.includes(up), 'a way back').toBe(true);
+		expect(ways.includes('/') || ways.includes(MENU[path] ?? up), 'a way back').toBe(true);
 	}
 	const wide = await page.evaluate(() => (/hidden|clip/.test(getComputedStyle(document.body).overflowX + getComputedStyle(document.documentElement).overflowX) ? 0 : document.documentElement.scrollWidth - innerWidth));
 	expect(wide, 'it does not scroll sideways on a phone').toBeLessThanOrEqual(0);
@@ -55,11 +57,11 @@ test('the root page leads to every app, by itself or through its hub', async ({ 
 	const linked = new Set(), look = ['/'];
 	for (const p of look) {
 		await open(page, p);
-		for (const l of await page.evaluate(() => [...document.querySelectorAll('a[href]')].filter((a) => a.origin === location.origin).map((a) => a.pathname))) if (!linked.has(l)) { linked.add(l); if (['/aleman/', '/music/'].includes(l)) look.push(l); }
+		for (const l of await page.evaluate(() => [...document.querySelectorAll('a[href]')].filter((a) => a.origin === location.origin).map((a) => a.pathname))) if (!linked.has(l)) { linked.add(l); if (['/aleman/', '/examenes/', '/music/'].includes(l)) look.push(l); }
 	}
 	const hidden = PAGES.filter((p) => !linked.has(p));
 	// Not listed on purpose: kept for old links, or only for who has the address (they ask search engines not to list them).
-	expect(hidden).toEqual(['/archivo/cpm-partial-exam-game/', '/cpm2/', '/cpmpractico/', '/dni/', '/dniletter/', '/ed/', '/infofiesta/', '/sistemamayor/']);
+	expect(hidden).toEqual(['/archivo/cpm-partial-exam-game/', '/cpm2/', '/dni/', '/dniletter/', '/infofiesta/', '/sistemamayor/']);
 });
 test('what GitHub Pages needs is there', () => {
 	expect(fs.readFileSync('build/CNAME', 'utf8').trim()).toBe('jorgellaneza.es');

@@ -1,4 +1,5 @@
 <script>
+  import { onMount } from 'svelte';
   import LangSwitch from '#lib/components/LangSwitch.svelte';
   import { account } from '#lib/account.js';
   import Head from '#lib/components/Head.svelte';
@@ -7,11 +8,22 @@
   import Account from './Account.svelte';
   import Backup from './Backup.svelte';
   import DockIcon from './DockIcon.svelte';
+  import { daysTo, split } from './examenes/exams.js';
   import { SITES } from './sites.js';
   import css from './styles.css?inline';
   import { tr } from './i18n.js';
 
   onReady(() => { account.prepare(); });
+
+  // The next exam and how far it is, worked out in the browser: the page is built once.
+  const EXAM_NAMES = { cpmpractico: tr('CPM practical'), ed: tr('Data Structures'), cpmfinal: tr('CPM theory'), com: tr('Logic') };
+  let countdown = $state(null);
+  onMount(() => {
+    const now = new Date(), [next] = split(now).next;
+    if (!next) return;
+    const n = daysTo(next.date, now), exam = EXAM_NAMES[next.id];
+    countdown = n === 0 ? tr('{exam} is today.', { exam }) : n === 1 ? tr('{exam} is tomorrow.', { exam }) : tr('{exam} in {n} days.', { exam, n });
+  });
 </script>
 
 {#snippet wip()}{tr('Translations are a work in progress. Leave your suggestions on')} <a href="https://github.com/Jorge-Llaneza/jorgellaneza/issues">GitHub issues</a>.{/snippet}
@@ -38,12 +50,12 @@
         <LangSwitch source="en" />
         <p class="wip">{@render wip()}</p>
       </header>
-      {#each SITES as { href, name, desc, icon } (href)}
-        <a class="tile" {href}>
+      {#each SITES as { href, name, desc, icon, wide } (href)}
+        <a class="tile" class:wide {href}>
           <svg viewBox="0 0 64 64" aria-hidden="true">{@html icon}</svg>
           <div>
             <h2><span class="mark">{name}</span></h2>
-            <p>{desc}</p>
+            <p>{wide && countdown ? countdown : desc}</p>
           </div>
         </a>
       {/each}

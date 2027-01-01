@@ -1,4 +1,5 @@
 export default {
+  'Exámenes': 'Exams',
 	'CPM · Examen práctico': 'CPM · Lab exam',
 	'Para el segundo parcial práctico de Comunicación Persona-Máquina (Uniovi): código Swing para escribir de memoria y ventanas con fallos que señalar.': 'For the second lab exam of Human-Computer Interaction (CPM, Uniovi): Swing code to write from memory and windows with mistakes to point at.',
 	'Escribe Swing de memoria y encuentra los fallos de cada ventana.': 'Write Swing from memory and find the mistakes in each window.',

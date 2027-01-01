@@ -15,7 +15,7 @@
 <svelte:document onkeydown={app.onkeydown} />
 
 <header>
-  <HomeLink />
+  <HomeLink href="/examenes/" label={T.exams} />
   <div class="hwrap">
     <div class="brand"><span class="dot" aria-hidden="true">{badge}</span>{name}</div>
     <div class="spacer"></div>

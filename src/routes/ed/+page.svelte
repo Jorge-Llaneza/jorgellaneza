@@ -33,7 +33,7 @@
 {#if app.view && app.view.name !== 'home'}
   <HomeLink href="./" label={tr('Menú de ED')} onback={app.home} />
 {:else}
-  <HomeLink />
+  <HomeLink href="/examenes/" label={tr('Exámenes')} />
 {/if}
 <noscript><p style="padding:80px 24px">{tr('Esta página necesita JavaScript.')}</p></noscript>
 <main>

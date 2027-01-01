@@ -39,7 +39,7 @@
 
 <div class="topbar">
   {#if app.screen === 'menu'}
-    <HomeLink />
+    <HomeLink href="/examenes/" label={tr('Exámenes')} />
   {:else}
     <HomeLink href="./" label={tr('CPM · Examen práctico')} onback={app.menu} />
   {/if}
