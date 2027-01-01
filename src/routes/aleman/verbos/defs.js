@@ -261,4 +261,11 @@ export const DEFS = {
   "loslösen": "etwas, das festklebt, vorsichtig abmachen",
   "sagen": "etwas mit Worten ausdrücken",
   "absenden": "einen Brief oder ein Formular auf den Weg bringen",
+  "losgehen": "beginnen, oder sich auf den Weg machen",
+  "wegwerfen": "etwas in den Müll tun",
+  "führen": "jemandem den Weg zeigen und vorangehen",
+  "reklamieren": "sich im Geschäft über eine schlechte Ware beschweren",
+  "zurückerstatten": "jemandem sein Geld wiedergeben",
+  "motivieren": "jemandem Lust machen, etwas zu tun",
+  "inspirieren": "jemandem eine neue Idee geben",
 };

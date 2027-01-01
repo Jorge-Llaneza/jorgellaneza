@@ -260,4 +260,11 @@ export const DEFS_ES = {
   "loslösen": "quitar con cuidado algo que está pegado",
   "sagen": "expresar algo con palabras",
   "absenden": "poner en camino una carta o un formulario",
+  "losgehen": "comenzar, o ponerse en camino",
+  "wegwerfen": "echar algo a la basura",
+  "führen": "enseñar el camino a alguien yendo delante",
+  "reklamieren": "quejarse en la tienda de una mercancía mala",
+  "zurückerstatten": "volver a dar a alguien su dinero",
+  "motivieren": "darle a alguien ganas de hacer algo",
+  "inspirieren": "darle a alguien una idea nueva",
 };
