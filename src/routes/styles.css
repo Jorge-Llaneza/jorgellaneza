@@ -150,6 +150,12 @@ footer a:hover { color: #fff; }
 @media (max-width: 380px) {
   .dock.dock { grid-template-columns: minmax(0, 1fr) repeat(3, 36px); gap: 0 5px; }
 }
+/* Too narrow for Google's button next to the others: it takes a row. */
+@media (max-width: 345px) {
+  .wrap.wrap:has(.gsi) { --dock: 112px; }
+  .dock.dock:has(.gsi) { grid-template-columns: repeat(3, 1fr); gap: 8px 6px; }
+  .dock .gsi { grid-column: 1 / -1; }
+}
 @media (max-width: 760px) {
   :root { --dock: 60px; }
   .wrap { padding-left: 10px; padding-right: 10px; }

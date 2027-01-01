@@ -14,8 +14,8 @@
 
 <h1>{tr('Hoja de examen')}</h1>
 <div class="row bar noprint">
-  <strong class="clock">{clock}</strong>
-  <span class="muted">{app.left ? tr('Hazlo en papel. Abre las soluciones al acabar.') : tr('Se acabó el tiempo.')}</span>
+  {#if !sheet.done}<strong class="clock">{clock}</strong>{/if}
+  <span class="muted">{sheet.done ? tr('Hoja entregada. Abre las soluciones y marca cómo te ha salido cada ejercicio.') : app.left ? tr('Hazlo en papel. Abre las soluciones al acabar.') : tr('Se acabó el tiempo.')}</span>
   <button class="btn ghost" onclick={() => window.print()}>{tr('Imprimir')}</button>
 </div>
 

@@ -97,10 +97,14 @@ test('signing in with email: a wrong password, a forgotten one, and the right on
 	await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await expect(dialog.getByRole('status')).toContainText('is wrong');
 	await dialog.getByRole('button', { name: 'I forgot the password' }).click();
-	await dialog.getByRole('button', { name: 'Send the link' }).click();
+	// The keyboard goes on from one step to the next.
+	await expect(dialog.getByRole('button', { name: 'Send the link' })).toBeFocused();
+	await page.keyboard.press('Enter');
 	await expect(dialog).toContainText('If there is an account with a@example.com');
 	expect(fake.emails).toEqual([['PASSWORD_RESET', 'a@example.com']]);
+	await expect(dialog.getByRole('heading')).toBeFocused();
 	await dialog.getByRole('button', { name: 'Back to signing in' }).click();
+	await expect(dialog.getByLabel('Password')).toBeFocused();
 	await dialog.getByLabel('Password').fill('the right one');
 	await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await expect(page.locator('.synced')).toContainText('a@example.com');

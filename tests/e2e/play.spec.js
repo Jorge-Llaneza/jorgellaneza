@@ -336,7 +336,9 @@ test('ed: a game is played to the end, a trace is filled in, and a paper is mark
 	await page.getByRole('button', { name: 'Ver la solución' }).first().click();
 	await page.getByRole('button', { name: 'Bien', exact: true }).click();
 	await page.locator('fieldset input').first().check();
+	await expect(page.locator('.clock')).toBeVisible();
 	await page.getByRole('button', { name: 'Entregar y ver la nota' }).click();
+	await expect(page.locator('.clock'), 'the clock stops').toHaveCount(0);
 	await expect(page.getByText(/Nota: .+ sobre 10/)).toBeVisible();
 	await page.reload();
 	await expect(page.getByText(/Nota: .+ sobre 10/)).toBeVisible();

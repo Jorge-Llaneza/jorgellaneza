@@ -48,7 +48,7 @@ export default {
   '. Reload any tool you have open in another tab.': '. Recarga les ferramientes que tengas abiertes n’otra pestaña.',
   'Could not write the data: ': 'Nun se pudieron escribir los datos: ',
   'Your progress': 'El to progresu',
-  'The German games, Notes and the exam apps are copied to your account. A game open on two devices at once keeps whichever saved last. The other tools keep their progress in this browser only; download a copy to move it.': 'Los xuegos d’alemán, Notes y les apps d’exámenes tán copiaos na to cuenta. Si abres un xuegu en dos dispositivos a la vez, val lo último que se guardó. Les demás ferramientes guarden el progresu namái nesti navegador; descarga una copia pa llevalu.',
+  'The German games, Notes and the exam apps are copied to your account. If you play on two devices, the progress of both is joined. The other tools keep their progress in this browser only; download a copy to move it.': 'Los xuegos d’alemán, Notes y les apps d’exámenes tán copiaos na to cuenta. Si xuegues en dos dispositivos, xúntase’l progresu de los dos. Les demás ferramientes guarden el progresu namái nesti navegador; descarga una copia pa llevalu.',
   'Scores, streaks and settings from the study tools are kept in this browser only. Download a copy to move them to another device or browser, then load it there.': 'Les puntuaciones, les series d’aciertos y los axustes de les ferramientes d’estudiu guárdense namái nesti navegador. Descarga una copia pa pasalos a otru dispositivu o navegador y cárgala ellí.',
   'Kept until you clear it.': 'Consérvase hasta que lo borres.',
   'This browser has agreed not to delete it on its own.': 'Esti navegador aceptó nun borralo pela so cuenta.',

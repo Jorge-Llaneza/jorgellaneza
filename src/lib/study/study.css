@@ -77,3 +77,5 @@ input[type=number],input[type=date],input[type=text],select{font:inherit;color:v
 .syncbar p b{color:var(--warn)}
 .syncbar .x:hover{color:var(--text)}
 .syncbar.ok p b{color:var(--ok)}
+/* The two buttons fill the row on a phone: the × goes to the corner, not to a row of its own. */
+@media (max-width:560px){.syncbar .in{position:relative}.syncbar p{padding-right:28px}.syncbar .in .x{position:absolute;top:6px;right:10px}}

@@ -37,6 +37,7 @@ export default {
   'Mal': 'Wrong',
   'Hazlo en papel. Abre las soluciones al acabar.': 'Do it on paper. Open the solutions when you finish.',
   'Se acabó el tiempo.': 'Time is up.',
+  'Hoja entregada. Abre las soluciones y marca cómo te ha salido cada ejercicio.': 'Paper handed in. Open the solutions and mark how each exercise went.',
   'Imprimir': 'Print',
   'Ocultar la solución': 'Hide the solution',
   'Ver la solución': 'Show the solution',

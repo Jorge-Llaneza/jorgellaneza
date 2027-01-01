@@ -1,4 +1,5 @@
 <script>
+  import { tick } from 'svelte';
   import { account } from '#lib/account.js';
   import { tr } from './i18n.js';
 
@@ -28,7 +29,17 @@
     TOO_MANY_ATTEMPTS_TRY_LATER: tr('Demasiados intentos seguidos. Espera unos minutos y prueba otra vez.')
   };
 
-  function go(to) { step = to; problem = ''; notice = ''; }
+  let box = null;
+  /** Another step. What was pressed goes away with the last one: the focus moves to what comes next. */
+  async function go(to) {
+    step = to;
+    problem = '';
+    notice = '';
+    await tick();
+    if (!box?.open) return;
+    const fields = [...box.querySelectorAll('input')];
+    (fields.find((f) => !f.value) ?? box.querySelector(fields.length ? '.go' : 'h2')).focus();
+  }
 
   /** Runs what a button asks for, one thing at a time, and tells what went wrong. */
   async function run(fn) {
@@ -47,6 +58,7 @@
     run(async () => {
       if (step === 'forgot') {
         await account.resetPassword(email.trim());
+        password = ''; // the old one
         go('sent');
         return;
       }
@@ -78,6 +90,7 @@
   const shown = (node) => {
     // The keys of the app underneath are not for this.
     node.addEventListener('keydown', (e) => e.stopPropagation());
+    box = node;
     node.showModal();
     return () => node.close();
   };
@@ -88,7 +101,7 @@
 
 {#if open}
   <dialog class="email-dialog" aria-labelledby="email-title" {@attach shown} onclose={closed}>
-    <h2 id="email-title">{TITLES[step]}</h2>
+    <h2 id="email-title" tabindex="-1">{TITLES[step]}</h2>
     {#if step === 'verify'}
       <p>{tr('Abre el enlace que te mandamos a {a} y vuelve aquí. Hasta entonces, tu progreso sigue solo en este navegador.', { a: email })}</p>
       <div class="row">
@@ -131,7 +144,7 @@
   /* In the colours of the page it opens on: every one names them the same. */
   .email-dialog { width: min(420px, calc(100vw - 24px)); box-sizing: border-box; margin: auto; padding: 24px; border: 1px solid var(--muted, #666); border-radius: 8px; background: var(--surface, #fff); color: var(--text, #171c2c); font-size: 1rem; text-align: left; }
   .email-dialog::backdrop { background: rgb(0 0 0 / .6); }
-  .email-dialog h2 { margin: 0 0 12px; font-size: 1.35rem; line-height: 1.2; color: inherit; }
+  .email-dialog h2 { margin: 0 0 12px; font-size: 1.35rem; line-height: 1.2; color: inherit; outline: none; }
   .email-dialog p { margin: 0 0 12px; color: inherit; font-size: 1rem; overflow-wrap: anywhere; }
   .email-dialog label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: .95rem; }
   .email-dialog input { box-sizing: border-box; width: 100%; max-width: none; min-height: 44px; padding: 8px 10px; border: 1px solid var(--muted, #666); border-radius: 6px; background: var(--bg, #fff); color: inherit; font: inherit; font-size: 16px; }

@@ -48,7 +48,7 @@ export default {
   '. Reload any tool you have open in another tab.': '. Recarga las herramientas que tengas abiertas en otra pestaña.',
   'Could not write the data: ': 'No se han podido escribir los datos: ',
   'Your progress': 'Tu progreso',
-  'The German games, Notes and the exam apps are copied to your account. A game open on two devices at once keeps whichever saved last. The other tools keep their progress in this browser only; download a copy to move it.': 'Los juegos de alemán, Notas y las apps de exámenes están copiados en tu cuenta. Si abres un juego en dos dispositivos a la vez, vale lo último que se guardó. Las demás herramientas guardan el progreso solo en este navegador; descarga una copia para llevártelo.',
+  'The German games, Notes and the exam apps are copied to your account. If you play on two devices, the progress of both is joined. The other tools keep their progress in this browser only; download a copy to move it.': 'Los juegos de alemán, Notas y las apps de exámenes están copiados en tu cuenta. Si juegas en dos dispositivos, se junta el progreso de los dos. Las demás herramientas guardan el progreso solo en este navegador; descarga una copia para llevártelo.',
   'Scores, streaks and settings from the study tools are kept in this browser only. Download a copy to move them to another device or browser, then load it there.': 'Las puntuaciones, rachas y ajustes de las herramientas de estudio se guardan solo en este navegador. Descarga una copia para pasarlos a otro dispositivo o navegador y cárgala allí.',
   'Kept until you clear it.': 'Se conserva hasta que lo borres.',
   'This browser has agreed not to delete it on its own.': 'Este navegador ha aceptado no borrarlo por su cuenta.',

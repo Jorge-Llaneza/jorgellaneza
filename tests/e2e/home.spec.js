@@ -4,6 +4,18 @@ import { expect, test } from '@playwright/test';
 import { language, NEW } from './site.js';
 import { SITES } from '../../src/routes/sites.js';
 
+test('on the narrowest phones the sign-in button is whole', async ({ page }) => {
+	await language(page, 'es');
+	for (const width of [320, 345, 346]) {
+		await page.setViewportSize({ width, height: 640 });
+		await page.goto(NEW + '/');
+		await expect(page.locator('#sync-in')).toBeVisible();
+		const [button, text] = await page.locator('#sync-in').evaluate((b) => { const r = document.createRange(); r.selectNodeContents(b); return [b, r].map((x) => x.getBoundingClientRect().width); });
+		expect(text, String(width)).toBeLessThanOrEqual(button);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+	}
+});
+
 for (const [width, height] of [[1366, 650], [1920, 950], [820, 1100], [390, 700], [360, 640]]) {
 	for (const lang of ['en', 'es', 'ast']) test(`tiles fit in ${width}x${height}, ${lang}`, async ({ page }) => {
 		await language(page, lang);
