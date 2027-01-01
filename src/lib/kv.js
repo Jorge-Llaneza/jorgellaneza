@@ -10,7 +10,7 @@
 //
 // Optional sync: once FIREBASE below is filled in and the user signs in with Google
 // (KV.account.signIn(), offered on the root page), the keys in SYNCED (the German games,
-// music/notes, music/escalas, music/session, music/canto, com, cpm2 and cpmfinal) are mirrored to Firestore under users/{uid}/kv/{key}. When two devices have
+// music/notes, music/escalas, music/session, music/canto, com, cpm2, cpmfinal, ed and cpmpractico) are mirrored to Firestore under users/{uid}/kv/{key}. When two devices have
 // changed the same key, merge.js joins both. Every other key stays on this device, and the other apps
 // never touch the network. IndexedDB stays what the apps read from, so everything still
 // works offline.
@@ -32,11 +32,12 @@ function createKV() {
   // While apiKey is empty, sync is off and nothing in this file touches the network.
   const FIREBASE = { apiKey: "AIzaSyDpQA26QJJOfMqTAPtrivbm38pTa9hC3Tk", authDomain: "jorgellaneza-es.firebaseapp.com", projectId: "jorgellaneza-es", appId: "1:1001258307299:web:d59456e2cf54275d9cbfd6" };
   const SDK = "https://www.gstatic.com/firebasejs/13.2.0/";
-  // Only these keys go to Firestore: aleman/sustantivos, aleman/verbos, aleman/worts, aleman/endungen, aleman/konjugation, music/notes, music/escalas, music/session, music/canto, com, cpm2 and cpmfinal.
-  const SYNCED = new Set(["substantive-v1", "verben-v1", "woerter-v1", "notes-trainer.v1", "com-logica-v1", "cpm-parcial2-v1", "cpm-final-v1", "endungen-v1", "music-session-v1", "escalas-v1", "canto-v1", "konjugation-v1"]);
-  // Only those apps sync, plus the root page, which has the sign-in and the backup buttons.
+  // Only these keys go to Firestore: aleman/sustantivos, aleman/verbos, aleman/worts, aleman/endungen, aleman/konjugation, music/notes, music/escalas, music/session, music/canto, com, cpm2, cpmfinal, ed and cpmpractico.
+  const SYNCED = new Set(["substantive-v1", "verben-v1", "woerter-v1", "notes-trainer.v1", "com-logica-v1", "cpm-parcial2-v1", "cpm-final-v1", "endungen-v1", "music-session-v1", "escalas-v1", "canto-v1", "konjugation-v1", "ed-v1", "cpm-practico-v1"]);
+  const KEYS = [...SYNCED].join();
+  // Only those apps sync, plus the root page, which has the sign-in and the backup buttons, and examenes/, which has the sign-in.
   // Asked each time: the visitor moves between apps without loading the page again.
-  const syncs = () => !!FIREBASE.apiKey && /^\/(index\.html)?$|^\/(aleman|music\/notes|music\/escalas|music\/session|music\/canto|com|cpm2|cpmfinal)\//.test(location.pathname);
+  const syncs = () => !!FIREBASE.apiKey && /^\/(index\.html)?$|^\/(aleman|music\/notes|music\/escalas|music\/session|music\/canto|com|cpm2|cpmfinal|ed|cpmpractico|examenes)\//.test(location.pathname);
 
   function req(r) {
     return new Promise((resolve, reject) => {
@@ -117,16 +118,21 @@ function createKV() {
     r.onupgradeneeded = () => r.result.createObjectStore("meta");
     meta.db = await req(r);
     const s = meta.db.transaction("meta", "readonly").objectStore("meta");
+    let known = "";
     const [keys, vals] = await Promise.all([req(s.getAllKeys()), req(s.getAll())]);
     keys.forEach((k, i) => {
       if (k === "auth") meta.auth = vals[i];
       else if (k === "since") meta.since = vals[i];
       else if (k === "uid") meta.uid = vals[i];
+      else if (k === "keys") known = vals[i];
       else if (k.startsWith("t:")) meta.stamps.set(k.slice(2), vals[i]);
       else if (k.startsWith("b:")) meta.bases.set(k.slice(2), vals[i]);
       else if (k.startsWith("p:")) meta.sent.set(k.slice(2), vals[i]);
     });
     if (meta.auth) await ownBases(meta.auth.uid);
+    // An app has started to sync since the last visit: look at everything again, or what is already
+    // here and what another device sent before would be passed over.
+    if (known !== KEYS) meta.since = 0;
   }
 
   const valueOf = (k) => (cache.has(k) ? String(cache.get(k)) : null);
@@ -309,7 +315,7 @@ function createKV() {
       dels.forEach((k) => s.delete(k));
     });
     meta.since = since;
-    await metaPut(metas.concat([["since", since]]));
+    await metaPut(metas.concat([["since", since], ["keys", KEYS]]));
   }
 
   // Send the pending keys in one commit (a removed key goes up as v: null). Each goes on condition

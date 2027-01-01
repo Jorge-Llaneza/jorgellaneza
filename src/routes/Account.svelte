@@ -23,7 +23,7 @@
     try {
       await account.signIn();
       if (account.state === 'denied') say(tr('Signed in, but the server refused this account. Nothing left this browser.'), 'err');
-      else if (account.state === 'ok') say(tr('Signed in. Sign in on your other devices too and the German games, Notes and COM will match.'), 'ok');
+      else if (account.state === 'ok') say(tr('Signed in. Sign in on your other devices too and the German games, Notes and the exam apps will match.'), 'ok');
     } catch (e) {
       if (e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request') return;
       say(e?.code === 'auth/popup-blocked'
@@ -46,13 +46,13 @@
     <div>
       {#if !signedIn}
         <p class="lead">{tr('Keep your progress on every device')}</p>
-        <p>{tr('Sign in with Google and the German games, Notes, COM and CPM pick up where you left off on any phone or computer. Without it, progress stays in this browser only.')}</p>
+        <p>{tr('Sign in with Google and the German games, Notes and the exam apps pick up where you left off on any phone or computer. Without it, progress stays in this browser only.')}</p>
       {:else if denied}
         <p class="lead">{tr('{a} can\'t sync yet', { a: account.email || tr('This Google account') })}</p>
         <p>{tr('The account is signed in, but the server refused it, so nothing was copied and your progress stays in this browser.')}</p>
       {:else}
         <p class="lead">{tr('Signed in as {a}', { a: account.email || tr('your Google account') })}</p>
-        <p>{tr('The German games, Notes and COM follow you to every device you sign in on. {progress}', { progress })}</p>
+        <p>{tr('The German games, Notes and the exam apps follow you to every device you sign in on. {progress}', { progress })}</p>
       {/if}
     </div>
     <div class="actions">

@@ -3,6 +3,7 @@
   import Head from '#lib/components/Head.svelte';
   import HomeLink from '#lib/components/HomeLink.svelte';
   import Styles from '#lib/components/Styles.svelte';
+  import SyncNotice from '#lib/sync/SyncNotice.svelte';
   import { localeOf } from '#lib/lang.js';
   import { dateOf, daysTo, split } from './exams.js';
   import css from './styles.css?inline';
@@ -54,4 +55,5 @@
       {#each exams.past as exam (exam.id)}<li><a href={exam.href}>{@render card(exam, null)}</a></li>{/each}
     </ul>
   {/if}
+  <SyncNotice />
 </main>

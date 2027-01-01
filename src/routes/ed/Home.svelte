@@ -1,5 +1,6 @@
 <script>
   import { decimal } from '#lib/lang.js';
+  import SyncNotice from '#lib/sync/SyncNotice.svelte';
   import Icon from './Icon.svelte';
   import { TOPICS } from './topics.js';
   import { tr } from './i18n.js';
@@ -40,3 +41,5 @@
     </li>
   {/each}
 </ul>
+
+<SyncNotice />

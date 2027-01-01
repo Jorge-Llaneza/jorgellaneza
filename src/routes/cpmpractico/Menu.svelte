@@ -1,4 +1,5 @@
 <script>
+  import SyncNotice from '#lib/sync/SyncNotice.svelte';
   import { EXAM } from './app.svelte.js';
   import { focus } from './focus.js';
   import { CASES } from './faults.js';
@@ -42,4 +43,6 @@
   <Strip {app} items={CASES} />
 </section>
 
-<p class="muted note">{tr('Lo que sale bien vuelve en 1, 2 y 4 días; lo que falla, en las próximas rondas. Los enunciados y los casos están escritos para esta app a partir de las prácticas: no son preguntas de examen. El progreso se guarda en este navegador.')}</p>
+<p class="muted note">{tr('Lo que sale bien vuelve en 1, 2 y 4 días; lo que falla, en las próximas rondas. Los enunciados y los casos están escritos para esta app a partir de las prácticas: no son preguntas de examen.')}</p>
+
+<SyncNotice />

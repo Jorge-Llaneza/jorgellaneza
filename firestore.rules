@@ -5,7 +5,7 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true;
     }
     function syncedKey(key) {
-      return key in ['substantive-v1', 'verben-v1', 'woerter-v1', 'notes-trainer.v1', 'com-logica-v1', 'cpm-parcial2-v1', 'cpm-final-v1', 'endungen-v1', 'music-session-v1', 'escalas-v1', 'canto-v1', 'konjugation-v1'];
+      return key in ['substantive-v1', 'verben-v1', 'woerter-v1', 'notes-trainer.v1', 'com-logica-v1', 'cpm-parcial2-v1', 'cpm-final-v1', 'endungen-v1', 'music-session-v1', 'escalas-v1', 'canto-v1', 'konjugation-v1', 'ed-v1', 'cpm-practico-v1'];
     }
     match /users/{uid}/kv/{key} {
       allow read: if allowed() && request.auth.uid == uid;

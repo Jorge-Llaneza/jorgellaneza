@@ -41,7 +41,7 @@
     await KV.enter();
     if (!KV.persistent) { say(tr('This browser is blocking storage (private mode?), so nothing can be loaded.'), 'err'); return; }
     const n = Object.keys(data).length;
-    const scope = account.email && account.state !== 'denied' ? tr('in this browser, and the German games, Notes and COM in ') + account.email + ',' : tr('in this browser');
+    const scope = account.email && account.state !== 'denied' ? tr('in this browser, and the German games, Notes and the exam apps in ') + account.email + ',' : tr('in this browser');
     if (!confirm(tr('Replace everything saved ') + scope + tr(' with ') + file.name + ' (' + entries(n) + tr(')? Current progress will be lost.'))) return;
     try {
       await KV.replaceAll(data);
@@ -54,7 +54,7 @@
   <div>
     <h2 id="backup-title">{tr('Your progress')}</h2>
     <p>{copied
-      ? tr('The German games, Notes and COM are copied to your Google account. A game open on two devices at once keeps whichever saved last. The other tools keep their progress in this browser only; download a copy to move it.')
+      ? tr('The German games, Notes and the exam apps are copied to your Google account. A game open on two devices at once keeps whichever saved last. The other tools keep their progress in this browser only; download a copy to move it.')
       : tr('Scores, streaks and settings from the study tools are kept in this browser only. Download a copy to move them to another device or browser, then load it there.')}</p>
     <p class="kept">
       {#if kept === 'yes'}<b>{tr('Kept until you clear it.')}</b> {tr('This browser has agreed not to delete it on its own.')}

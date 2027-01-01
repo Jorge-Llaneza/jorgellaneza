@@ -170,6 +170,20 @@ describe('across devices', () => {
 		expect(KV.account.state).toBe('off');
 		expect(fetch).not.toHaveBeenCalled();
 	});
+	test('an app that starts to sync: what was here goes up, and what another device sent earlier comes down', async () => {
+		const d = device({ data: { 'ed-v1': 'here' } });
+		await d.open();
+		expect(cloud.value('ed-v1')).toBe('here');
+		// A device that synced before the app was among the synced ones, after the other one had sent it.
+		const old = device();
+		const KV = await old.open(); KV.setItem(K, 'x'); await KV.account.sync(); await settled();
+		const r = indexedDB.open('jorgellaneza-sync', 1), db = await wait(r), t = db.transaction('meta', 'readwrite');
+		t.objectStore('meta').put('verben-v1', 'keys'); t.objectStore('meta').delete('t:ed-v1'); t.objectStore('meta').put(Date.now() + 36e5, 'since');
+		await new Promise((ok) => { t.oncomplete = ok; }); db.close();
+		const r2 = indexedDB.open('jorgellaneza', 1), db2 = await wait(r2), t2 = db2.transaction('kv', 'readwrite');
+		t2.objectStore('kv').delete('ed-v1'); await new Promise((ok) => { t2.oncomplete = ok; }); db2.close();
+		expect((await old.open('/ed/')).getItem('ed-v1')).toBe('here');
+	});
 	test('nothing is sent when nothing has changed', async () => {
 		const d = device();
 		let KV = await d.open(); KV.setItem(K, 'x'); await KV.account.sync(); await settled();

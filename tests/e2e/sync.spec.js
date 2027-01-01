@@ -50,6 +50,23 @@ test('what two devices had before signing in is joined, and the app shows it', a
 	await expect.poll(async () => cards(await saved(a, 'verben-v1'))).toEqual(joined);
 	await expect(a.locator('.collection .tile').nth(1).locator('.meter i.on')).toHaveCount(5);
 });
+test('the exam menus warn that progress can be lost until one signs in, and then it goes up', async ({ browser }) => {
+	const fake = firestore(), context = await browser.newContext();
+	await context.route((u) => u.origin !== NEW, (r) => fake.route(r));
+	await context.addInitScript(() => { if (!localStorage.__t) { localStorage.__t = 1; localStorage.setItem('ed-v1', '{"kinds":{}}'); localStorage.setItem('cpm-practico-v1', '{}'); localStorage.setItem('cpm-practico-rondas-v1', '{}'); } });
+	const page = await context.newPage();
+	await language(page, 'en');
+	const notice = page.getByRole('region', { name: 'You could lose your progress' });
+	for (const path of ['/cpmpractico/', '/ed/', '/examenes/']) { await open(page, NEW + path); await expect(notice, path).toBeVisible(); }
+	await page.evaluate(() => { window.name = 'blocked'; });
+	await notice.getByRole('button').click();
+	await expect(notice.getByRole('status')).toContainText('blocked');
+	await page.evaluate(() => { window.name = ''; });
+	await notice.getByRole('button').click();
+	await expect(page.locator('.synced')).toContainText('test@example.com');
+	await expect(notice).toHaveCount(0);
+	await expect.poll(() => Object.keys(fake.docs).sort(), 'the rounds left halfway stay here').toEqual(['cpm-practico-v1', 'ed-v1']);
+});
 test('if the server refuses the account, it says so and nothing is lost', async ({ browser }) => {
 	const page = await device(browser, firestore({ refuse: true }));
 	await signIn(page, 'refused');

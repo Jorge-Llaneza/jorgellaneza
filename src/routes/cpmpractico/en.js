@@ -97,7 +97,7 @@ export default {
 	'Una ventana o un trozo de código con errores de usabilidad, de eventos o de lógica mezclada con la interfaz. Señálalos todos, y solo esos.': 'A window or a bit of code with usability or event-handling mistakes, or logic mixed with the interface. Point at all of them, and only them.',
 	'Seguir la ronda: caso {at} de {total}': 'Continue the round: case {at} of {total}',
 	'Ronda de 6 casos': 'Round of 6 cases',
-	'Lo que sale bien vuelve en 1, 2 y 4 días; lo que falla, en las próximas rondas. Los enunciados y los casos están escritos para esta app a partir de las prácticas: no son preguntas de examen. El progreso se guarda en este navegador.': 'What you get right comes back after 1, 2 and 4 days; what you get wrong, in the next rounds. The tasks and the cases are written for this app after the labs: they are not exam questions. Your progress is saved in this browser.',
+	'Lo que sale bien vuelve en 1, 2 y 4 días; lo que falla, en las próximas rondas. Los enunciados y los casos están escritos para esta app a partir de las prácticas: no son preguntas de examen.': 'What you get right comes back after 1, 2 and 4 days; what you get wrong, in the next rounds. The tasks and the cases are written for this app after the labs: they are not exam questions.',
 	'Componente con una línea en blanco': 'Component with a blank line',
 	'Escribe aquí la línea': 'Write the line here',
 	'Comprobar': 'Check',
