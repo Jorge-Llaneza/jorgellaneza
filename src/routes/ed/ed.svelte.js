@@ -32,6 +32,7 @@ export class Ed {
 	#note(kind, score) {
 		const old = this.saved.kinds[kind];
 		this.#save({ kinds: { ...this.saved.kinds, [kind]: { n: (old?.n ?? 0) + 1, score: old ? (old.score + score) / 2 : score } } });
+		KV.flush();
 	}
 
 	get days() { return Math.max(0, Math.ceil((EXAM - this.now) / 864e5)); }
@@ -187,5 +188,5 @@ export class Ed {
 
 	pick = (i, option) => { if (!this.sheet.done) this.#sheet({ picked: { ...this.sheet.picked, [i]: option } }); };
 
-	hand = () => this.#sheet({ done: true });
+	hand = () => { this.#sheet({ done: true }); KV.flush(); };
 }

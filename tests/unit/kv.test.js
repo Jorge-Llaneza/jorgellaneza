@@ -175,14 +175,17 @@ describe('across devices', () => {
 		await d.open();
 		expect(cloud.value('ed-v1')).toBe('here');
 		// A device that synced before the app was among the synced ones, after the other one had sent it.
-		const old = device();
-		const KV = await old.open(); KV.setItem(K, 'x'); await KV.account.sync(); await settled();
-		const r = indexedDB.open('jorgellaneza-sync', 1), db = await wait(r), t = db.transaction('meta', 'readwrite');
-		t.objectStore('meta').put('verben-v1', 'keys'); t.objectStore('meta').delete('t:ed-v1'); t.objectStore('meta').put(Date.now() + 36e5, 'since');
-		await new Promise((ok) => { t.oncomplete = ok; }); db.close();
-		const r2 = indexedDB.open('jorgellaneza', 1), db2 = await wait(r2), t2 = db2.transaction('kv', 'readwrite');
-		t2.objectStore('kv').delete('ed-v1'); await new Promise((ok) => { t2.oncomplete = ok; }); db2.close();
-		expect((await old.open('/ed/')).getItem('ed-v1')).toBe('here');
+		const before = { uid: 'u1', keys: K, since: Date.now() + 36e5 };
+		expect((await device({ meta: before }).open('/ed/')).getItem('ed-v1')).toBe('here');
+	});
+	test('an app that starts to sync, with progress on both devices: neither loses its own', async () => {
+		const line = (id, on) => ({ [id]: { box: 1, due: on + 1, on, n: 1 } }), P = 'cpm-practico-v1';
+		const meta = { uid: 'u1', keys: K, since: Date.now() + 36e5 };
+		await device({ data: { [P]: JSON.stringify(line('a', 10)) }, meta }).open('/cpmpractico/');
+		const KV = await device({ data: { [P]: JSON.stringify(line('b', 11)) }, meta }).open('/cpmpractico/');
+		await settled();
+		const all = { ...line('a', 10), ...line('b', 11) };
+		expect([JSON.parse(KV.getItem(P)), JSON.parse(cloud.value(P))]).toEqual([all, all]);
 	});
 	test('nothing is sent when nothing has changed', async () => {
 		const d = device();

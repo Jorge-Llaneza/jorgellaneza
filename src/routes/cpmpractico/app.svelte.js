@@ -115,6 +115,7 @@ export class App {
 		} else {
 			this.screen = 'end';
 			this.#keep(true);
+			KV?.flush();
 		}
 		scrollTo(0, 0);
 	};

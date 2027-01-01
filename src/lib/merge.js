@@ -26,6 +26,8 @@ const lastBy = (field) => (base, mine, theirs, c) => {
   const a = mine[field] ?? 0, b = theirs[field] ?? 0;
   return a === b ? newest(base, mine, theirs, c) : a > b ? mine : theirs;
 };
+/** One of the two whole, and whoever has none takes the other's. */
+const whole = (rule) => (base, mine, theirs, c) => (mine && theirs ? rule(base, mine, theirs, c) : mine ?? theirs);
 /** Lists: what either has, in order, without what one of them has dropped. */
 const joined = (id = (x) => x) => (base, mine, theirs) => {
   const ids = (list) => new Set((list ?? []).map(id)), [b, m, t] = [base, mine, theirs].map(ids);
@@ -51,6 +53,10 @@ const RULES = {
   'notes-trainer.v1/stats.*': lastBy('last'),
   // The range goes with the voice: half of each would be neither.
   'canto-v1/settings': newest,
+  // Exam apps. Of a kind of exercise, the average of whoever has done more; of the paper being sat, the one begun last.
+  'ed-v1/kinds.*': lastBy('n'), 'ed-v1/sheet': whole(lastBy('start')),
+  // Here what is saved is the records themselves, by id.
+  'cpm-practico-v1/*': lastBy('on'),
 };
 const pattern = (path) => [path.join('.'), ...path.map((_, i) => path.with(i, '*').join('.'))];
 function ruleFor({ key, path }) {

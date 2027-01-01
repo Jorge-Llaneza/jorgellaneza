@@ -108,3 +108,33 @@ test('the music apps', () => {
 	expect(both('music-session-v1', { run: run(1, 0), history: [], plan: [1] }, { run: run(1, 1), history: [], plan: [1, 2] }, { run: run(1, 2), history: [r(1)], plan: [1] }, 'b'))
 		.toEqual({ run: run(1, 2), history: [r(1)], plan: [1, 2] });
 });
+
+describe('the exam apps', () => {
+	const ed = (o) => ({ kinds: {}, sheet: null, grades: {}, ...o });
+	const sheet = (seed, start, o) => ({ seed, weak: {}, start, marks: {}, picked: {}, open: {}, done: false, ...o });
+	test('ED: each kind from whoever has done more, and the grades of both', () => {
+		const out = both('ed-v1', ed({ kinds: { avl: { n: 1, score: 1 } } }),
+			ed({ kinds: { avl: { n: 4, score: 0.5 }, prim: { n: 1, score: 1 } }, grades: { 7: 6.5 } }),
+			ed({ kinds: { avl: { n: 2, score: 0.9 }, floyd: { n: 2, score: 0 } }, grades: { 8: 4 } }), 'b');
+		expect(out).toMatchObject({ kinds: { avl: { n: 4, score: 0.5 }, prim: { n: 1, score: 1 }, floyd: { n: 2, score: 0 } }, grades: { 7: 6.5, 8: 4 } });
+	});
+	test('ED: the paper being sat is never half of one and half of another', () => {
+		const a = sheet(7, T, { marks: { 0: 1 }, picked: { 0: 2 } }), b = sheet(8, T + 5, { picked: { 1: 3 } });
+		expect(both('ed-v1', ed({}), ed({ sheet: a }), ed({ sheet: b })).sheet).toEqual(b);
+		const on = { ...a, picked: { 0: 2, 1: 1 } }, done = { ...a, picked: { 0: 1 }, done: true };
+		expect(both('ed-v1', ed({ sheet: a }), ed({ sheet: on }), ed({ sheet: done }), 'b').sheet, 'the same one on both: the newest').toEqual(done);
+	});
+	test('ED: a device without a paper does not take away the one of the other', () => {
+		const a = sheet(7, T, { marks: { 0: 1 } });
+		expect(both('ed-v1', null, ed({ kinds: { avl: { n: 1, score: 1 } } }), ed({ sheet: a }))).toMatchObject({ sheet: a, kinds: { avl: { n: 1 } } });
+	});
+	test('CPM lab exam: each line and case keeps its last try', () => {
+		const r = (box, on, n) => ({ box, due: on + box, on, n });
+		const out = both('cpm-practico-v1', { l1: r(1, 10, 1), l2: r(1, 10, 1) },
+			{ l1: r(0, 12, 2), l2: r(1, 10, 1), l3: r(1, 12, 1) }, { l1: r(2, 11, 2), l2: r(2, 11, 2), l4: r(0, 11, 1) }, 'b');
+		expect(out).toEqual({ l1: r(0, 12, 2), l2: r(2, 11, 2), l3: r(1, 12, 1), l4: r(0, 11, 1) });
+	});
+	test('without a version in common, neither loses what it had', () => {
+		expect(both('cpm-practico-v1', null, { a: { box: 1, on: 1 } }, { b: { box: 1, on: 2 } })).toEqual({ a: { box: 1, on: 1 }, b: { box: 1, on: 2 } });
+	});
+});
