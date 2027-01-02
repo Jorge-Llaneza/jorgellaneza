@@ -15,7 +15,9 @@ export const perfect = (v) => `${v.aux} ${v.pp}`;
 // Los participios que ya pregunta konjugation/ no salen en el modo Perfekt. Se compara también el participio:
 // schaffen es allí «crear» (geschaffen) y aquí «conseguir» (geschafft).
 const ELSEWHERE = new Set(VERBS.map((v) => `${v.de} ${v.pp}`));
-const asksPerf = (v) => !ELSEWHERE.has(`${v.de} ${v.pp}`);
+// Tampoco los regulares en -ieren: su participio es siempre -iert, sin ge-. verlieren → verloren sí se pregunta.
+const isIeren = (v) => v.de.endsWith("ieren") && v.pp === `${v.de.slice(0, -2)}t`;
+const asksPerf = (v) => !isIeren(v) && !ELSEWHERE.has(`${v.de} ${v.pp}`);
 export const PERF_TOTAL = VERBOS.filter(asksPerf).length;
 
 function checkPerf(aux, input, verb) {
@@ -32,7 +34,8 @@ function checkPerf(aux, input, verb) {
 
 /**
  * Los verbos añaden a los juegos de palabras un tercer sentido, `perf`: elegir hat o ist y escribir el
- * participio. Tiene su propio modo, sin los irregulares de konjugation/, y no entra en Mixto.
+ * participio. Tiene su propio modo, sin los irregulares de konjugation/ ni los
+ * regulares en -ieren, y no entra en Mixto.
  */
 export class VerbsGame extends WordsGame {
   aux = $state(null);      // auxiliar elegido

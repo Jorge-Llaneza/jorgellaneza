@@ -38,7 +38,7 @@
   {#snippet modes()}
     <ModeButton {game} mode="blitz" name="Blitz" warn={game.warns.blitz}>60 segundos, cuatro opciones, ambos sentidos. Solo cuenta la velocidad.</ModeButton>
     <ModeButton {game} mode="survival" name="Überleben" warn={game.warns.survival}>Tres vidas, todo escrito. El reloj se acorta con cada acierto.</ModeButton>
-    <ModeButton {game} mode="perf" name="Perfekt" record="{game.perfDone}/{PERF_TOTAL}" warn={game.warns.perf}>Elige <i>hat</i> o <i>ist</i> y escribe el participio. Los irregulares básicos están en Konjugation.</ModeButton>
+    <ModeButton {game} mode="perf" name="Perfekt" record="{game.perfDone}/{PERF_TOTAL}" warn={game.warns.perf}>Elige <i>hat</i> o <i>ist</i> y escribe el participio. Sin los regulares en <i>-ieren</i>; los irregulares básicos están en Konjugation.</ModeButton>
   {/snippet}
 
   {#snippet legend()}<i class="lg esde"></i>ES→DE <i class="lg dees"></i>DE→ES <i class="lg perf"></i>Perfekt{/snippet}

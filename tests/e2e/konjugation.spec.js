@@ -10,9 +10,10 @@ const DIRS = ['pres', 'prat', 'pp'];
 const DAY = 864e5;
 const cards = VERBS.flatMap((v) => DIRS.filter((d) => d !== 'pres' || v.pres).map((d) => [v, d]));
 
-test('Perfekt in Verben leaves out the participles asked here', async ({ browser }) => {
+test('Perfekt in Verben leaves out the participles asked here and the regular -ieren', async ({ browser }) => {
 	const here = new Set(VERBS.map((v) => `${v.de} ${v.pp}`));
-	const asked = VERBOS.filter((v) => !here.has(`${v.de} ${v.pp}`));
+	const ieren = (v) => v.de.endsWith('ieren') && v.pp === `${v.de.slice(0, -2)}t`;
+	const asked = VERBOS.filter((v) => !ieren(v) && !here.has(`${v.de} ${v.pp}`));
 	expect(asked.length).toBeLessThan(VERBOS.length);
 	const page = await browser.newPage();
 	await page.goto(NEW + '/aleman/verbos/');

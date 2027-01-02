@@ -8,7 +8,7 @@ Spanish-language German trainer for the user, who is a Spanish speaker learning 
 | --- | --- |
 | `+page.svelte` | Hub: links to the five games plus the `/` back link. No saved state. |
 | `sustantivos/` | Nouns (`SUSTANTIVOS`). Theme: harbour ticket, route of North/Baltic Sea ports (`PORTS`, Emden → Rügen). Card directions: `esde`, `dees`, `genus` (der/die/das), `plural`. |
-| `verbos/` | Verbs (`VERBOS`). Theme: yellow Autobahn sign, route Aachen → Berlin (`CITIES`). Directions: `esde`, `dees`, `perf` (hat/ist + Partizip II, its own mode; skips the verbs whose participle `konjugation/` already asks, whose saved `perf` levels stay untouched). |
+| `verbos/` | Verbs (`VERBOS`). Theme: yellow Autobahn sign, route Aachen → Berlin (`CITIES`). Directions: `esde`, `dees`, `perf` (hat/ist + Partizip II, its own mode; skips the verbs whose participle `konjugation/` already asks, and the regular -ieren verbs; saved `perf` levels of skipped verbs stay untouched). |
 | `worts/` | Everything else: adverbs, prepositions, conjunctions, adjectives (`WORTS`). Forked from `verbos` and re-themed: Alpine red/green, route Basel → Wien. Directions: `esde`, `dees`. |
 | `endungen/` | Declension of adjectives and possessives (not vocabulary; see its own section below). Theme: Berlin U-Bahn blue station sign, line U2 Pankow → Ruhleben (`STATIONS`). |
 | `konjugation/` | Irregular verbs by family (`VERBS`, `FAMILIES`; own section below). Theme: orange train sign, one colour per tense (orange `pres`, ivory `prat`, petrol `pp`) on the sign and in the family tables; route Kiel → Zürich. |
