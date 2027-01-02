@@ -268,4 +268,5 @@ export const DEFS = {
   "zurückerstatten": "jemandem sein Geld wiedergeben",
   "motivieren": "jemandem Lust machen, etwas zu tun",
   "inspirieren": "jemandem eine neue Idee geben",
+  "los sein": "wenn etwas passiert oder viel Leben an einem Ort ist",
 };

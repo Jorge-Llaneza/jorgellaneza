@@ -267,4 +267,5 @@ export const DEFS_ES = {
   "zurückerstatten": "volver a dar a alguien su dinero",
   "motivieren": "darle a alguien ganas de hacer algo",
   "inspirieren": "darle a alguien una idea nueva",
+  "los sein": "cuando pasa algo o hay mucha vida en un sitio",
 };

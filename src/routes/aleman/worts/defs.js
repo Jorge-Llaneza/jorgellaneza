@@ -236,4 +236,8 @@ export const DEFS = {
   "defekt": "kaputt, es funktioniert nicht mehr",
   "innovativ": "neu und modern, mit ganz frischen Ideen",
   "voll": "so, dass nichts mehr hineinpasst",
+  "nördlich": "auf der Karte weiter oben als etwas anderes",
+  "südlich": "auf der Karte weiter unten als etwas anderes",
+  "westlich": "auf der Karte weiter links als etwas anderes",
+  "östlich": "auf der Karte weiter rechts als etwas anderes",
 };

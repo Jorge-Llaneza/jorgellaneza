@@ -235,4 +235,8 @@ export const DEFS_ES = {
   "defekt": "roto, ya no funciona",
   "innovativ": "nuevo y moderno, con ideas muy frescas",
   "voll": "de modo que ya no cabe nada más",
+  "nördlich": "en el mapa, más arriba que otra cosa",
+  "südlich": "en el mapa, más abajo que otra cosa",
+  "westlich": "en el mapa, más a la izquierda que otra cosa",
+  "östlich": "en el mapa, más a la derecha que otra cosa",
 };

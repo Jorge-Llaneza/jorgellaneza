@@ -1002,4 +1002,8 @@ export const VERBOS = [
   { de: "inspirieren", aux: "hat", pp: "inspiriert", es: "inspirar", hint: "dar ideas a alguien",
     ok: ["inspirar"],
     note: "Sin ge-: Das Bild inspiriert mich." },
+  { de: "los sein", aux: "ist", pp: "los gewesen", es: "pasar, ocurrir; haber movimiento", hint: "preguntar qué ocurre; o hablar de ambiente",
+    ok: ["pasar", "ocurrir", "suceder", "haber ambiente", "haber movimiento"],
+    near: { "passieren": "passieren es suceder. Aquí se busca la expresión coloquial con sein.", "losgehen": "losgehen es arrancar. Aquí se busca el que va con sein." },
+    note: "Was ist los? Hier ist viel los. Se escribe separado." },
 ];
