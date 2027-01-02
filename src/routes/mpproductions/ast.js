@@ -28,6 +28,7 @@ export default {
   'Email': 'Corréu',
   'Message': 'Mensaxe',
   'Sending…': 'Unviando…',
+  'What happens to this data': 'Qué se fai con estos datos',
   'Send message': 'Unviar mensaxe',
   'Thanks — your message is in. We\'ll get back to you soon.': 'Gracies, llegónos el to mensaxe. Contestámoste pronto.',
   'Something went wrong sending your message. Please email us directly.': 'Nun se pudo unviar el to mensaxe. Escríbinos direutamente per corréu, por favor.',

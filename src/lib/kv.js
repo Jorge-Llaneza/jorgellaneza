@@ -388,8 +388,9 @@ function createKV() {
 
   // Pull, then push. One run at a time; a call during a run queues one more.
   let running = null, queued = false;
+  let removing = false; // the account is being deleted: nothing goes up in the meantime
   function sync(full) {
-    if (!meta.auth) return Promise.resolve();
+    if (!meta.auth || removing) return Promise.resolve();
     if (running) { queued = true; return running; }
     running = (async () => {
       do { queued = false; await syncOnce(full); full = false; } while (queued && meta.auth);
@@ -429,10 +430,16 @@ function createKV() {
     // Safari only opens the popup straight from a click, so this must not wait on anything
     // when the SDK is already loaded (KV.account.prepare()).
     if (!sdk) return loadSdk().then(signIn);
-    return sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider()).then(async ({ user }) => {
-      const r = await user.getIdTokenResult();
-      await begin({ uid: user.uid, email: user.email || "", refresh: user.refreshToken, token: r.token, exp: Date.parse(r.expirationTime) });
-    });
+    return google().then(begin);
+  }
+
+  // Google's window, with the SDK already loaded; `email` is the account it suggests. Resolves to a session.
+  async function google(email) {
+    const provider = new sdk.GoogleAuthProvider();
+    if (email) provider.setCustomParameters({ login_hint: email });
+    const { user } = await sdk.signInWithPopup(auth, provider);
+    const r = await user.getIdTokenResult();
+    return { uid: user.uid, email: user.email || "", refresh: user.refreshToken, token: r.token, exp: Date.parse(r.expirationTime) };
   }
 
   async function begin(session) {
@@ -461,11 +468,15 @@ function createKV() {
     return j;
   }
 
+  async function withPassword(method, email, password) {
+    const j = await identity(method, { email, password, returnSecureToken: true });
+    return { uid: j.localId, email: j.email || email, refresh: j.refreshToken, token: j.idToken, exp: Date.now() + Number(j.expiresIn) * 1000 };
+  }
+
   /** Resolves to null once signed in, or to { check, resend } if the address is still to be verified. */
   async function emailAccount(method, email, password) {
     if (!meta.db) throw new Error("This browser is blocking storage.");
-    const j = await identity(method, { email, password, returnSecureToken: true });
-    const session = { uid: j.localId, email: j.email || email, refresh: j.refreshToken, token: j.idToken, exp: Date.now() + Number(j.expiresIn) * 1000 };
+    const session = await withPassword(method, email, password);
     const verified = async () => {
       const { users } = await identity("lookup", { idToken: session.token });
       return !!(users && users[0] && users[0].emailVerified);
@@ -483,15 +494,66 @@ function createKV() {
     };
   }
 
-  async function signOut() {
+  const failure = (code) => Object.assign(new Error(code), { code });
+
+  // `clear`: what the account keeps a copy of goes from this browser too, for a computer that others use.
+  // Not unless all of it has gone up: then it fails with NOT_SYNCED, still signed in and with nothing deleted.
+  async function signOut({ clear = false } = {}) {
     if (!meta.auth) return;
     await sync(false);
+    if (clear && (!meta.auth || account.state !== "ok" || [...SYNCED].some((k) => (meta.stamps.get(k) || {}).d))) throw failure("NOT_SYNCED");
     await forget();
+    if (clear) await clearSynced();
+  }
+
+  // Deletes the synced keys here, and only here: not a change to send.
+  async function clearSynced() {
+    const keys = [...SYNCED], puts = [];
+    keys.forEach((k) => {
+      cache.delete(k);
+      behind.delete(k);
+      [["t:", meta.stamps], ["b:", meta.bases], ["p:", meta.sent]].forEach(([name, map]) => { map.delete(k); puts.push([name + k, undefined]); });
+    });
+    await tx("readwrite", (s) => keys.forEach((k) => s.delete(k)));
+    await metaPut(puts);
+  }
+
+  // ---- Deleting the account ----
+  /** How its owner has to prove who they are first: "google" or "password". */
+  async function proof() {
+    const { users } = await identity("lookup", { idToken: await token() });
+    const ways = ((users && users[0] && users[0].providerUserInfo) || []).map((p) => p.providerId);
+    if (!ways.includes("google.com")) return "password";
+    await loadSdk(); // now, so that the click can open the window
+    return "google";
+  }
+
+  // Deletes what Firestore has of it and then the account. Signing in again is for whoever finds the
+  // browser open, and because Firebase doesn't delete an account with an old session. It comes first:
+  // if it fails, nothing has been touched. Without a password, with Google's window.
+  async function remove({ password, clear = false }) {
+    const { uid, email } = meta.auth;
+    const session = await (password === undefined ? google(email) : withPassword("signInWithPassword", email, password));
+    if (session.uid !== uid) throw failure("OTHER_ACCOUNT");
+    removing = true;
+    try {
+      clearTimeout(timer);
+      timer = 0;
+      await running;
+      meta.auth = session;
+      await metaPut([["auth", session]]);
+      const rows = await api(DOCS + "/users/" + uid + ":runQuery", { structuredQuery: { select: { fields: [{ fieldPath: "k" }] }, from: [{ collectionId: "kv" }] } });
+      const writes = rows.filter((r) => r.document).map((r) => ({ delete: r.document.name }));
+      if (writes.length) await api(DOCS + ":commit", { writes });
+      await identity("delete", { idToken: session.token });
+      await forget();
+    } finally { removing = false; }
+    if (clear) await clearSynced();
   }
 
   {
     document.addEventListener("visibilitychange", () => {
-      if (!meta.auth || !syncs()) return;
+      if (!meta.auth || removing || !syncs()) return;
       if (document.visibilityState === "hidden") {
         clearTimeout(timer);
         timer = 0;
@@ -622,6 +684,8 @@ function createKV() {
       resetPassword: (email) => identity("sendOobCode", { requestType: "PASSWORD_RESET", email })
         .catch((e) => { if (e.code !== "EMAIL_NOT_FOUND") throw e; }),
       signOut,
+      proof,
+      remove,
       sync: () => sync(false),
     },
   };

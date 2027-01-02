@@ -1,0 +1,15 @@
+:root{--bg:#2b2b2b;--text:#ebebeb;--muted:#c4c7ca;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 "Archivo",system-ui,sans-serif}
+main{max-width:calc(64ch + 32px);margin:0 auto;padding:72px 16px 56px}
+h1,h2{font-family:"Anton","Archivo",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.01em;line-height:1.1}
+h1{font-size:clamp(2.4rem,8vw,3.6rem);margin:0 0 20px}
+h2{font-size:1.5rem;margin:40px 0 10px}
+p{margin:0 0 14px}
+.lead{font-size:1.2rem;line-height:1.45}
+a{color:inherit;text-underline-offset:3px}
+a:hover{color:#ffb000}
+a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.date{margin-top:40px;color:var(--muted);font-size:.95rem}
+.home-link{color:var(--muted)}
+.home-link:hover{color:var(--text)}

@@ -73,6 +73,10 @@ test('an account with email and password: nothing goes up until the address is v
 	await page.getByRole('button', { name: 'Use email and password' }).click();
 	await button('I have no account: create one').click();
 	await dialog.getByLabel('Email').fill('new@example.com');
+	await dialog.getByLabel('Password').fill('password1234');
+	await button('Create the account').click();
+	await expect(dialog.getByRole('status')).toContainText('one of the first anyone would try');
+	expect(Object.keys(fake.users)).toEqual([]);
 	await dialog.getByLabel('Password').fill('a long enough one');
 	await button('Create the account').click();
 	await expect(dialog).toContainText('Open the link we sent to new@example.com');
@@ -110,6 +114,53 @@ test('signing in with email: a wrong password, a forgotten one, and the right on
 	await expect(page.locator('.synced')).toContainText('a@example.com');
 	await page.goto(NEW + '/');
 	await expect(page.locator('#sync-out'), 'the session is kept').toBeVisible();
+});
+test('signing out of a shared computer: the progress is in the account and no longer here', async ({ browser }) => {
+	const fake = firestore(), page = await device(browser, fake);
+	await signIn(page);
+	await page.locator('#sync-clear').click();
+	await expect(page.locator('#sync-status')).toContainText('no longer in this browser');
+	expect([await saved(page, 'verben-v1'), await saved(page, 'dni-letter-stats')]).toEqual([undefined, DATA['dni-letter-stats']]);
+	expect(Object.keys(fake.docs).sort()).toEqual(['com-logica-v1', 'verben-v1']);
+	await signIn(page);
+	await expect.poll(() => saved(page, 'verben-v1')).toBe(DATA['verben-v1']);
+});
+test('deleting an account asks for the password, and leaves nothing on the server', async ({ browser }) => {
+	const fake = firestore({ users: { 'a@example.com': { password: 'the right one', verified: true } } });
+	const page = await device(browser, fake), dialog = page.getByRole('dialog');
+	await page.getByRole('button', { name: 'Use email and password' }).click();
+	await dialog.getByLabel('Email').fill('a@example.com');
+	await dialog.getByLabel('Password').fill('the right one');
+	await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect.poll(() => Object.keys(fake.docs).length).toBe(2);
+	await page.getByRole('button', { name: 'Delete my account' }).click();
+	await dialog.getByLabel('Your password').fill('another one');
+	await dialog.getByRole('button', { name: 'Delete the account' }).click();
+	await expect(dialog.getByRole('status')).toContainText('wrong');
+	expect([Object.keys(fake.docs).length, fake.deleted]).toEqual([2, []]);
+	await dialog.getByLabel('Your password').fill('the right one');
+	await dialog.getByRole('button', { name: 'Delete the account' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.locator('#sync-status')).toContainText('Account deleted');
+	await expect(page.locator('#sync-in')).toBeVisible();
+	expect([fake.docs, fake.users]).toEqual([{}, {}]);
+	expect(await saved(page, 'verben-v1'), 'what is here stays unless asked').toBe(DATA['verben-v1']);
+});
+test('deleting a Google account: only the one signed in, and from this browser too if asked', async ({ browser }) => {
+	const fake = firestore(), page = await device(browser, fake), dialog = page.getByRole('dialog');
+	await signIn(page);
+	await expect.poll(() => Object.keys(fake.docs).length).toBe(2);
+	await page.getByRole('button', { name: 'Delete my account' }).click();
+	await dialog.getByLabel('Also delete from this browser').check();
+	await page.evaluate(() => { window.name = 'other'; });
+	await dialog.getByRole('button', { name: 'Delete the account' }).click();
+	await expect(dialog.getByRole('status')).toContainText('another Google account');
+	expect([Object.keys(fake.docs).length, fake.deleted]).toEqual([2, []]);
+	await page.evaluate(() => { window.name = ''; });
+	await dialog.getByRole('button', { name: 'Delete the account' }).click();
+	await expect(page.locator('#sync-status')).toContainText('no longer in this browser');
+	expect([fake.docs, fake.deleted.length]).toEqual([{}, 1]);
+	expect([await saved(page, 'verben-v1'), await saved(page, 'dni-letter-stats')]).toEqual([undefined, DATA['dni-letter-stats']]);
 });
 test('if the server refuses the account, it says so and nothing is lost', async ({ browser }) => {
 	const page = await device(browser, firestore({ refuse: true }));

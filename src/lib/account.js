@@ -19,6 +19,8 @@ export const account = {
   emailSignIn: (email, password) => KV.account.emailSignIn(email, password),
   emailSignUp: (email, password) => KV.account.emailSignUp(email, password),
   resetPassword: (email) => KV.account.resetPassword(email),
-  signOut: () => KV.account.signOut(),
+  signOut: (options) => KV.account.signOut(options),
+  proof: () => KV.account.proof(),
+  remove: (options) => KV.account.remove(options),
   sync: () => KV.account.sync()
 };

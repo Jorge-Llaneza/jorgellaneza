@@ -28,6 +28,7 @@ export default {
   'Email': 'Correo',
   'Message': 'Mensaje',
   'Sending…': 'Enviando…',
+  'What happens to this data': 'Qué se hace con estos datos',
   'Send message': 'Enviar mensaje',
   'Thanks — your message is in. We\'ll get back to you soon.': 'Gracias, tu mensaje ha llegado. Te contestamos pronto.',
   'Something went wrong sending your message. Please email us directly.': 'No se ha podido enviar tu mensaje. Escríbenos directamente por correo, por favor.',

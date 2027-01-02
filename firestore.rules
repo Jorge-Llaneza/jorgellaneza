@@ -9,7 +9,9 @@ service cloud.firestore {
     }
     match /users/{uid}/kv/{key} {
       allow read: if allowed() && request.auth.uid == uid;
-      allow write: if allowed() && request.auth.uid == uid && syncedKey(key)
+      // Only for deleting the account: a key that an app removes goes up as v: null.
+      allow delete: if allowed() && request.auth.uid == uid;
+      allow create, update: if allowed() && request.auth.uid == uid && syncedKey(key)
         && request.resource.data.keys().hasOnly(['k', 'v', 't', 's'])
         && request.resource.data.k == key
         && (request.resource.data.v == null

@@ -458,6 +458,9 @@ section {
   text-align: center;
 }
 
+.form-privacy { margin: 0 0 16px; font-size: 0.95rem; }
+.form-privacy a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
 .form-note.error {
   border-color: #d9534f;
 }

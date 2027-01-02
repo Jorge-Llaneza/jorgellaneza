@@ -30,6 +30,7 @@ function firestore() {
 			return answer(200, [...Object.keys(f.docs).filter((k) => f.docs[k].s.timestampValue > since).map((k) => ({ document: doc(k, only), readTime })), { readTime }]);
 		}
 		if (documents) return answer(200, documents.map((n) => n.split('/').at(-1)).map((k) => (f.docs[k] ? { found: doc(k), readTime } : { missing: k, readTime })));
+		if (writes[0]?.delete) { writes.forEach((w) => { delete f.docs[w.delete.split('/').at(-1)]; }); return answer(200, {}); }
 		const { before } = f; f.before = null; await before?.();
 		for (const { update: { fields: d }, currentDocument: now } of writes) {
 			const k = d.k.stringValue, old = f.docs[k];
@@ -198,6 +199,22 @@ describe('across devices', () => {
 		const KV = await device().open();
 		KV.setItem(K, 'last'); await KV.account.signOut();
 		expect([cloud.value(K), KV.getItem(K), KV.account.state, KV.account.email]).toEqual(['last', 'last', 'signedout', '']);
+	});
+	test('signing out of a shared computer leaves nothing of the account there, and it all comes back', async () => {
+		const d = device({ data: { 'dni.v1': 'not synced' } }), KV = await d.open();
+		KV.setItem(K, '{"xp":7}'); await KV.account.signOut({ clear: true });
+		expect([cloud.value(K), KV.getItem(K), KV.getItem('dni.v1'), KV.account.state]).toEqual(['{"xp":7}', null, 'not synced', 'signedout']);
+		const again = await d.open();
+		expect(again.getItem(K)).toBe(null);
+		await again.account.emailSignIn('a@example.com', 'x').catch(() => {});
+		expect(cloud.value(K), 'deleting it here is not a change to send').toBe('{"xp":7}');
+		expect((await device().open()).getItem(K)).toBe('{"xp":7}');
+	});
+	test('without a connection it refuses to delete what has not gone up', async () => {
+		const KV = await device().open();
+		KV.setItem(K, 'only here'); cloud.down = true;
+		await expect(KV.account.signOut({ clear: true })).rejects.toMatchObject({ code: 'NOT_SYNCED' });
+		expect([KV.getItem(K), KV.account.email]).toEqual(['only here', 'a@example.com']);
 	});
 });
 

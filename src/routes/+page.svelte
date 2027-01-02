@@ -8,13 +8,14 @@
   import { onReady } from '#lib/ready.js';
   import Account from './Account.svelte';
   import Backup from './Backup.svelte';
+  import DeleteAccount from './DeleteAccount.svelte';
   import DockIcon from './DockIcon.svelte';
   import { daysTo, split } from './examenes/exams.js';
   import { SITES } from './sites.js';
   import css from './styles.css?inline';
   import { tr } from './i18n.js';
 
-  let byEmail = $state(false);
+  let byEmail = $state(false), deleting = $state(false), accountBox = $state.raw();
   onReady(() => { account.prepare(); });
 
   // The next exam and how far it is, worked out in the browser: the page is built once.
@@ -65,7 +66,7 @@
 
     <!-- One row of buttons at the foot of the first screen; what they do is explained below it. -->
     <div class="dock">
-      <Account onemail={() => (byEmail = true)} />
+      <Account bind:this={accountBox} onemail={() => (byEmail = true)} ondelete={() => (deleting = true)} />
       <Backup />
       <a class="github" href="https://github.com/Jorge-Llaneza"><DockIcon name="github" /><span class="label">{tr('My GitHub')}</span></a>
     </div>
@@ -74,8 +75,10 @@
       <!-- On a phone the note about the translations doesn't fit under the switch. -->
       <p class="wip">{@render wip()}</p>
       <span>{tr('Site fully vibe coded with Claude Code (Kinda obvious, isn\'t it?). Although I do have some nice hand-crafted projects on my')} <a href="https://github.com/Jorge-Llaneza">{tr('personal github')}</a></span>
+      <a href="/privacidad/">{tr('Privacy')}</a>
       <a href="https://github.com/Jorge-Llaneza/jorgellaneza">{tr('Source on GitHub')} <span aria-hidden="true">&rarr;</span></a>
     </footer>
   </div>
 
 <EmailDialog bind:open={byEmail} />
+<DeleteAccount bind:open={deleting} ondone={(cleared) => accountBox.deleted(cleared)} />

@@ -35,6 +35,7 @@
       <label for="message">{tr('Message')}</label>
       <textarea id="message" name="message" rows="5" required></textarea>
     </div>
+    <p class="form-privacy"><a href="/privacidad/">{tr('What happens to this data')}</a></p>
     <button type="submit" class="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? tr('Sending…') : tr('Send message')}</button>
   </form>
 {/if}
