@@ -86,7 +86,6 @@ export class VerbsGame extends WordsGame {
 
   perfDone = $derived(VERBOS.filter((v, i) => asksPerf(v) && this.getM({ i, dir: "perf" }) >= MAX_M).length);
 
-  perfTotal = PERF_TOTAL;
   hasCard(i, dir) { return dir !== "perf" || asksPerf(VERBOS[i]); }
   allCards(dirs) { return super.allCards(dirs).filter((c) => this.hasCard(c.i, c.dir)); }
 
