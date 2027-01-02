@@ -6,7 +6,7 @@ Spanish-language German trainer for the user, who is a Spanish speaker learning 
 
 | Path | What it is |
 | --- | --- |
-| `+page.svelte` | Hub: links to the five games plus the `/` back link. No saved state. |
+| `+page.svelte` | Hub: the five games as squares at the bottom plus the `/` back link. Above them `Profile.svelte`: the active vocabulary of the three vocabulary games and the CEFR level it amounts to (`level.js`: words whose `esde` card is at level 5, read from the games' saved progress, never written; the date of the next level follows the ones mastered in the last 14 days). Translated to English (`en.js`), unlike the games. |
 | `sustantivos/` | Nouns (`SUSTANTIVOS`). Theme: harbour ticket, route of North/Baltic Sea ports (`PORTS`, Emden → Rügen). Card directions: `esde`, `dees`, `genus` (der/die/das), `plural`. |
 | `verbos/` | Verbs (`VERBOS`). Theme: yellow Autobahn sign, route Aachen → Berlin (`CITIES`). Directions: `esde`, `dees`, `perf` (hat/ist + Partizip II, its own mode; skips the verbs whose participle `konjugation/` already asks, and the regular -ieren verbs; saved `perf` levels of skipped verbs stay untouched). |
 | `worts/` | Everything else: adverbs, prepositions, conjunctions, adjectives (`WORTS`). Forked from `verbos` and re-themed: Alpine red/green, route Basel → Wien. Directions: `esde`, `dees`. |

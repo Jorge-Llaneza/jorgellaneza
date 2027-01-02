@@ -1,0 +1,87 @@
+/* La portada de Alemán: paleta y letra de la portada del sitio, como los otros menús (#lib/hub/). */
+:root { --bg: #2b2b2b; --surface: #383d43; --text: #ebebeb; --muted: #c4c7ca; --icon-line: #f2f2f2; --icon-fill: #ffb000; --go: #4fd08a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Archivo", -apple-system, BlinkMacSystemFont, sans-serif; line-height: 1.35; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+
+/* Una pantalla: el título, las cifras, el perfil (lo que sobre) y los juegos abajo. */
+.front {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 900px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+header { display: flex; align-items: center; min-height: 40px; padding-left: 54px; }
+h1, h2, .figures dd { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; line-height: 1.1; }
+h1, h2 { margin: 0; text-transform: uppercase; letter-spacing: 0.01em; }
+h1 { font-size: 2.25rem; line-height: 40px; }
+.home-link { color: var(--muted); }
+.home-link:hover { color: #fff; }
+main { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+
+.figures { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 0; }
+.figures dt { font-size: 0.82rem; color: var(--muted); }
+.figures dd { margin: 4px 0 0; font-size: clamp(1.7rem, 5.5vw, 2.6rem); font-variant-numeric: tabular-nums; }
+.figures .f-recent { color: var(--go); }
+.figures .f-date { color: var(--icon-fill); }
+.f-note, .note { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+.profile { position: relative; flex: 1; min-height: 170px; }
+.profile svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.profile text { fill: var(--muted); font-size: 12px; font-weight: 600; }
+.profile .p-date { fill: var(--text); }
+.p-grid { stroke: rgba(255, 255, 255, 0.22); stroke-dasharray: 2 5; }
+.p-area { fill: rgba(255, 176, 0, 0.18); }
+.p-past { fill: none; stroke: var(--icon-fill); stroke-width: 3; }
+.p-ahead { stroke: var(--icon-fill); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.p-mark { fill: var(--bg); stroke: var(--icon-fill); stroke-width: 3; }
+.p-now { fill: var(--icon-fill); }
+.p-axis { stroke: rgba(255, 255, 255, 0.25); }
+
+.squares { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.squares li { display: flex; min-width: 0; }
+.squares a {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px;
+  background: var(--surface);
+  border-radius: 4px;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+/* se cambia --surface, no el fondo, para que lo sigan los huecos de los iconos */
+.squares a:is(:hover, :focus-visible) { --surface: #413e39; box-shadow: inset 0 0 0 1px #8f7130; }
+.squares svg { flex: 1; min-height: 0; width: 100%; max-width: 74px; align-self: center; fill: none; stroke: var(--icon-line); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.fill { fill: var(--icon-fill); stroke: var(--surface); }
+.squares h2 { font-size: clamp(0.9rem, 2.2vw, 1.35rem); }
+.squares p { margin: 2px 0 0; color: #d3d6d9; font-size: 0.74rem; line-height: 1.25; }
+.squares i { font-style: normal; }
+
+.note a { text-decoration: underline; text-underline-offset: 3px; }
+.note a:hover { color: #fff; }
+
+/* en ancho la flecha de la esquina no llega a la columna */
+@media (min-width: 1040px) { header { padding-left: 0; } }
+@media (max-width: 640px) {
+  .front, main { gap: 10px; }
+  .profile { min-height: 130px; }
+  .figures { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+  /* tres arriba y dos centrados debajo, todos del mismo lado */
+  .squares { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .squares li { width: calc((100% - 16px) / 3); }
+  .squares a { padding: 8px 6px; text-align: center; }
+  .squares p { display: none; }
+  .f-note, .note { font-size: 0.76rem; }
+}
+@media (prefers-reduced-motion: reduce) { .squares a { transition: none; } }
