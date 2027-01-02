@@ -1,11 +1,11 @@
 <script>
   import Head from '#lib/components/Head.svelte';
   import Styles from '#lib/components/Styles.svelte';
-  import ModeButton from '#lib/german/components/ModeButton.svelte';
   import WordsApp from '#lib/german/components/WordsApp.svelte';
   import { restart } from '#lib/restart.js';
   import { VERBOS } from './data.js';
-  import { PERF_TOTAL, VerbsGame, perfect } from './game.svelte.js';
+  import Front from './Front.svelte';
+  import { VerbsGame, perfect } from './game.svelte.js';
   import css from './styles.css?inline';
 
   const n = VERBOS.length;
@@ -26,20 +26,9 @@
 
 <WordsApp
   {game}
-  go="Losfahren"
   tip="Cada barra se llena con cinco aciertos escritos. Toca un verbo para oírlo."
 >
-  {#snippet hero()}
-    <p class="eyebrow">Alemán · {n} verbos</p>
-    <h1>Verben</h1>
-    <p class="lead">Del español al alemán y del alemán al español. Cada acierto suma kilómetros en la ruta de <b>Aachen</b> a <b>Berlín</b>; los verbos que más fallas salen más.</p>
-  {/snippet}
-
-  {#snippet modes()}
-    <ModeButton {game} mode="blitz" name="Blitz" warn={game.warns.blitz}>60 segundos, cuatro opciones, ambos sentidos. Solo cuenta la velocidad.</ModeButton>
-    <ModeButton {game} mode="survival" name="Überleben" warn={game.warns.survival}>Tres vidas, todo escrito. El reloj se acorta con cada acierto.</ModeButton>
-    <ModeButton {game} mode="perf" name="Perfekt" record="{game.perfDone}/{PERF_TOTAL}" warn={game.warns.perf}>Elige <i>hat</i> o <i>ist</i> y escribe el participio. Sin los regulares en <i>-ieren</i>; los irregulares básicos están en Konjugation.</ModeButton>
-  {/snippet}
+  {#snippet front()}<Front {game} />{/snippet}
 
   {#snippet legend()}<i class="lg esde"></i>ES→DE <i class="lg dees"></i>DE→ES <i class="lg perf"></i>Perfekt{/snippet}
 

@@ -16,12 +16,13 @@
    * Un juego de vocabulario entero. Cada uno pone sus textos y, como snippets, lo que tiene de propio: `badge`
    * (la señal del nivel), `hero`, `modes`, `extra` (bloques de más en la portada), `legend` y `tip` de la
    * colección, `face` (una ficha), `board` (el cartel), `tap` (respuestas con botones propios), `before` y `keys`
-   * (en la caja de texto), `solution` (dentro de la corrección) y `mistakeMain`.
+   * (en la caja de texto), `solution` (dentro de la corrección) y `mistakeMain`. `front` sustituye a `hero`, el botón
+   * de empezar y `modes` por otra primera pantalla.
    */
   let {
     game, playerId, badge, hero, choice, options, go, modes, extra, routeTitle = 'Ruta', stopName, legend, tip, face,
     tileClass, tileGender, tileName, board, placeholder, tap, before, keysClass, keys, solution, solutionClass, arrival,
-    levelId, scroll, mistakeMain, mistakeSub = () => null
+    levelId, scroll, mistakeMain, mistakeSub = () => null, front
   } = $props();
   const { Q } = $derived(game);
 </script>
@@ -30,11 +31,15 @@
   {#snippet topbar()}<Topbar {game} {badge} id={playerId} />{/snippet}
 
   {#snippet home()}
-    <div class="hero">{@render hero()}</div>
+    {#if front}
+      {@render front()}
+    {:else}
+      <div class="hero">{@render hero()}</div>
 
-    <Launch {game} label={choice} {options} {go} sub={game.trainText} warn={game.warns.train} />
+      <Launch {game} label={choice} {options} {go} sub={game.trainText} warn={game.warns.train} />
 
-    <ul class="modes">{@render modes()}</ul>
+      <ul class="modes">{@render modes()}</ul>
+    {/if}
 
     {@render extra?.()}
 

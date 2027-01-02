@@ -74,35 +74,76 @@
   text-transform: uppercase;
 }
 
-/* ---------- launch ---------- */
-.seg button[aria-checked="true"] { background: var(--sign-yellow); color: var(--sign-ink); }
-.seg button[data-dir="dees"][aria-checked="true"] { background: var(--autobahn); color: #fff; }
-.seg button[data-dir="mix"][aria-checked="true"] {
-  background: linear-gradient(90deg, var(--sign-yellow) 50%, var(--autobahn) 50%);
-  color: var(--sign-ink);
-}
+/* ---------- portada ---------- */
+/* llena la primera pantalla: las cifras, el perfil (lo que sobre) y los cuadrados abajo */
+.front { display: flex; flex-direction: column; gap: 14px; min-height: calc(100dvh - 104px); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.figures { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 0; }
+.figures dt { font-family: var(--display); font-weight: 600; font-size: 0.95rem; color: var(--muted); }
+.figures dd { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.figures .f-recent { color: var(--go); }
+.figures .f-date { color: var(--sign-yellow); }
+.f-note { margin: 0; color: var(--muted); font-size: 0.86rem; line-height: 1.35; }
 
-.btn-go {
+.profile { position: relative; flex: 1; min-height: 190px; }
+.profile svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.profile text { fill: var(--muted); font-family: var(--display); font-weight: 600; font-size: 14px; }
+.profile .p-date { fill: var(--text); }
+.p-grid { stroke: rgba(255, 255, 255, 0.2); stroke-dasharray: 2 5; }
+.p-area { fill: rgba(246, 199, 0, 0.18); }
+.p-past { fill: none; stroke: var(--sign-yellow); stroke-width: 3; }
+.p-ahead { stroke: var(--sign-yellow); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.p-mark { fill: var(--asphalt); stroke: var(--sign-yellow); stroke-width: 3; }
+.p-now { fill: var(--sign-yellow); }
+.p-axis { stroke: rgba(255, 255, 255, 0.25); }
+
+.dock { display: flex; flex-direction: column; gap: 10px; }
+.dock .seg { flex-direction: row; align-self: center; gap: 4px; padding: 0; background: none; }
+.dock .seg button { padding: 3px 14px; border: 1px solid var(--line); border-radius: 20px; font-size: 1rem; text-align: center; }
+.dock .seg button[aria-checked="true"] { background: var(--autobahn); border-color: var(--autobahn); color: #fff; }
+
+.squares { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%; max-width: 720px; }
+.squares li { display: flex; min-width: 0; }
+.squares button {
+  width: 100%;
+  aspect-ratio: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: flex-start;
-  gap: 2px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--sign-yellow);
-  color: var(--sign-ink);
-  padding: 18px 26px;
+  gap: 6px;
+  padding: 12px;
   text-align: left;
-  box-shadow: inset 0 0 0 5px var(--sign-yellow), inset 0 0 0 8px var(--sign-ink), 0 6px 0 #a88800;
-  transition: transform 0.08s, box-shadow 0.08s;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  min-width: 0;
 }
-.btn-go:active { transform: translateY(4px); box-shadow: inset 0 0 0 5px var(--sign-yellow), inset 0 0 0 8px var(--sign-ink), 0 2px 0 #a88800; }
-.btn-go[data-dir="dees"] {
-  background: var(--autobahn);
-  color: #fff;
-  box-shadow: inset 0 0 0 5px var(--autobahn), inset 0 0 0 8px #fff, 0 6px 0 #133a6d;
+.squares button:hover, .squares button:focus-visible { background: rgba(255, 255, 255, 0.05); }
+.squares .btn-go, .squares .btn-go:hover, .squares .btn-go:focus-visible { background: var(--autobahn); border-color: var(--autobahn); color: #fff; }
+.squares .go-main, .squares .mode-name { font-family: var(--display); font-weight: 800; font-size: clamp(1.05rem, 3.6vw, 1.85rem); line-height: 1; }
+.squares .go-sub, .squares .mode-desc { font-size: 0.8rem; font-weight: 400; line-height: 1.3; opacity: 1; }
+.squares .go-rec, .squares .mode-rec { margin-top: auto; padding: 0; background: none; font-family: var(--display); font-weight: 600; font-size: 0.9rem; color: var(--muted); }
+.squares .go-rec { color: #fff; }
+.squares .go-warn, .squares .mode-warn { margin: 0; padding: 0; border: 0; font-size: 0.74rem; line-height: 1.25; gap: 5px; }
+.squares .go-warn { color: #fff; }
+/* con aviso no caben las dos cosas: manda el aviso */
+.squares button:has(.go-warn) .go-sub, .squares button:has(.mode-warn) .mode-desc { display: none; }
+.squares .go-warn { order: 1; }
+.squares .mode-warn { order: 1; }
+.squares .go-rec, .squares .mode-rec { order: 2; }
+
+@media (max-width: 640px) {
+  .front { gap: 10px; min-height: calc(100dvh - 94px); }
+  .figures { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+  .squares { gap: 8px; }
+  .squares button { position: relative; padding: 7px 6px; gap: 2px; }
+  .squares .go-sub, .squares .mode-desc { display: none; }
+  .squares .go-rec, .squares .mode-rec { font-size: 0.75rem; }
+  /* el aviso queda en su «!» (el texto lo siguen leyendo los lectores de pantalla) */
+  .squares .go-warn, .squares .mode-warn { position: absolute; right: 5px; bottom: 22px; font-size: 0; }
+  .squares .go-warn::before, .squares .mode-warn::before { font-size: 0.7rem; }
 }
+
 .mode[data-mode="blitz"] .mode-name { color: var(--sign-yellow); }
 .mode[data-mode="survival"] .mode-name { color: var(--stop); }
 .mode[data-mode="perf"] .mode-name { color: #fff; }
@@ -324,13 +365,6 @@
   .chip { padding: 2px 7px 2px 5px; font-size: 0.98rem; }
   .icon-btn { width: 30px; height: 30px; }
   main { padding: 22px 16px max(40px, env(safe-area-inset-bottom)); }
-  .launch { grid-template-columns: 1fr; }
-  .seg { flex-direction: row; }
-  .seg button { flex: 1; text-align: center; padding: 8px 6px; font-size: 1.05rem; }
-  .mode { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 4px; }
-  .mode-name { grid-column: 1; grid-row: 1; }
-  .mode-rec { grid-column: 2; grid-row: 1; }
-  .mode-desc { grid-column: 1 / -1; grid-row: 2; }
   .collection { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats { grid-template-columns: 1fr 1fr; }
   .stats dd { font-size: 2rem; }
