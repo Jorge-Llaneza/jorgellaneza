@@ -1,5 +1,5 @@
 // What there is to learn and in which exercises, no state.
-import { LAB_TRY, ROUTE } from './data.js';
+import { LAB_TRY, SECTIONS } from './data.js';
 import * as PR from './engine.js';
 import { tr } from './i18n.js';
 
@@ -9,7 +9,10 @@ export const LANES = ['R', 'L', 'F'];
 
 export const INFO = {};
 export const ORDER = [];
-for (const f of ROUTE) for (const it of f.items) { INFO[it.id] = it; ORDER.push(it.id); }
+const FAMILY = {};
+for (const s of SECTIONS) for (const f of s.families) for (const it of f.items) { INFO[it.id] = it; ORDER.push(it.id); FAMILY[it.id] = f.note ?? ''; }
+/** What its family has in common, for the families that have something to say. */
+export const familyOf = (id) => FAMILY[id] ?? '';
 
 /** The same rhythm with the hands changed over, and back. */
 export const isTurned = (id) => id.endsWith('x');
@@ -26,10 +29,8 @@ export function labelOf(id) {
   if (p.kind === 'group') return p.R.join('+') + tr(' contra ') + p.L.join('+') + (p.rot ? tr(', desde ') + (p.rot + 1) : '');
   return p.a + ':' + p.b + (p.c ? ':' + p.c : '') + (p.off ? ' +' + p.off : '');
 }
-/** Big label: the ratio, or the name for grouped patterns (their id is long). */
+/** Short label: the ratio, or the name for grouped patterns (their id is long). */
 export const bigOf = (id) => (id[0] === 'g' ? nameOf(id) : labelOf(id));
-/** Whether that label is words and not numbers. */
-export const isWords = (id) => !/^[\d: +]+$/.test(bigOf(id));
 export const itemHash = (id) => '#/i/' + encodeURIComponent(id);
 
 export const STEPS = {
@@ -50,11 +51,12 @@ export const STEPS = {
 // Changing from equal hands to the polyrhythm only makes sense when the left is a plain pulse
 // that the right can copy.
 const hasChange = (p) => p.kind === 'ratio' && !p.off && p.b > 1;
-// With the hands changed over, the whole rhythm is the one already learnt the other way round.
+// A plain figure is its own whole rhythm; with the hands changed over, the whole rhythm is the one already learnt the other way round.
 export function stepsFor(p) {
   if (p.lanes.F) return ['izq', 'der', 'dos', 'solo3', 'pie', 'pieiz', 'pieder', 'tres'];
   const go = hasChange(p) ? 'cambio' : 'entra';
-  return p.turned || INFO[p.id]?.mirror ? ['der', 'dos', go, 'solo'] : ['comp', 'izq', 'der', 'dos', go, 'solo', 'inv'];
+  const own = INFO[p.id];
+  return p.turned || own?.mirror || own?.short ? ['der', 'dos', go, 'solo'] : ['comp', 'izq', 'der', 'dos', go, 'solo', 'inv'];
 }
 /** Steps with the guide gone: the ones reviews use and the ones that raise the tempo. */
 export const HARD = ['solo', 'solo3', 'inv', 'tres'];

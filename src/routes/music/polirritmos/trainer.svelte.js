@@ -1,7 +1,7 @@
 import { median, sd } from '#lib/math.js';
 import { Midi } from '#lib/music/midi.svelte.js';
 import { WakeLock } from '#lib/wake-lock.js';
-import { STEPS, bigOf, itemHash, nameOf, stepsFor, turn } from './course.js';
+import { STEPS, isTurned, itemHash, nameOf, stepsFor, turn } from './course.js';
 import * as PR from './engine.js';
 import { Player } from './player.js';
 import { Progress } from './progress.svelte.js';
@@ -9,7 +9,7 @@ import { Sound } from './sound.js';
 import { Take } from './take.svelte.js';
 import { tr } from './i18n.js';
 
-const HOME = tr('Polirritmos · una mano no sabe lo que hace la otra');
+const HOME = tr('Ritmos · una mano no sabe lo que hace la otra');
 const CAL_N = 16; // clicks to measure the delay
 
 /** The app: which screen is on (it follows the address), what sounds, and where the hits go. */
@@ -86,6 +86,8 @@ export class Trainer {
     else if (replace || this.guest) location.replace(location.href.replace(/#.*/, '') + hash);
     else location.hash = hash;
   }
+  /** The rhythm on the stand. */
+  get current() { return !this.view ? null : this.view.name === 'menu' ? this.progress.next().id : ['item', 'play', 'result'].includes(this.view.name) ? isTurned(this.id) ? turn(this.id) : this.id : null; }
   get inExercise() { return location.hash.startsWith('#/t/'); }
   /** Whatever comes next, as the menu's main button. */
   practise() {
@@ -97,10 +99,14 @@ export class Trainer {
     this.auto = start;
     this.go('#/t/' + encodeURIComponent(id) + '/' + step, this.inExercise);
   }
-  goItem(id) {
+  /** replace: from one rhythm to the next one, so that Back leads to the list. */
+  goItem(id, replace = false) {
     // Back to the page the exercise was opened from, without leaving it twice in the history.
     if (!this.guest && this.inExercise && this.cameFrom === 'i/' + id) history.back();
-    else this.go(itemHash(id), this.inExercise);
+    else {
+      if (replace) this.cameFrom = this.before;
+      this.go(itemHash(id), replace || this.inExercise);
+    }
   }
   /** The same rhythm with the hands changed over. It takes this page's place in the history. */
   turn() {
@@ -111,7 +117,7 @@ export class Trainer {
     this.stop();
     this.lock.off();
     this.take = view.take ?? null;
-    this.title = title ? title + tr(' · Polirritmos') : HOME;
+    this.title = title ? title + tr(' · Ritmos') : HOME;
     this.moved = !!this.view;
     this.view = view;
     window.scrollTo(0, 0);
@@ -122,22 +128,24 @@ export class Trainer {
   openItem(id) {
     if (this.id !== id) this.lead = PR.parse(id).pulse;
     this.id = id;
-    this.show({ name: 'item', id }, nameOf(id));
+    const step = this.left?.id === id ? this.left.step : this.progress.pending(id) || this.progress.reviewStep(id);
+    this.left = null;
+    this.show({ name: 'item', id, take: new Take(this, id, step) }, nameOf(id));
   }
   openPlay(id, step) {
     this.id = id;
-    this.show({ name: 'play', take: new Take(this, id, step) }, bigOf(id) + ', ' + STEPS[step].name.toLowerCase());
+    this.show({ name: 'play', id, take: new Take(this, id, step) }, nameOf(id) + ', ' + STEPS[step].name.toLowerCase());
   }
   begin() {
     document.activeElement?.blur();
     this.lock.on();
     this.take.begin();
   }
-  /** Out of the exercise, or only out of the take if one is on. */
+  /** Out of the take, back to the same exercise on the rhythm's page. */
   leavePlay() {
-    this.lock.off();
-    if (this.take.on) this.openPlay(this.take.id, this.take.step);
-    else this.goItem(this.take.id);
+    const { id, step } = this.take;
+    this.left = { id, step };
+    this.goItem(id);
   }
   abort(message) {
     if (!this.take?.on) return;
@@ -185,7 +193,7 @@ export class Trainer {
   }
   setBpm(bpm) {
     this.progress.setBpm(this.id, bpm);
-    if (!this.take) this.player?.retempo();
+    if (!this.take?.on) this.player?.retempo();
   }
 
   // ---------- input ----------

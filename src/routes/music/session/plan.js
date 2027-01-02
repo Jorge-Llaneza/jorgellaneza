@@ -44,8 +44,8 @@ export const REST_MIN = 2;
 const REST_STAGE = { id: 'pausa', name: tr('Pausa'), rest: true,
   what: tr('Levántate y suelta brazos, hombros y muñecas. Nada de piano: vuelves con el antebrazo suelto.') };
 /** The apps a stage can have. */
-export const APPS = { '/music/escalas/': tr('Escalas'), '/music/polirritmos/': tr('Polirritmos'), '/music/notes/': 'Notes', '/music/canto/': tr('Canto') };
-const LINK_TEXT = { '/music/polirritmos/': tr('Abrir Polirritmos, que mide cada golpe'), '/music/escalas/': tr('Abrir Escalas, que mide lo pareja que sale'), '/music/notes/': tr('Abrir Notes para leer notas sueltas'), '/music/canto/': tr('Abrir Canto, que mide la afinación en cents') };
+export const APPS = { '/music/escalas/': tr('Escalas'), '/music/polirritmos/': tr('Ritmos'), '/music/notes/': 'Notes', '/music/canto/': tr('Canto') };
+const LINK_TEXT = { '/music/polirritmos/': tr('Abrir Ritmos, que mide cada golpe'), '/music/escalas/': tr('Abrir Escalas, que mide lo pareja que sale'), '/music/notes/': tr('Abrir Notes para leer notas sueltas'), '/music/canto/': tr('Abrir Canto, que mide la afinación en cents') };
 export const DAYS = [tr('domingo'), tr('lunes'), tr('martes'), tr('miércoles'), tr('jueves'), tr('viernes'), tr('sábado')];
 export const DAY_SHORT = [tr('D'), tr('L'), tr('M'), tr('X'), tr('J'), tr('V'), tr('S')];
 export const HISTORY_MAX = 500;
@@ -177,7 +177,7 @@ export const linkText = (href) => LINK_TEXT[href] || tr('Abrir');
 export const upgradePlan = (plan, version) => addStages(plan.map(migrateStage).map(addLink), +version || 1);
 
 // ---------- what the apps have saved ----------
-// Where each app keeps what was played, and the mark each entry has. Notes and Polirritmos keep no list with marks.
+// Where each app keeps what was played, and the mark each entry has. Notes and Ritmos keep no list with marks.
 const SAVED = { '/music/escalas/': ['escalas-v1', 'all'], '/music/canto/': ['canto-v1', 'score'] };
 /** What was played in an app since `from`: { n, mark } (mark null if there is none), or null if nothing. read(key): the saved text. */
 export function playedIn(link, from, read) {

@@ -9,7 +9,8 @@ const SAME = {
 	'/dniletter/': /^TRWAG/,
 	'/cpmfinal/': /^CPM · Final$/,
 	'/cpmpractico/': /^JavaHelp$/,
-	'/music/escalas/': /^Non legato$/
+	'/music/escalas/': /^Non legato$/,
+	'/music/polirritmos/': /^Bossa nova$/
 };
 const TRANSLATED = PAGES.filter((p) => !/^\/aleman\/./.test(p));
 
@@ -90,7 +91,7 @@ test('the pages that have Asturian show it', async ({ page }) => {
 	await language(page, 'ast');
 	for (const [url, text] of Object.entries({
 		'/': 'Nun te tomes en serio la mayoría.', '/music/': 'Qué deu pega de más.',
-		'/music/notes/': 'Llei la nota.', '/music/escalas/': 'pesen lo mesmo.', '/music/canto/': 'Tu cántesla.', '/music/polirritmos/': 'Dos ritmos a la vez, ún en cada mano.', '/music/session/': 'Güei tengo',
+		'/music/notes/': 'Llei la nota.', '/music/escalas/': 'pesen lo mesmo.', '/music/canto/': 'Tu cántesla.', '/music/polirritmos/': 'Un ritmu en cada mano.', '/music/session/': 'Güei tengo',
 		'/dni/': 'a ciegues', '/dniletter/': '¿Qué lletra',
 		'/sistemamayor/': 'Entrenador de memoria', '/infofiesta/': 'Hores', '/avldance/': 'El brazu qu’apunta ye la flecha.', '/mpproductions/': 'Facemos canciones que queden.', '/404.html': 'Silenciu n’antena'
 	})) {

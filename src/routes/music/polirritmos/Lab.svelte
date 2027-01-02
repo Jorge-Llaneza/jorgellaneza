@@ -5,6 +5,7 @@
   import { MAX_GRID, MAX_N, gcd, lcm, parse } from './engine.js';
   import Radio from './Radio.svelte';
   import Ring from './Ring.svelte';
+  import Staff from './Staff.svelte';
   import Row from './Row.svelte';
   import { tr } from './i18n.js';
 
@@ -64,10 +65,11 @@
       <button class="btn primary" type="submit" disabled={!p}>{tr('Practicarlo')}</button>
       <button class="btn" type="button" onclick={dice}>{tr('Uno al azar')}</button>
     </form>
-    <Ring {p} />
+    <div><Ring {p} /></div>
   </div>
+  {#if p}<div class="sheet"><Staff {p} /></div>{/if}
   <h3>{tr('Para probar')}</h3>
   <ul class="try">{#each LAB_TRY as [id, name]}<li><a href={itemHash(id)}>{name}</a></li>{/each}</ul>
   <h3>{tr('Los que has montado')}</h3>
-  {#if mine.length}<ul class="rows">{#each mine as id}<Row {id} {progress} />{/each}</ul>{:else}<p class="hint">{tr('Aún ninguno. Los que practiques se quedan aquí con su tempo y entran en los repasos.')}</p>{/if}
+  {#if mine.length}<ul class="rows">{#each mine as id}<Row {id} {app} />{/each}</ul>{:else}<p class="hint">{tr('Aún ninguno. Los que practiques se quedan aquí con su tempo y entran en los repasos.')}</p>{/if}
 </section>

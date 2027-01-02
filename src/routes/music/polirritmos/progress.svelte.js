@@ -70,7 +70,7 @@ export class Progress {
   next(at) {
     const { items, log } = this, ids = Object.keys(items), now = Date.now();
     const due = ids.filter((id) => this.learned(id) && items[id].due <= now && id !== at).sort((a, b) => items[a].due - items[b].due)[0];
-    const cur = at && !this.learned(at) ? at : ORDER.find((id) => !this.learned(id));
+    const left = ORDER.filter((id) => !this.learned(id)), cur = at && !this.learned(at) ? at : left.find((id) => this.started(id)) ?? left[0];
     const fresh = Object.values(items).filter((it) => it.done >= dayStart()).length;
     // Six misses in a row on the same rhythm: leave it for a while if there is something else.
     const run = log.slice(-6), stuck = run.length === 6 && run.every((l) => !l.ok && l.id === cur);

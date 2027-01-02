@@ -8,7 +8,7 @@
       icon: '<path d="M6 16h52M6 26h52M6 36h52M6 46h52M6 56h52"/><path d="M40 41V8l12 7"/><ellipse class="fill" cx="31" cy="42" rx="11" ry="8.5"/>' },
     { href: 'escalas/', name: tr('Scales'), desc: tr('Which finger hits too hard.'), foot: tr('Evenness, timing, touch'),
       icon: '<rect class="fill" x="6" y="40" width="15" height="18" rx="2"/><rect class="fill" x="24" y="28" width="15" height="30" rx="2"/><rect class="fill" x="42" y="16" width="15" height="42" rx="2"/><path d="M8 27L40 7M30 7h11v10"/>' },
-    { href: 'polirritmos/', name: tr('Polyrhythms'), desc: tr('Each hand on its own.'), foot: tr('From 3:2 to 13:8'),
+    { href: 'polirritmos/', name: tr('Rhythms'), desc: tr('Each hand on its own.'), foot: tr('From eighth notes to 13:8'),
       icon: '<circle cx="32" cy="32" r="24"/><path d="M32 8L53 44H11z"/><circle class="fill" cx="32" cy="8" r="7"/><circle class="fill" cx="53" cy="44" r="7"/><circle class="fill" cx="11" cy="44" r="7"/><circle class="fill" cx="32" cy="56" r="7"/>' },
     { href: 'canto/', name: tr('Singing'), desc: tr('How many cents off you are.'), foot: tr('Singing in tune'),
       icon: '<rect class="fill" x="21" y="4" width="22" height="36" rx="11"/><path d="M13 30a19 19 0 0 0 38 0M32 49v10M20 59h24"/>' },
@@ -19,7 +19,7 @@
 
 <Head
   title={tr('Music · piano and voice practice')}
-  description={tr('Piano and voice practice: Notes, for sight-reading on treble, bass and grand staff; Scales, which measures on a MIDI keyboard how even your scales are note by note; Polyrhythms, for playing one rhythm in each hand; Singing, which measures in cents how in tune you sing; and Session, a timer for the daily practice hour.')}
+  description={tr('Piano and voice practice: Notes, for sight-reading on treble, bass and grand staff; Scales, which measures on a MIDI keyboard how even your scales are note by note; Rhythms, for playing one rhythm in each hand; Singing, which measures in cents how in tune you sing; and Session, a timer for the daily practice hour.')}
   cover
   themeColor="#2b2b2b"
   fonts="Anton|Archivo:wght@400;600"
@@ -27,5 +27,5 @@
   twitter={{}}
 />
 <Hub title={tr('Music')} apps={APPS}>
-  {#snippet note()}{tr('Scales needs a MIDI keyboard (Safari has no Web MIDI); Singing, a microphone. Polyrhythms keeps its progress on this device only.')}{/snippet}
+  {#snippet note()}{tr('Scales needs a MIDI keyboard (Safari has no Web MIDI); Singing, a microphone. Rhythms keeps its progress on this device only.')}{/snippet}
 </Hub>

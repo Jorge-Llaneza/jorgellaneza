@@ -8,10 +8,10 @@ Every app is in Spanish and English ("Languages" in the root `CLAUDE.md`). "Engl
 
 | Path | What it is |
 | --- | --- |
-| `+page.svelte` | Hub, in English: links to the five apps plus the `/` back link. No saved state, no manifest. Styles in `styles.css`; paper/ink palette with each app's colour (Notes blue `#24518a`, Escalas red `#a3312a`, Polirritmos vermilion `#b8400f`, Canto wine `#7a2e5c`, Sesión green `#2e6a55`), a staff of five hairlines behind the heading, dark mode. |
+| `+page.svelte` | Hub, in English: links to the five apps plus the `/` back link. No saved state, no manifest. Styles in `styles.css`; paper/ink palette with each app's colour (Notes blue `#24518a`, Escalas red `#a3312a`, Ritmos vermilion `#b8400f`, Canto wine `#7a2e5c`, Sesión green `#2e6a55`), a staff of five hairlines behind the heading, dark mode. |
 | `notes/` | **Notes**, English-language sight-reading trainer. |
 | `escalas/` | **Escalas**, Spanish-language MIDI scale trainer. |
-| `polirritmos/` | **Polirritmos**, Spanish-language polyrhythm trainer (keys, touch or MIDI). |
+| `polirritmos/` | **Ritmos**, Spanish-language rhythm trainer, polyrhythms included (keys, touch or MIDI). It was called Polirritmos: the address and the saved keys keep that name. |
 | `canto/` | **Canto**, Spanish-language singing-in-tune trainer (microphone). |
 | `session/` | **Sesión**, Spanish-language practice session: the daily plan stage by stage, with each stage's app inside. |
 
@@ -122,15 +122,18 @@ Saves under the KV key `canto-v1` (`{settings, history}`, settings versioned by 
 
 **Tests.** Tested with headless Chrome over CDP. A fake `getUserMedia` returns an oscillator stream that sings the current targets, which it has to work out from the page (the old `window.__canto` hook is gone). The fake can add an offset, a root offset, vibrato (LFO on detune), scoops, wrong first notes or legato.
 
-## Polirritmos (`polirritmos/`)
+## Ritmos (`polirritmos/`)
 
-Spanish UI. Its only goal is learning polyrhythms by playing them: the right hand, the left (the pulse) and sometimes the foot. Two inks (right vermilion/circle, left blue/square, foot olive/diamond) that darken where they overlap.
+Spanish UI. Learning rhythms by playing them: the right hand, the left (the pulse) and sometimes the foot. Every rhythm has a name and its score. It looks like a music stand in a dark room: the sheet is the only lit thing (`.sheet` redefines the colours of the room). Right hand vermilion/circle, left blue/square, foot olive/diamond.
+
+- `List.svelte` is the folder of rhythms by section; `Stand.svelte` is the rhythm's page **and** the exercise (`#/i/` and `#/t/`): the score, the exercises, listening, tempo and the pads in one place, with `Fit.svelte` (how the hands fit) under it. `Menu.svelte` is what comes next. On a wide screen the list stays beside the stand. On a phone (`not all and (min-width: 900px) and (min-height: 481px)`) the list is its own screen with `Menu` as a bar at its foot; the stand fills the screen with the pads under the thumbs, which grow during a take; on its side there is a pad at each edge.
+- `notation.js` (`write(p)`: notes, rests, ties, tuplets and bars out of what the engine parses, lab rhythms too), `staff.js` (`engrave`: where each goes, no DOM) and `Staff.svelte` (draws it; `mini` in lists). On a phone a rhythm of several bars is cut into lines. `OWN` in `notation.js` has the ones written otherwise than the rules would. The unit test checks that each note falls where the engine plays it, for everything the lab can build.
 
 - `engine.js` (imported as `PR`, no DOM): ids, geometry, tap matching and scoring.
   - Ids: `3:2` (right:left), `4:3:2` (plus foot), `3:2+1` (right moved one grid step), `g2+2+3|2` (both hands on one subdivision, in groups), `~8` (right hand's pattern starts 8 steps in), and `x` after any of them (`3:2x`: hands changed over; the button on the rhythm's page, with its own progress). Changing an id loses its saved progress.
   - `matcher` pairs taps as they arrive and, in cycles without a guide (`free`), follows the player's drift. `analyse` takes out a constant offset (≤ 50 ms, each hand weighing the same) and slow drift, then scores against `tolerance` (45 % of the closest gap, 34–90 ms).
   - Passing takes 80 points **and** the shape: no hit that is always off or lost, shared hits within 40 ms. Without that, a squashed 4:3 passed on points. `squash` and `even` name those two mistakes.
-- `data.js`: `ROUTE` (families in learning order), `TEMPO` (start and goal in pulses/min; `parse` caps the goal where the closest gap gets under 80 ms), `LAB_TRY`. `say` is a phrase with one syllable per hit of the combined rhythm. `mirror` marks entries that are another one with the hands swapped; they get fewer exercises.
+- `data.js`: `SECTIONS` (figures, syncopations, claves, crossed metres, polyrhythms; each with its families, in learning order), `ROUTE` (all the families), `TEMPO` (start and goal in pulses/min; `parse` caps the goal where the closest gap gets under 80 ms), `LAB_TRY`. `say` is a phrase with one syllable per hit of the combined rhythm. `mirror` marks entries that are another one with the hands swapped; they get fewer exercises, and so do the plain figures (`short`).
 - `trainer.svelte.js`: the app, with screens by hash (`#/i/<id>`, `#/t/<id>/<step>`, `#/lab`, `#/oido`, `#/ajustes`), and input; `take.svelte.js` is one take, `player.js` and `sound.js` the sound, `progress.svelte.js` what is saved, `findings.js` what the result says.
   - Steps (`course.js`: `STEPS`, `stepsFor`): whole rhythm with one finger, each hand, both with guide, changing into it from equal hands (`cambio`) or from the pulse (`entra`), without the guide (`solo`), hands swapped (`inv`); with a foot, `solo3`/`pie`/`pieiz`/`pieder`/`tres`.
   - `record` / `next` (`progress.svelte.js`): finishing every step puts a rhythm in spaced review (`DAYS`); "aprendido" (`solid`) needs a guide-less pass on two different days. Reviews raise the tempo on a pass and lower it on a fail, alternate with the new rhythm, and at most `NEW_PER_DAY` new ones start per day; after that the main button is "Terminar por hoy". "Más lento" never goes under 85 % of the starting tempo, because long gaps are harder to place.

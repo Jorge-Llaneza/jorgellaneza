@@ -6,7 +6,9 @@ import { climb, ladderBpm } from '../../src/routes/music/escalas/spec.js';
 import { score } from '../../src/routes/music/canto/score.js';
 import { degreeOf, inScale, nameOf, SCALES } from '../../src/routes/music/canto/theory.js';
 import { analyse, composite, cycleSec, matcher, parse } from '../../src/routes/music/polirritmos/engine.js';
-import { ROUTE } from '../../src/routes/music/polirritmos/data.js';
+import { LAB_TRY, ROUTE } from '../../src/routes/music/polirritmos/data.js';
+import { engrave, natural } from '../../src/routes/music/polirritmos/staff.js';
+import { write } from '../../src/routes/music/polirritmos/notation.js';
 import { DEFAULT_PLAN, fitPlan, fmtClock, planTotal, playedIn, upgradePlan } from '../../src/routes/music/session/plan.js';
 import { complete, dia, inKey, keyOf, midiOf, nameOfMidi, spell as spellNote } from '../../src/routes/music/notes/theory.js';
 import { late, learn, newStat } from '../../src/routes/music/notes/memory.js';
@@ -138,6 +140,72 @@ describe('polyrhythms', () => {
 	});
 	test('evening out the rhythm, the usual mistake, does not pass', () => {
 		expect(play('4:3', (e, cyc, p) => { const i = p.comp.indexOf(e.pos); return e.t + (i / p.comp.length - e.pos / p.grid) * cyc; }).pass).toBe(false);
+	});
+});
+
+describe('rhythms as written music', () => {
+	const ids = [...ROUTE.flatMap((r) => r.items.map((i) => i.id)), ...LAB_TRY.map((t) => t[0])];
+	// What the lab can build: every ratio, shifted and with a foot, and a spread of groups.
+	const lab = [];
+	for (let a = 1; a <= 16; a++) for (let b = 1; b <= 16; b++) { lab.push(`${a}:${b}`, `${a}:${b}:${(a * b) % 16 + 1}`); for (let off = 1; off < 16; off++) lab.push(`${a}:${b}+${off}`); }
+	for (const R of ['1', '2', '3', '5', '7', '16', '2+1', '3+2', '2+2+3', '3+3+2', '4+3+2+1', '1+5+6', '3+4+4']) for (const L of ['1', '2', '3', '4', '5', '6', '8', '3+2', '2+2+3', '9']) lab.push(`g${R}|${L}`, `g${R}|${L}~1`);
+	const long = (n) => (4 / n.d) * (n.dot ? 1.5 : 1);
+	const text = (notes) => notes.map((n) => (n.rest ? 'r' : '') + n.d + (n.dot ? '.' : '') + (n.tie ? '~' : '') + (n.tuplet ? `(${n.tuplet.n})` : '')).join(' ');
+
+	test('each note is struck where the engine plays it, and the notes fill the bars', () => {
+		let seen = 0;
+		const wrong = [], near = (a, b) => Math.abs(a - b) < 1e-6;
+		for (const id of [...ids, ...ids.map((i) => i + 'x'), ...lab]) {
+			const p = parse(id);
+			if (!p) continue;
+			seen++;
+			const s = write(p);
+			if (s.bars.at(-1) !== s.length) wrong.push(`${id}: the bars don't add up`);
+			for (const [lane, at] of Object.entries(p.lanes)) {
+				const notes = s.voices[lane], struck = notes.filter((n) => n.f !== null), inTuplet = {};
+				if (struck.length !== at.length || struck.some((n, i) => !near(n.f * p.grid, at[i]))) wrong.push(`${id} ${lane}: other hits`);
+				notes.forEach((n, i) => {
+					const room = (notes[i + 1]?.t ?? s.length) - n.t;
+					// Inside a tuplet every value is squeezed by the same amount.
+					const by = n.tuplet ? (inTuplet[n.tuplet.key] ??= room / long(n)) : 1;
+					if (!Number.isInteger(Math.log2(n.d)) || !near(room / long(n), by)) wrong.push(`${id} ${lane}: note ${i} of ${text(notes)}`);
+				});
+			}
+		}
+		expect(wrong.slice(0, 8)).toEqual([]);
+		expect(seen).toBeGreaterThan(900);
+	});
+	test('spelled the way a musician would', () => {
+		const right = (id) => { const s = write(parse(id)); return s.meter.map((m) => m.join('/')).join(' ') + ': ' + text(s.voices.R); };
+		expect(right('g2+2+2+1+2+1+2+2+2|4')).toBe('4/4: 8 8 8 16 16~ 16 16 8 8 8');
+		expect(right('g3+3+2|4')).toBe('2/4: 8. 16~ 8 8');
+		expect(right('g3+3+4+2+4|4')).toBe('2/4: 8. 16~ 8 8~ 8 8 4');
+		expect(right('g2+4+2|4')).toBe('2/4: 8 4 8');
+		expect(right('g4+4|4~2')).toBe('2/4: r8 8 r8 8');
+		expect(right('g3+3+2+2+2|3')).toBe('6/8 3/4: 4. 4. 4 4 4');
+		expect(right('g2+2+1+2+2+2+1|3')).toBe('12/8: 4 8~ 8 8 8~ 8 4 4 8');
+		expect(right('g2+2+3|2')).toBe('7/8: 4 4 4. 4 4 4.');
+		expect(right('3:2')).toBe('2/4: 4(3) 4(3) 4(3)');
+		expect(right('2:3')).toBe('3/4: 4. 4.');
+		expect(right('6:2')).toBe('2/4: 8(3) 8(3) 8(3) 8(3) 8(3) 8(3)');
+		expect(right('3:4')).toBe('4/4: 2(3) 2(3) 2(3)');
+		expect(right('4:3+1')).toBe('3/4: r16 8. 8. 16~ 8 8');
+		expect(right('3:2+1')).toBe('2/4: r8(3) 4(3) 4(3) 8(3)');
+		expect(text(write(parse('13:8')).voices.L)).toBe('8 8 8 8 8 8 8 8');
+	});
+	test('swapping the hands swaps the staves, and equal hands both keep the pulse', () => {
+		const a = write(parse('3:2')).voices, b = write(parse('3:2x')).voices, same = write(parse('3:2x'), { same: true }).voices;
+		expect([b.R, b.L]).toEqual([a.L, a.R]);
+		expect([same.R, same.L]).toEqual([a.L, a.L]);
+	});
+	test('on the page, later is further right, and every system has its notes inside', () => {
+		for (const id of ids) for (const systems of [1, 2]) {
+			const s = write(parse(id));
+			if (systems > s.bars.length - 1) continue;
+			const d = engrave(s, { width: Math.max(300, natural(s, { systems })), systems });
+			for (const v of d.voices) for (const n of v.notes) { expect(n.x, id).toBeGreaterThan(20); expect(n.x, id).toBeLessThan(d.width); }
+			for (let f = 0.01; f < 1; f += 0.01) { const a = d.place(f - 0.01), b = d.place(f); expect(b.system > a.system || b.x >= a.x, id).toBe(true); }
+		}
 	});
 });
 

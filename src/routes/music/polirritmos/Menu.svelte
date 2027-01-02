@@ -1,31 +1,25 @@
 <script>
-  import { STEPS, bigOf } from './course.js';
-  import { ROUTE } from './data.js';
-  import Glyph from './Glyph.svelte';
-  import Row from './Row.svelte';
+  import { innerHeight, innerWidth } from 'svelte/reactivity/window';
+  import { STEPS, infoOf, itemHash, nameOf } from './course.js';
+  import { parse } from './engine.js';
+  import Staff from './Staff.svelte';
   import { tr } from './i18n.js';
 
+  /** What comes next, already on the stand. On a phone it is the bar at the foot of the list. */
   let { app } = $props();
-  const { progress } = app, next = progress.next();
-  const measured = Object.values(progress.lat).some((v) => v);
+  const { progress } = app, next = progress.next(), p = parse(next.id);
 </script>
 
-<section class="screen" data-active="true">
-  <h1 tabindex="-1" {@attach app.heading}>{tr('Poli­rritmos')}</h1>
-  <p class="lead">{tr('Dos ritmos a la vez, uno en cada mano. Escuchas, tocas una mano, tocas la otra, las juntas y al final te quitan la guía. Cada toma dice qué golpe se te va y cuántos milisegundos.')}</p>
-  <div class="next">
-    <Glyph id={next.id} />
-    <div><p class="why">{next.why}</p><p class="what">{bigOf(next.id)} · {next.step ? STEPS[next.step].name : tr('escúchalo')}</p><p class="why">{tr('{a} pulsos por minuto', { a: progress.bpmOf(next.id) })}</p></div>
+<section class="screen next" data-active="true" aria-label={tr('Lo siguiente')}>
+  <a class="sheet" href={itemHash(next.id)}>
+    <span class="why">{next.why}</span>
+    <strong class="name">{nameOf(next.id)}</strong>
+    <span class="where">{infoOf(next.id)?.where ?? ''}</span>
+    <Staff {p} flat={innerWidth.current < 900 || innerHeight.current < 481 ? 0.6 : 0} />
+  </a>
+  <div class="go">
+    <p>{next.step ? STEPS[next.step].name : tr('Primero, escúchalo')}<span>{tr('{a} pulsos por minuto', { a: progress.bpmOf(next.id) })}</span></p>
     <button class="btn primary" type="button" onclick={() => app.practise()}>{next.rest ? tr('Subir tempo') : Object.keys(progress.items).length ? tr('Seguir') : tr('Empezar')}</button>
   </div>
-  <div>
-    {#each ROUTE as f}
-      <section class="family"><div><h2>{f.title}</h2><p>{f.note}</p></div><ul class="rows">{#each f.items as { id }}<Row {id} {progress} />{/each}</ul></section>
-    {/each}
-  </div>
-  <div class="extras">
-    <a class="extra" href="#/lab"><strong>{tr('Laboratorio')}</strong><span>{tr('Monta el tuyo: cualquier división hasta 16, con tercera voz, desplazado o por grupos (2+2+3 contra 2).')}</span></a>
-    <a class="extra" href="#/oido"><strong>{tr('De oído')}</strong><span>{tr('Suena un polirritmo y dices cuál es. Diez preguntas.')}</span></a>
-    <a class="extra" href="#/ajustes"><strong>{tr('Ajustes')}</strong><span>{tr('Sonido, teclado MIDI y retardo de los auriculares.')} <em>{measured ? '' : tr('Si usas Bluetooth, mide el retardo antes de empezar.')}</em></span></a>
-  </div>
+  <p class="lead">{tr('Un ritmo en cada mano. Escuchas, tocas una mano, tocas la otra, las juntas y al final te quitan la guía. Cada toma dice qué golpe se te va y cuántos milisegundos.')}</p>
 </section>

@@ -1,14 +1,14 @@
 {
-  "name": "Polirritmos",
-  "short_name": "Polirritmos",
-  "description": "Del tres contra dos al trece contra ocho, tocando con las dos manos.",
+  "name": "Ritmos",
+  "short_name": "Ritmos",
+  "description": "De las corcheas al trece contra ocho, tocando con las dos manos.",
   "lang": "es",
   "start_url": "/music/polirritmos/",
   "scope": "/music/polirritmos/",
   "id": "/music/polirritmos/",
   "display": "standalone",
-  "background_color": "#efebe0",
-  "theme_color": "#efebe0",
+  "background_color": "#18201d",
+  "theme_color": "#18201d",
   "icons": [
     {
       "src": "icon-192.png",

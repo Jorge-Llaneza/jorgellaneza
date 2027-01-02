@@ -238,7 +238,7 @@ test('music/session: opens each app, starts it and goes on to the next by itself
 	await expect(page.getByRole('heading', { name: 'Teoría' })).toBeVisible();
 });
 
-test('music/session: Polirritmos opens an exercise in its own frame', async ({ page }) => {
+test('music/session: Ritmos opens an exercise in its own frame', async ({ page }) => {
 	await sessionWith(page, [{ id: 'tecnica', name: 'Técnica', what: '', min: 5, link: '/music/polirritmos/' }], 200);
 	const url = () => page.frames().map((f) => f.url()).find((u) => u.includes('polirritmos'));
 	await expect.poll(url).toContain('#/');
@@ -254,33 +254,70 @@ test('music/session: waits for the take under way before moving on', async ({ pa
 	await expect(page.locator('.rail-plan .now')).toContainText('Lectura', { timeout: 5000 });
 });
 
-test('music/polirritmos: listen, tap the first exercise with the keyboard and get a mark', async ({ page }) => {
+test('music/polirritmos: listen, tap the first exercise with the keyboard, leave it and get a mark', async ({ page }) => {
 	await open(page, '/music/polirritmos/');
-	await until(() => page.locator('.btn.primary').first().click({ timeout: 1000 }), page.getByRole('button', { name: 'Escuchar' }));
+	await until(() => page.locator('.next .btn').click({ timeout: 1000 }), page.getByRole('button', { name: 'Escuchar' }));
 	await page.getByRole('button', { name: 'Escuchar' }).click();
 	await expect(page.getByRole('button', { name: 'Parar' })).toBeVisible();
 	await page.getByRole('button', { name: 'Parar' }).click();
-	await page.locator('ol button, ul button').first().click();
-	await expect(page.locator('#screen-play')).toBeVisible();
 	await page.keyboard.press('Enter');
-	await page.waitForTimeout(500);
-	for (let i = 0; i < 5; i++) { await page.keyboard.press('j'); await page.keyboard.press('f'); await page.waitForTimeout(200); }
-	await expect(async () => { await page.keyboard.press('Escape'); await expect(page.locator('#screen-play')).toBeHidden({ timeout: 500 }); }).toPass({ timeout: 10_000 });
+	const stand = page.locator('.stand');
+	await expect(stand).toHaveAttribute('data-on', 'true');
+	await expect(page).toHaveURL(/#\/t\//);
+	await page.keyboard.press('Escape');
+	await expect(stand).toHaveAttribute('data-on', 'false');
+	await expect(page).toHaveURL(/#\/i\//);
+	// A take played by the page's own clock: with the line in sight, each hand on its notes.
+	await page.getByRole('button', { name: 'Solo la derecha' }).click();
+	await page.keyboard.press('Enter');
+	await page.evaluate(() => new Promise((done) => {
+		const lit = new Set();
+		const look = () => {
+			if (document.querySelector('.score')) { done(); return; }
+			const now = document.querySelectorAll('.stand[data-on="true"] .voice.R g.lit ellipse');
+			if (!document.querySelector('.count')?.textContent) for (const n of now) if (!lit.has(n)) { lit.add(n); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', code: 'KeyJ', bubbles: true })); setTimeout(() => lit.delete(n), 300); }
+			requestAnimationFrame(look);
+		};
+		look();
+	}));
+	expect(Number(await page.locator('.score').textContent())).toBeGreaterThan(50);
+	expect(await page.locator('.sheet .tap').count()).toBeGreaterThan(0); // a vertical line has no width: never "visible"
 });
 
-test('music/polirritmos: the hands can be changed over and back, and Back leaves for the menu', async ({ page }) => {
+test('music/polirritmos: the hands can be changed over and back, and Back leaves for the list', async ({ page }) => {
 	await open(page, '/music/polirritmos/');
-	await until(() => page.locator('.row').first().click({ timeout: 1000 }), page.getByRole('button', { name: 'Cambiar las manos' }));
+	await until(() => page.locator('summary', { hasText: 'Polirritmos' }).click({ timeout: 1000 }), page.getByRole('link', { name: 'Tres contra dos', exact: false }).first());
+	await page.locator('.row', { hasText: 'Tres contra dos' }).first().click();
 	await page.getByRole('button', { name: 'Cambiar las manos' }).click();
 	await expect(page).toHaveURL(/3%3A2x$/);
-	await expect(page.locator('.item-grid .lanes')).toHaveAttribute('aria-label', /^derecha: 2 golpes, izquierda: 3 golpes/);
-	await page.locator('.steps button').filter({ hasText: 'Cambiar en marcha' }).click();
-	await expect(page.locator('#screen-play')).toBeVisible();
+	await expect(page.locator('.sheet .staff')).toHaveAttribute('aria-label', /^derecha: 2 golpes, izquierda: 3 golpes/);
+	await page.getByRole('button', { name: 'Cambiar en marcha' }).click();
+	await page.getByRole('button', { name: 'Empezar' }).click();
+	await expect(page.locator('.stand')).toHaveAttribute('data-on', 'true');
 	await page.goBack();
 	await page.getByRole('button', { name: 'Volver a las manos de antes' }).click();
 	await expect(page).toHaveURL(/3%3A2$/);
 	await page.goBack();
 	await expect(page.locator('.next')).toBeVisible();
+});
+
+for (const [width, height] of [[375, 667], [390, 844], [667, 375]]) test(`music/polirritmos: on a ${width}x${height} phone the list, the sheet and the pads are in reach`, async ({ page }) => {
+	await page.setViewportSize({ width, height });
+	await open(page, '/music/polirritmos/');
+	await expect(page.locator('.next .btn')).toBeInViewport({ ratio: 1 });
+	await until(() => page.locator('.row', { hasText: 'Galope' }).first().click({ timeout: 1000 }), page.locator('.stand'));
+	await expect(page.locator('.folder')).toBeHidden();
+	await expect(page.locator('.stand h2')).toHaveText('Galope');
+	await page.getByRole('button', { name: 'Ritmo siguiente' }).click();
+	await expect(page.locator('.stand h2')).toHaveText('Galope invertido');
+	await page.getByRole('button', { name: 'Dos manos con guía' }).click();
+	await page.getByRole('button', { name: 'Empezar' }).click();
+	await expect(page.locator('.stand')).toHaveAttribute('data-on', 'true');
+	for (const part of ['.sheet .staff', '.pad.L', '.pad.R', '.leave']) await expect(page.locator(part), part).toBeInViewport({ ratio: 0.98 });
+	await page.locator('.leave').click();
+	await page.goBack();
+	await expect(page.locator('.folder')).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });
 
 for (const allowed of [true, false]) test('music/canto: ' + (allowed ? 'listens and can be left' : 'says so when the microphone is refused'), async ({ page }) => {
