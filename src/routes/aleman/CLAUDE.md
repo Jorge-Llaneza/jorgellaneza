@@ -17,7 +17,7 @@ Each game has `+page.svelte`, `styles.css` (its theme), `game.js` or `game.svelt
 
 - `game.svelte.js`: `Game`, the base of the five: saved progress (`S`), the round (`R`), the live question (`Q`), clock, lives, combos, levels, streak, daily goal and result. State only: components paint it.
 - `vocab.svelte.js`: `VocabGame`, what the three vocabulary games and `konjugation` add; `words.js`: `WordsGame`, what verbos and worts add (typed and multiple-choice cards).
-- `components/Cargo.svelte` + `cargo.js`: the container bar at the right of every round, how many cards can still go up today and how many have (`dayInfo` in `mastery.js`; today's rises are saved in `S.up`). The unit is words, forms in `konjugation`, table cells in `endungen`.
+- `components/Cargo.svelte` + `cargo.js`: the container bar at the right of every round, how many cards can still go up today and how many have (`dayInfo` in `mastery.js`; today's rises and misses are saved in `S.up`). A missed card (`missM`) has no container for the rest of the day, even if a retry then gets it right; Instadominar gives it back. The unit is words, forms in `konjugation`, table cells in `endungen`.
 - `progress.js`, `mastery.js`: levels, streak, card picking and mastery, also used by `endungen`.
 - `text.js` (comparing answers), `effects.js`, `sound.js`, `components/` (`GameApp` > `VocabApp` > `WordsApp`: top bar, HUD, cards, result screen), and `game.css` < `vocab.css` < `words.css`.
 

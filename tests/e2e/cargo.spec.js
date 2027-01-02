@@ -75,7 +75,8 @@ test('a word that goes down takes its container with it', async ({ page }) => {
 	expect(before.done).toBe(SUSTANTIVOS.length);
 	await page.locator('#btn-skip').click();
 	await expect.poll(async () => (await read(page)).done).toBe(before.done - 1);
-	await settled(page);
+	// it cannot go up again today: the stack loses the place too
+	expect((await settled(page)).total).toBe(before.total - 1);
 });
 
 test('with nothing left to do it says so', async ({ page }) => {

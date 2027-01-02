@@ -269,7 +269,7 @@ export class EndingsGame extends Game {
     if (right === true) {
       if (this.Q.hint) this.seenM(card); else this.creditM(card);
       this.S.mastery[k].hit = 1;
-    } else if (right === false) this.setM(card, this.getM(card) - 2);
+    } else if (right === false) this.missM(card, this.getM(card) - 2);
     else this.seenM(card);
   }
 

@@ -100,6 +100,7 @@ export class Game {
     Object.assign(this, createMastery({
       store: () => this.S.mastery,
       onLevel: (...change) => this.tally(...change),
+      onMiss: (...miss) => this.strike(...miss),
       ...spec.cards,
     }));
     this.S = this.defaults();
@@ -127,12 +128,29 @@ export class Game {
     return true;
   }
 
-  /** Apunta en `S.up` las cartas que han subido hoy; si una baja, deja de contar. */
-  tally(key, from, to, fresh) {
+  /** Las cartas de hoy en `S.up` (ver dayInfo). */
+  today() {
     const d = dayKey();
     if (this.S.up?.d !== d) this.S.up = { d, k: {} };
-    if (to > from) this.S.up.k[key] ||= fresh ? 1 : 0;
-    else delete this.S.up.k[key];
+    return this.S.up.k;
+  }
+  /** Apunta las cartas que han subido hoy; si una baja, deja de contar. La fallada sigue fallada. */
+  tally(key, from, to, fresh) {
+    const k = this.today();
+    if (k[key] < 0) return;
+    if (to > from) k[key] ||= fresh ? 1 : 0;
+    else delete k[key];
+  }
+  /** Un fallo: la carta ya no cuenta como subida posible de hoy. */
+  strike(key, fresh) {
+    const k = this.today();
+    k[key] = fresh || k[key] === 1 || k[key] === -2 ? -2 : -1;
+  }
+  /** Quita el fallo de hoy (al instadominar), recordando si la carta era nueva. */
+  forgive(key) {
+    const k = this.today();
+    if (k[key] === -2) k[key] = 1;
+    else if (k[key] === -1) delete k[key];
   }
 
   // ---------------------------------------------------------------- estado persistente

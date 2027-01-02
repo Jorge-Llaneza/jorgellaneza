@@ -31,8 +31,9 @@ const isDue = (c, st, now) => now - (st.s ?? st.t) >= gapOf(c, st);
  * - `freshRank(carta)`: orden de las nuevas, de menor a mayor; sin él salen al azar.
  * - `onlyReady`: una carta que aún espera su plazo solo sale si no queda ninguna nueva ni con el plazo cumplido.
  * - `onLevel(clave, antes, ahora, nueva)`: se llama cuando una carta cambia de nivel; `nueva` si nunca se había visto.
+ * - `onMiss(clave, nueva)`: se llama con cada fallo (`missM`), baje o no de nivel.
  */
-export function createMastery({ store, key, item, freshRank, onlyReady = false, onLevel }) {
+export function createMastery({ store, key, item, freshRank, onlyReady = false, onLevel, onMiss }) {
   const state = (c) => store()[key(c)];
   const getM = (c) => { const st = state(c); return st ? st.m : 0; };
   // `r`: los repasos superados de una carta dominada. Al bajar de nivel se pierden y se empieza por el primero.
@@ -43,6 +44,12 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false, 
     const to = Math.max(0, Math.min(MAX_M, m));
     store()[key(c)] = { m: to, s: now, t: now, ...(hit && { hit: 1 }), ...(to === MAX_M && r && { r }) };
     if (to !== from) onLevel?.(key(c), from, to, nueva);
+  }
+  // Un fallo: la carta pasa al nivel `m` (más bajo, o el mismo si ya no puede bajar).
+  function missM(c, m) {
+    const nueva = !state(c);
+    setM(c, m);
+    onMiss?.(key(c), nueva);
   }
   // Se ha visto sin acierto limpio: no cambia el nivel ni el plazo.
   function seenM(c) { const st = state(c); if (st) st.t = Date.now(); else setM(c, 0); }
@@ -125,22 +132,27 @@ export function createMastery({ store, key, item, freshRank, onlyReady = false, 
     return { n: due + Math.min(fresh, NEW_CAP), next };
   }
 
-  // Las subidas del día, para la barra de contenedores. `raised`: { clave: 1 si era nueva } de las cartas
-  // subidas hoy. `done`: palabras de estas cartas ya subidas. `total`: esas, más las que pueden subir antes
+  // Las subidas del día, para la barra de contenedores. `raised`: { clave: valor } de las cartas de hoy:
+  // subida (1 si era nueva, 0 si no) o fallada (-2 si era nueva, -1 si no). Una carta fallada ya no cuenta
+  // en todo el día, aunque luego se acierte: la pila pierde su hueco. `done`: palabras de estas cartas ya subidas. `total`: esas, más las que pueden subir antes
   // de medianoche, más las nuevas que quedan hasta NEW_CAP en el día (subir más agranda el total).
   function dayInfo(cards, cap, raised, now = Date.now()) {
     const midnight = new Date(now).setHours(24, 0, 0, 0);
-    const done = new Set(), added = new Set(), due = new Set(), fresh = new Set();
+    const done = new Set(), added = new Set(), due = new Set(), fresh = new Set(), failed = new Set();
     cards.forEach((c) => {
       const k = key(c), word = item(c), st = state(c);
-      if (k in raised) { done.add(word); if (raised[k]) added.add(word); }
+      const v = raised[k];
+      if (v === 1 || v === -2) added.add(word);
+      if (v < 0) { failed.add(word); return; }
+      if (v !== undefined) done.add(word);
       if (!st) fresh.add(word);
       else if (st.m < cap && (st.s ?? st.t) + gapOf(c, st) < midnight) due.add(word);
     });
     done.forEach((w) => { due.delete(w); fresh.delete(w); });
     due.forEach((w) => fresh.delete(w));
+    failed.forEach((w) => fresh.delete(w));
     return { done: done.size, total: done.size + due.size + Math.min(fresh.size, Math.max(0, NEW_CAP - added.size)) };
   }
 
-  return { state, getM, setM, seenM, creditM, canRise, isRevision, pickCards, upInfo, dayInfo };
+  return { state, getM, setM, missM, seenM, creditM, canRise, isRevision, pickCards, upInfo, dayInfo };
 }

@@ -5,7 +5,8 @@
 
   /** Las subidas de hoy como contenedores: un hueco punteado por cada una posible y una grúa que los llena. */
   let { game } = $props();
-  const COLORS = ['#c8553d', '#3d7ea6', '#2f9e6e', '#d9a21b'];
+  const COLORS = ['#c4492f', '#2f739f', '#2b8a66', '#d59a16', '#7a5a9e', '#b9bfc4'];
+  const TALL = 18; // desde este alto se ven las puertas
   const RAIL = 26; // del carril a la pila
 
   const done = $derived(game.day.done);
@@ -18,6 +19,8 @@
   let busy = $state(false);
   let dust = $state.raw(null);
   let fallen = $state.raw([]);              // los que se caen porque la carta ha bajado
+  let lost = $state.raw([]);                // huecos que se pierden porque una carta ya no puede subir hoy
+  let slots = untrack(() => total);
   let rig, cable, load;
   const boxes = [];
   let drops = 0;
@@ -49,6 +52,18 @@
     }
     busy = false;
   }
+
+  $effect(() => {
+    const now = total;
+    if (!height) return;
+    untrack(() => {
+      if (now < slots && !reducedMotion()) {
+        const old = layout(slots, width, height);
+        lost = Array.from({ length: Math.min(slots - now, 6) }, (_, j) => ({ id: ++drops, w: old.w, h: old.h, ...slotAt(slots - 1 - j, old, height) }));
+      }
+      slots = now;
+    });
+  });
 
   $effect(() => {
     const target = done;
@@ -84,7 +99,7 @@
       {const at = $derived(slotAt(k, grid, height))}
       <i
         bind:this={boxes[k]}
-        class={['box', { on: k < landed }]}
+        class={['box', { on: k < landed, tall: grid.h >= TALL }]}
         style:left="{at.x}px"
         style:top="{at.y}px"
         style:width="{grid.w}px"
@@ -94,7 +109,11 @@
     {/each}
 
     {#each fallen as f (f.id)}
-      <i class="box on fall" style:left="{f.x}px" style:top="{f.y}px" style:width="{grid.w}px" style:height="{grid.h}px" style:--c={COLORS[f.k % COLORS.length]} onanimationend={() => { fallen = fallen.filter((x) => x.id !== f.id); }}></i>
+      <i class={['box on fall', { tall: grid.h >= TALL }]} style:left="{f.x}px" style:top="{f.y}px" style:width="{grid.w}px" style:height="{grid.h}px" style:--c={COLORS[f.k % COLORS.length]} onanimationend={() => { fallen = fallen.filter((x) => x.id !== f.id); }}></i>
+    {/each}
+
+    {#each lost as l (l.id)}
+      <i class="lost" style:left="{l.x}px" style:top="{l.y}px" style:width="{l.w}px" style:height="{l.h}px" onanimationend={() => { lost = lost.filter((x) => x.id !== l.id); }}></i>
     {/each}
 
     {#key dust?.id}
@@ -105,7 +124,7 @@
     <div class="rig" bind:this={rig} style:top="-{RAIL}px" style:width="{grid.w}px">
       <i class="trolley"></i>
       <i class="cable" bind:this={cable}></i>
-      <i class="load box on" bind:this={load} style:height="{grid.h}px" style:--c={flying}></i>
+      <i class={['load box on', { tall: grid.h >= TALL }]} bind:this={load} style:height="{grid.h}px" style:--c={flying}></i>
     </div>
   </div>
 </aside>
@@ -115,7 +134,7 @@
     position: fixed;
     z-index: 4;
     top: 84px;
-    bottom: max(14px, env(safe-area-inset-bottom));
+    bottom: max(18px, env(safe-area-inset-bottom));
     right: max(14px, calc(50% - 540px));
     width: 72px;
     display: flex;
@@ -133,12 +152,62 @@
   @keyframes bump { from { transform: scale(1.45); } }
 
   .yard { position: relative; flex: 1; min-height: 0; }
-  .box { position: absolute; border: 1px dashed color-mix(in srgb, var(--muted), transparent 45%); border-radius: 2px; transform-origin: 50% 100%; }
-  .box.on {
-    border: 0;
-    background: repeating-linear-gradient(90deg, var(--c) 0 4px, color-mix(in srgb, var(--c), #000 28%) 4px 6px);
-    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+  /* el hueco: solo las cuatro esquinas donde encajará el contenedor */
+  .box {
+    --tick: color-mix(in srgb, var(--muted), transparent 35%);
+    --h: linear-gradient(var(--tick), var(--tick));
+    position: absolute;
+    transform-origin: 50% 100%;
+    border-radius: 2px;
+    background:
+      var(--h) left top / 6px 1px, var(--h) left top / 1px 35%, var(--h) right top / 6px 1px, var(--h) right top / 1px 35%,
+      var(--h) left bottom / 6px 1px, var(--h) left bottom / 1px 35%, var(--h) right bottom / 6px 1px, var(--h) right bottom / 1px 35%,
+      color-mix(in srgb, var(--muted), transparent 92%);
+    background-repeat: no-repeat;
   }
+  /* el contenedor: chapa ondulada, bastidor y cantoneras */
+  .box.on {
+    --e: 1px;
+    --frame: linear-gradient(color-mix(in srgb, var(--c), #000 42%) 0 0);
+    --knot: linear-gradient(color-mix(in srgb, var(--c), #fff 55%) 0 0);
+    background:
+      var(--knot) left top / var(--e) var(--e), var(--knot) right top / var(--e) var(--e),
+      var(--knot) left bottom / var(--e) var(--e), var(--knot) right bottom / var(--e) var(--e),
+      var(--frame) left top / 100% var(--e), var(--frame) left bottom / 100% var(--e),
+      var(--frame) left top / var(--e) 100%, var(--frame) right top / var(--e) 100%,
+      repeating-linear-gradient(90deg,
+        var(--c) 0 2px, color-mix(in srgb, var(--c), #fff 22%) 2px 3px,
+        var(--c) 3px 4px, color-mix(in srgb, var(--c), #000 30%) 4px 6px);
+    background-repeat: no-repeat;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  }
+  .box.on.tall { --e: 3px; }
+  /* las puertas, con sus barras de cierre */
+  .box.on.tall::after {
+    content: "";
+    position: absolute;
+    top: var(--e);
+    bottom: var(--e);
+    right: var(--e);
+    width: 36%;
+    --rod: linear-gradient(color-mix(in srgb, var(--c), #fff 65%) 0 0);
+    background:
+      var(--rod) 28% 0 / 1px 100%, var(--rod) 72% 0 / 1px 100%,
+      var(--rod) 20% 62% / 22% 2px, var(--rod) 80% 62% / 22% 2px,
+      linear-gradient(90deg, transparent calc(50% - 1px), rgba(0, 0, 0, 0.35) 0 50%, transparent 0),
+      color-mix(in srgb, var(--c), #000 8%);
+    background-repeat: no-repeat;
+    border-left: 1px solid color-mix(in srgb, var(--c), #000 42%);
+  }
+  .lost { position: absolute; border: 2px solid #ff5a4d; border-radius: 2px; background: rgba(255, 90, 77, 0.3); animation: lost 0.9s ease-in forwards; }
+  @keyframes lost {
+    0%, 30% { transform: none; opacity: 1; }
+    15% { transform: translateX(-4px); }
+    22% { transform: translateX(4px); }
+    to { transform: translateY(26px) scale(0.4) rotate(-25deg); opacity: 0; }
+  }
+  /* el muelle */
+  .yard::after { content: ""; position: absolute; left: -3px; right: -3px; bottom: -6px; height: 5px; border-radius: 1px; background: repeating-linear-gradient(-45deg, #f2b134 0 4px, #1c1c1c 4px 8px); }
   .fall { animation: fall 0.8s cubic-bezier(.4, -.3, .9, .6) forwards; }
   @keyframes fall { to { transform: translate(26px, 90px) rotate(110deg); opacity: 0; } }
 

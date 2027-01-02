@@ -191,6 +191,27 @@ describe('today on the container bar', () => {
 		list.forEach((c) => put(c, 1, 0));
 		expect(today({ '0:a': 0, '0:b': 0 }, list)).toEqual({ done: 1, total: 1 });
 	});
+	test('a failed card takes its place off the stack', () => {
+		const c = { i: 0, dir: 'a' };
+		put(c, 1, 0); // due, so it has a place
+		expect(today().total).toBe(1 + NEW_CAP);
+		expect(today({ [key(c)]: -1 })).toEqual({ done: 0, total: NEW_CAP });
+	});
+	test('a failed new word uses one of the new places of the day', () => {
+		const c = { i: 0, dir: 'a' };
+		put(c, 0, 0);
+		expect(today({ [key(c)]: -2 })).toEqual({ done: 0, total: NEW_CAP - 1 });
+		// nor does its other direction come back as a new word
+		expect(today({ [key(c)]: -2 }, cards(1, ['a', 'b']))).toEqual({ done: 0, total: 0 });
+	});
+	test('every miss is reported, even when there is no level left to lose', () => {
+		const seen = [];
+		M = createMastery({ store: () => store, key, item: (c) => c.i, onMiss: (...x) => seen.push(x) });
+		const c = { i: 0, dir: 'a' };
+		M.missM(c, -2);
+		M.missM(c, -2);
+		expect(seen).toEqual([['0:a', true], ['0:a', false]]);
+	});
 	test('every change of level is reported, and only a change', () => {
 		const seen = [];
 		M = createMastery({ store: () => store, key, item: (c) => c.i, onLevel: (...x) => seen.push(x) });

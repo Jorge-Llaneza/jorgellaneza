@@ -246,7 +246,7 @@ export class VocabGame extends Game {
     } else {
       if (partial) pts = PARTIAL_PTS;
       // Fallar una pregunta con descripción no baja del nivel 4; el plazo para subir sí empieza de nuevo.
-      this.setM(card, Q.def ? MAX_M - 1 : this.getM(card) - (partial ? 1 : 2));
+      this.missM(card, Q.def ? MAX_M - 1 : this.getM(card) - (partial ? 1 : 2));
       this.countMiss({ card, given: res.kind === "skip" || res.kind === "timeout" ? "" : given }, card, R.mode !== "blitz" && R.mode !== "survival");
     }
     this.addPoints(pts);
@@ -315,6 +315,7 @@ export class VocabGame extends Game {
     const { cardKey } = this.spec;
     const key = cardKey(Q.card);
     Q.before = this.getM(Q.card);
+    this.forgive(key);
     this.setM(Q.card, MAX_M, Q.reviews + (Q.revision ? 1 : 0));
     R.queue = R.queue.filter((c) => cardKey(c) !== key);
     const before = R.mistakes.length;
