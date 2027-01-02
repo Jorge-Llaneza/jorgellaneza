@@ -1,5 +1,5 @@
 <script>
-  import { INFO, LANES, STEPS, bigOf, isWords, labelOf, stepsFor } from './course.js';
+  import { LANES, STEPS, bigOf, infoOf, isTurned, isWords, labelOf, stepsFor, turn } from './course.js';
   import { parse } from './engine.js';
   import Explain from './Explain.svelte';
   import Lanes from './Lanes.svelte';
@@ -9,7 +9,7 @@
 
   let { app } = $props();
   const { progress, view: { id } } = app;
-  const p = parse(id), info = INFO[id], voices = LANES.filter((l) => p.lanes[l]);
+  const p = parse(id), turned = isTurned(id), base = turned ? turn(id) : id, info = infoOf(id), voices = LANES.filter((l) => p.lanes[l]);
   const LEAD = { R: tr('La derecha'), L: tr('La izquierda'), F: tr('El pie') };
   const VOICE = { R: tr('Derecha'), L: tr('Izquierda'), F: tr('Pie'), S: tr('Subdivisión') };
   const now = progress.pending(id) || progress.reviewStep(id);
@@ -33,15 +33,16 @@
 
 <section class="screen" data-active="true">
   <header class="item-head">
-    <h2 tabindex="-1" {@attach app.heading}><span class={['ratio', { words: isWords(id) }]} id="item-ratio">{bigOf(id)}</span> <span class="item-name">{info ? (id[0] === 'g' ? labelOf(id) : info.name) : ''}</span></h2>
-    <p>{info?.where ?? ''}</p>
+    <h2 tabindex="-1" {@attach app.heading}><span class={['ratio', { words: isWords(base) }]} id="item-ratio">{bigOf(base)}</span> <span class="item-name">{info ? (id[0] === 'g' ? labelOf(base) : info.name) : ''}</span></h2>
+    <p>{turned ? tr('Manos cambiadas: la izquierda toca lo de la derecha y la derecha lleva el pulso. Tiene sus propias notas y su propio tempo.') : info?.where ?? ''}</p>
+    <button class="btn turn" type="button" onclick={() => app.turn()}>{turned ? tr('Volver a las manos de antes') : tr('Cambiar las manos')}</button>
   </header>
   <div class="item-grid">
     <div class="listen">
       <Ring {p} turn={app.at?.x ?? null} />
       <div class="transport">
         <div class="two"><button class={['btn', { primary: !ready }]} type="button" onclick={() => app.listen(p)}>{app.player ? tr('Parar') : tr('Escuchar')}</button><button class={['btn', { primary: ready }]} type="button" onclick={() => app.goPlay(id, now)}>{tr('Tocar: {a}', { a: STEPS[now].name.toLowerCase() })}</button></div>
-        {#if !known}<p class="hint"><b>{tr('Vuelta')}</b>{tr(': lo que tarda el dibujo en repetirse.')} <b>{tr('Pulso')}</b>{tr(': los golpes regulares de la izquierda, los que marcarías con el pie.')} <b>{tr('Meta')}</b>{tr(': el tempo que quieres alcanzar.')}</p>{/if}
+        {#if !known && !turned}<p class="hint"><b>{tr('Vuelta')}</b>{tr(': lo que tarda el dibujo en repetirse.')} <b>{tr('Pulso')}</b>{tr(': los golpes regulares de la izquierda, los que marcarías con el pie.')} <b>{tr('Meta')}</b>{tr(': el tempo que quieres alcanzar.')}</p>{/if}
         <div class="tempo">
           <button type="button" class="step" aria-label={tr('Más lento')} onclick={() => app.setBpm(bpm - 4)}>&minus;</button>
           <label><input type="range" aria-label={tr('Tempo, en pulsos por minuto')} min="20" max={Math.max(p.goal + 40, bpm)} value={bpm} oninput={(e) => app.setBpm(+e.currentTarget.value)}><span>{tr('{bpm} pulsos/min · meta {goal}', { bpm, goal: p.goal })}</span></label>

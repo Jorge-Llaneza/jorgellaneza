@@ -4,7 +4,8 @@
 // voice (foot). "3:2+1" moves the right hand one step of the common grid. "g3+3+2|2" lays both
 // hands on the same subdivision: the right repeats groups of 3+3+2 and the left plays every 2,
 // and the cycle lasts until both start together again. "~8" at the end starts the right hand's
-// pattern 8 steps in (the 2-3 clave is the 3-2 one turned round).
+// pattern 8 steps in (the 2-3 clave is the 3-2 one turned round). "x" after any of them changes the
+// hands over: the left plays the right's part and the right keeps the pulse.
 import { clamp, mean, median, sd, sum } from '#lib/math.js';
 import { TEMPO } from './data.js';
 
@@ -17,6 +18,10 @@ const every = (grid, n) => Array.from({ length: n }, (_, i) => (i * grid) / n);
 // Lanes hold integer positions on a grid of `grid` steps per cycle. Returns null for a bad id.
 function parse(id) {
   let m;
+  if (id.endsWith('x')) {
+    const base = parse(id.slice(0, -1));
+    return base && !base.turned ? Object.assign(swap(base), { id, turned: true, swapped: false }) : null;
+  }
   if ((m = /^(\d+):(\d+)(?::(\d+))?(?:\+(\d+))?$/.exec(id))) {
     const [a, b, c] = [m[1], m[2], m[3]].map((x) => (x ? +x : 0));
     if (a < 1 || b < 1 || a > MAX_N || b > MAX_N || c > MAX_N || (m[3] && c < 1)) return null;

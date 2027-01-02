@@ -11,8 +11,15 @@ export const INFO = {};
 export const ORDER = [];
 for (const f of ROUTE) for (const it of f.items) { INFO[it.id] = it; ORDER.push(it.id); }
 
-export const nameOf = (id) => (INFO[id] ? INFO[id].name : labelOf(id));
+/** The same rhythm with the hands changed over, and back. */
+export const isTurned = (id) => id.endsWith('x');
+export const turn = (id) => (isTurned(id) ? id.slice(0, -1) : id + 'x');
+/** What the route says about a rhythm, whichever way round the hands are. */
+export const infoOf = (id) => INFO[isTurned(id) ? turn(id) : id];
+
+export const nameOf = (id) => (isTurned(id) ? nameOf(turn(id)) + tr(', manos cambiadas') : INFO[id] ? INFO[id].name : labelOf(id));
 export function labelOf(id) {
+  if (isTurned(id)) return labelOf(turn(id)) + tr(', manos cambiadas');
   const own = LAB_TRY.find((t) => t[0] === id);
   if (own) return own[1];
   const p = PR.parse(id);
@@ -43,10 +50,11 @@ export const STEPS = {
 // Changing from equal hands to the polyrhythm only makes sense when the left is a plain pulse
 // that the right can copy.
 const hasChange = (p) => p.kind === 'ratio' && !p.off && p.b > 1;
+// With the hands changed over, the whole rhythm is the one already learnt the other way round.
 export function stepsFor(p) {
   if (p.lanes.F) return ['izq', 'der', 'dos', 'solo3', 'pie', 'pieiz', 'pieder', 'tres'];
   const go = hasChange(p) ? 'cambio' : 'entra';
-  return INFO[p.id]?.mirror ? ['der', 'dos', go, 'solo'] : ['comp', 'izq', 'der', 'dos', go, 'solo', 'inv'];
+  return p.turned || INFO[p.id]?.mirror ? ['der', 'dos', go, 'solo'] : ['comp', 'izq', 'der', 'dos', go, 'solo', 'inv'];
 }
 /** Steps with the guide gone: the ones reviews use and the ones that raise the tempo. */
 export const HARD = ['solo', 'solo3', 'inv', 'tres'];

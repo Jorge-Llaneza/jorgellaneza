@@ -21,8 +21,9 @@ function plan(id, step, bpm) {
   }
   if (step === 'cambio') {
     t.vol = (l) => (l === p.pulse ? 0.8 : 0.3);
-    t.plain = { R: p.lanes.L, L: p.lanes.L };
-    t.same = { ...p, lanes: t.plain, comp: p.lanes.L };
+    const pulse = p.lanes[p.pulse];
+    t.plain = { R: pulse, L: pulse };
+    t.same = { ...p, lanes: t.plain, comp: pulse };
   }
   if (t.plain) {
     t.cycles = 8;

@@ -268,6 +268,21 @@ test('music/polirritmos: listen, tap the first exercise with the keyboard and ge
 	await expect(async () => { await page.keyboard.press('Escape'); await expect(page.locator('#screen-play')).toBeHidden({ timeout: 500 }); }).toPass({ timeout: 10_000 });
 });
 
+test('music/polirritmos: the hands can be changed over and back, and Back leaves for the menu', async ({ page }) => {
+	await open(page, '/music/polirritmos/');
+	await until(() => page.locator('.row').first().click({ timeout: 1000 }), page.getByRole('button', { name: 'Cambiar las manos' }));
+	await page.getByRole('button', { name: 'Cambiar las manos' }).click();
+	await expect(page).toHaveURL(/3%3A2x$/);
+	await expect(page.locator('.item-grid .lanes')).toHaveAttribute('aria-label', /^derecha: 2 golpes, izquierda: 3 golpes/);
+	await page.locator('.steps button').filter({ hasText: 'Cambiar en marcha' }).click();
+	await expect(page.locator('#screen-play')).toBeVisible();
+	await page.goBack();
+	await page.getByRole('button', { name: 'Volver a las manos de antes' }).click();
+	await expect(page).toHaveURL(/3%3A2$/);
+	await page.goBack();
+	await expect(page.locator('.next')).toBeVisible();
+});
+
 for (const allowed of [true, false]) test('music/canto: ' + (allowed ? 'listens and can be left' : 'says so when the microphone is refused'), async ({ page }) => {
 	await page.addInitScript((ok) => {
 		navigator.mediaDevices.getUserMedia = async () => {

@@ -1,7 +1,7 @@
 import { median, sd } from '#lib/math.js';
 import { Midi } from '#lib/music/midi.svelte.js';
 import { WakeLock } from '#lib/wake-lock.js';
-import { STEPS, bigOf, itemHash, nameOf, stepsFor } from './course.js';
+import { STEPS, bigOf, itemHash, nameOf, stepsFor, turn } from './course.js';
 import * as PR from './engine.js';
 import { Player } from './player.js';
 import { Progress } from './progress.svelte.js';
@@ -102,6 +102,11 @@ export class Trainer {
     if (!this.guest && this.inExercise && this.cameFrom === 'i/' + id) history.back();
     else this.go(itemHash(id), this.inExercise);
   }
+  /** The same rhythm with the hands changed over. It takes this page's place in the history. */
+  turn() {
+    this.cameFrom = this.before;
+    this.go(itemHash(turn(this.id)), true);
+  }
   show(view, title) {
     this.stop();
     this.lock.off();
@@ -115,7 +120,7 @@ export class Trainer {
   heading = (el) => { if (this.moved && !this.take?.on) el.focus({ preventScroll: true }); };
 
   openItem(id) {
-    if (this.id !== id) this.lead = 'L';
+    if (this.id !== id) this.lead = PR.parse(id).pulse;
     this.id = id;
     this.show({ name: 'item', id }, nameOf(id));
   }

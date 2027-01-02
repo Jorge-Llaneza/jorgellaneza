@@ -1,5 +1,5 @@
 <script>
-  import { INFO, STEPS, bigOf, isWords } from './course.js';
+  import { STEPS, bigOf, infoOf, isWords } from './course.js';
   import Lanes from './Lanes.svelte';
   import { tr } from './i18n.js';
 
@@ -41,7 +41,7 @@
     <button class="btn" type="button" onclick={() => app.leavePlay()}>{tr('Salir')} <kbd>Esc</kbd></button>
   </header>
   <div class="lanes-wrap big">
-    <Lanes p={take.straight ? take.same : take.p} big {comp} {mine} words={comp ? INFO[id]?.say : null} head={take.head} lit={take.lit} taps={take.taps} />
+    <Lanes p={take.straight ? take.same : take.p} big {comp} {mine} words={comp ? infoOf(id)?.say : null} head={take.head} lit={take.lit} taps={take.taps} />
     <div class="count" aria-hidden="true">{take.count}</div>
   </div>
   <div class="strip">

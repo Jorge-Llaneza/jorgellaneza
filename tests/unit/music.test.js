@@ -111,6 +111,15 @@ describe('polyrhythms', () => {
 		expect(who('g2+2+2+1+2+1+2+2+2|4')).toBe('0RL 2R 4RL 6R 7R 8L 9R 10R 12RL 14R');
 		for (const bad of ['', '0:2', '17:2', '3:2+2', 'g0|2', 'x']) expect(parse(bad), bad).toBe(null);
 	});
+	test('with the hands changed over, each plays the other one\'s part at the same tempo', () => {
+		expect(who('3:2x')).toBe('0RL 2L 3R 4L');
+		for (const { id } of ROUTE.flatMap((r) => r.items)) {
+			const p = parse(id), x = parse(id + 'x');
+			expect([x.lanes.R, x.lanes.L, x.lanes.F], id).toEqual([p.lanes.L, p.lanes.R, p.lanes.F]);
+			expect([x.id, x.pulse, x.bpm0, x.goal, cycleSec(x, 60)], id).toEqual([id + 'x', 'R', p.bpm0, p.goal, cycleSec(p, 60)]);
+		}
+		for (const bad of ['3:2xx', 'x', '0:2x']) expect(parse(bad), bad).toBe(null);
+	});
 	test('every rhythm of the route can be read, and its goal is faster than its start', () => {
 		for (const { id } of ROUTE.flatMap((r) => r.items)) { const p = parse(id); expect(p, id).not.toBe(null); expect(p.goal, id).toBeGreaterThan(p.bpm0); }
 	});

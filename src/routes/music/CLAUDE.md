@@ -127,7 +127,7 @@ Saves under the KV key `canto-v1` (`{settings, history}`, settings versioned by 
 Spanish UI. Its only goal is learning polyrhythms by playing them: the right hand, the left (the pulse) and sometimes the foot. Two inks (right vermilion/circle, left blue/square, foot olive/diamond) that darken where they overlap.
 
 - `engine.js` (imported as `PR`, no DOM): ids, geometry, tap matching and scoring.
-  - Ids: `3:2` (right:left), `4:3:2` (plus foot), `3:2+1` (right moved one grid step), `g2+2+3|2` (both hands on one subdivision, in groups), `~8` (right hand's pattern starts 8 steps in). Changing an id loses its saved progress.
+  - Ids: `3:2` (right:left), `4:3:2` (plus foot), `3:2+1` (right moved one grid step), `g2+2+3|2` (both hands on one subdivision, in groups), `~8` (right hand's pattern starts 8 steps in), and `x` after any of them (`3:2x`: hands changed over; the button on the rhythm's page, with its own progress). Changing an id loses its saved progress.
   - `matcher` pairs taps as they arrive and, in cycles without a guide (`free`), follows the player's drift. `analyse` takes out a constant offset (≤ 50 ms, each hand weighing the same) and slow drift, then scores against `tolerance` (45 % of the closest gap, 34–90 ms).
   - Passing takes 80 points **and** the shape: no hit that is always off or lost, shared hits within 40 ms. Without that, a squashed 4:3 passed on points. `squash` and `even` name those two mistakes.
 - `data.js`: `ROUTE` (families in learning order), `TEMPO` (start and goal in pulses/min; `parse` caps the goal where the closest gap gets under 80 ms), `LAB_TRY`. `say` is a phrase with one syllable per hit of the combined rhythm. `mirror` marks entries that are another one with the hands swapped; they get fewer exercises.

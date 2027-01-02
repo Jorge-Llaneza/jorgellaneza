@@ -1,5 +1,5 @@
 // What a take is told: which hit slips, by how much, and what to do about it.
-import { HAND, INFO, LANES, SHORT, STEPS, clean, noteName } from './course.js';
+import { HAND, LANES, SHORT, STEPS, clean, infoOf, noteName } from './course.js';
 import { tr } from './i18n.js';
 
 // Late by the same amount in both hands: headphones or screen, not the player. Early is never the
@@ -9,7 +9,7 @@ export const equipment = (r) => r.bias > 0.035 && Math.abs(r.flam) < 0.03 && Mat
 const ORD = [tr('primer'), tr('segundo'), tr('tercer'), tr('cuarto'), tr('quinto'), tr('sexto'), tr('séptimo'), tr('octavo'), tr('noveno')];
 const ord = (i) => (ORD[i] ? ORD[i] + tr(' golpe') : tr('golpe ') + (i + 1));
 function where(t, s) {
-  const words = t.p.comp.length && INFO[t.id] && INFO[t.id].say;
+  const words = t.p.comp.length && infoOf(t.id)?.say;
   if (s.lane === 'C') return words ? tr('El golpe de «{a}»', { a: clean(words[s.i]) }) : tr('El {a} del ritmo entero', { a: ord(s.i) });
   return tr('El {a} {b}', { a: ord(s.i), b: s.lane === 'F' ? tr('del pie') : tr('de la ') + HAND[s.lane] });
 }
@@ -27,18 +27,20 @@ function neighbour(t, s) {
   if (!best.d) return tr('Va a la vez que {who}.', { who });
   return tr('Su sitio está {a} ms {b} d{who}.', { a: Math.round((Math.abs(best.d) / t.p.grid) * t.cyc * 1000), b: best.d > 0 ? tr('después') : tr('antes'), who });
 }
-// In a transition: did the right hand keep copying the other one after the change?
+// The hand that doesn't keep the pulse.
+const other = (t) => (t.p.pulse === 'L' ? 'R' : 'L');
+// In a transition: did that hand keep copying the pulse after the change?
 function stayed(t) {
   if (!t.same) return false;
-  const taps = t.exp.filter((e) => e.lane === 'R' && e.tap !== null).map((e) => e.tap).concat(t.matcher.extras.filter((e) => e.lane === 'R').map((e) => e.t));
+  const h = other(t), taps = t.exp.filter((e) => e.lane === h && e.tap !== null).map((e) => e.tap).concat(t.matcher.extras.filter((e) => e.lane === h).map((e) => e.t));
   let n = 0, on = 0;
   taps.forEach((x) => {
     const c = Math.floor((x - t.start) / t.cyc + 0.02), f = (x - t.start) / t.cyc - c;
     if (c < 0 || c >= t.cycles || t.alt(c)) return;
     n++;
-    if (t.same.lanes.R.some((q) => Math.abs(f - q / t.p.grid) * t.cyc < 0.07)) on++;
+    if (t.same.lanes[h].some((q) => Math.abs(f - q / t.p.grid) * t.cyc < 0.07)) on++;
   });
-  return n >= t.p.lanes.L.length * 2 && on / n > 0.85;
+  return n >= t.p.nPulse * 2 && on / n > 0.85;
 }
 /** Up to three { text, tip }, and the `spot` to point at in the drawing. split: MIDI note where the right hand starts. */
 export function findings(t, r, split) {
@@ -52,10 +54,10 @@ export function findings(t, r, split) {
   // One whole hand off: say so, and don't blame the other one for being "early".
   const gap = r.sides.R !== undefined && r.sides.L !== undefined ? r.sides.R - r.sides.L : 0, lag = Math.abs(gap) > 0.03;
   if (mute) out.push([tr('No ha llegado ninguna nota de la {a}.', { a: HAND[mute] }), tr('Para la app, la derecha empieza en {a}. Puedes cambiarlo en Ajustes.', { a: noteName(split) })]);
-  else if (stayed(t)) out.push([tr('No has cambiado: la derecha ha seguido igual que la {a}.', { a: HAND[t.p.pulse] }), tr('Prepara el cambio en la vuelta anterior: di por dentro el ritmo nuevo antes de tocarlo.')]);
+  else if (stayed(t)) out.push([tr('No has cambiado: la {b} ha seguido igual que la {a}.', { a: HAND[t.p.pulse], b: HAND[other(t)] }), tr('Prepara el cambio en la vuelta anterior: di por dentro el ritmo nuevo antes de tocarlo.')]);
   else if (r.missed > r.n * 0.4) out.push([tr('Se han perdido muchos golpes.'), tr('Baja el tempo o vuelve al ejercicio anterior; con la mitad de velocidad se aprende igual.')]);
   else if (missing) { out.push([tr('{a} se te pierde.', { a: where(t, missing) }), neighbour(t, missing)]); pick(missing); }
-  const words = INFO[t.id] && INFO[t.id].say;
+  const words = infoOf(t.id)?.say;
   const uneven = t.p.comp.length > 2 && r.even > 0.45;
   if (out.length && (mute || stayed(t))) return done();
   if (lag) {

@@ -1,6 +1,6 @@
 <script>
   import { clamp } from '#lib/math.js';
-  import { INFO, STEPS, bigOf, itemHash } from './course.js';
+  import { STEPS, bigOf, infoOf, isWords, itemHash } from './course.js';
   import { PASS, parse } from './engine.js';
   import { equipment, findings } from './findings.js';
   import Lanes from './Lanes.svelte';
@@ -55,7 +55,7 @@
 
 <section class="screen" data-active="true">
   <header class="play-head">
-    <p class="play-title"><span class="ratio">{bigOf(id)}</span> <span>{STEPS[step].name}</span></p>
+    <p class="play-title"><span class={['ratio', { words: isWords(id) }]}>{bigOf(id)}</span> <span>{STEPS[step].name}</span></p>
     <a class="btn" href={itemHash(id)} onclick={(e) => { e.preventDefault(); app.goItem(id); }}>{tr('Ver ejercicios')}</a>
   </header>
   <div class="res-top">
@@ -68,6 +68,6 @@
   <div class="res-actions">{#each actions as a, i}<button type="button" class={['btn', { primary: !i }]} disabled={a.once && discounted} onclick={a.run}>{a.once && discounted ? tr('Descontado') : a.text}{#if !i}{' '}<kbd>Enter</kbd>{/if}</button>{/each}</div>
   <ul class="findings">{#each list as { text, tip }}<li>{text}{#if tip}<small>{tip}</small>{/if}</li>{/each}</ul>
   <h3>{tr('Dónde ha caído cada golpe')}</h3>
-  <div class="lanes-wrap"><Lanes p={t.p} big {comp} mine={t.mine} words={comp ? INFO[id]?.say : null} {taps} {spot} /></div>
+  <div class="lanes-wrap"><Lanes p={t.p} big {comp} mine={t.mine} words={comp ? infoOf(id)?.say : null} {taps} {spot} /></div>
   <p class="legend">{tr('Todas las vueltas, una encima de otra. La figura hueca es el sitio exacto; cada raya, un golpe tuyo, y en rojo los que se salen del margen. A la izquierda de la figura, antes de tiempo; a la derecha, tarde. El círculo de puntos señala lo primero que hay que arreglar.')}</p>
 </section>

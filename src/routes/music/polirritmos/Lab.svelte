@@ -1,6 +1,6 @@
 <script>
   import { clamp } from '#lib/math.js';
-  import { INFO, itemHash } from './course.js';
+  import { infoOf, itemHash } from './course.js';
   import { LAB_TRY } from './data.js';
   import { MAX_GRID, MAX_N, gcd, lcm, parse } from './engine.js';
   import Radio from './Radio.svelte';
@@ -11,7 +11,7 @@
   let { app } = $props();
   const { lab, progress } = app;
   const PARTS = { a: tr('Golpes de la derecha'), b: tr('Golpes de la izquierda (pulso)'), c: tr('Golpes del pie'), off: tr('Desplazar la derecha') };
-  const mine = Object.keys(progress.items).filter((id) => !INFO[id]);
+  const mine = Object.keys(progress.items).filter((id) => !infoOf(id));
 
   const groups = (v) => v.trim().replace(/[\s,;+-]+/g, '+').replace(/^\++|\++$/g, '');
   const id = $derived(lab.mode === 'group' ? `g${groups(lab.R)}|${groups(lab.L)}` : `${lab.a}:${lab.b}${lab.c ? ':' + lab.c : ''}${lab.off ? '+' + lab.off : ''}`);
